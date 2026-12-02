@@ -125,7 +125,7 @@ export default function BusinessTypeCard(props: BusinessTypeCardProps) {
             )}
           </KvList>
           <NoteBox>
-            원천징수 없이 <b>리워드 + 부가세 10%</b>를 지급받고, 대신{" "}
+            원천징수 없이 <b>부가세 포함 리워드</b>를 그대로 지급받고, 대신{" "}
             <b>SHOWROOMZ 앞으로 세금계산서를 발행</b>합니다. 공급가액 · 승인번호
             입력은 <b>정산 관리</b>에서 공구별로 안내됩니다.
           </NoteBox>
@@ -233,8 +233,8 @@ function ChangeRequestPanel(props: {
               사업자등록번호 <b>{change.businessRegistrationNumber ?? "—"}</b>
               <br />
               운영자가 <b>{BUSINESS_TYPE_REVIEW_TEXT}</b> 확인합니다 · 승인되면{" "}
-              <b>다음 정산부터</b> 원천징수 없이 <b>리워드 + 부가세 10%</b>를
-              지급받고, <b>SHOWROOMZ 앞으로 세금계산서</b>를 발행합니다.
+              <b>다음 정산부터</b> 원천징수 없이 <b>부가세 포함 리워드</b>를
+              그대로 지급받고, <b>SHOWROOMZ 앞으로 세금계산서</b>를 발행합니다.
               <br />
               <b>확인이 끝날 때까지는 비사업자(3.3% 원천징수)로 정산이 계속</b>
               됩니다 — 정산이 멈추지는 않습니다.

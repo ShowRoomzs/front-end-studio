@@ -35,7 +35,7 @@ export default function ResultBanner(props: {
         tone="accent"
         className="mb-3.5"
         badge={<StatusBadge variant="success">승인</StatusBadge>}
-        title="개인사업자로 변경되었어요 · 세금계산서는 SHOWROOMZ 앞으로 발행해요(리워드 + 부가세 10%)"
+        title="개인사업자로 변경되었어요 · 세금계산서는 SHOWROOMZ 앞으로 발행해요(리워드 = 부가세 포함 금액)"
       >
         정산이 자동 확정되면 <b>정산 관리</b>에 발행 카드가 나타납니다 ·
         홈택스에서 발행한 뒤 <b>승인번호를 입력</b>하면 운영팀 확인 후

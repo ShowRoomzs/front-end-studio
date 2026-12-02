@@ -117,8 +117,12 @@ export default function SettlementTable(props: {
               </td>
               {/* 사업자 6자리 부가세(+157,704원)가 96px 칸에서 꺾이지 않게 — 넘침은 좌우 패딩 안에서 끝난다 */}
               <td className={cn(NUM_CELL, "whitespace-nowrap")}>
+                {/* 부가세 포함 정산(11-10~)은 실지급액 = 차감 후 리워드 — 부가세를 더하지 않고 「(포함)」으로 적는다 */}
                 {business
-                  ? formatPlusWon(row.creatorVatAmount)
+                  ? row.creatorPayoutAmount ===
+                    row.rewardAmount - row.rewardClawbackAmount
+                    ? `(포함) ${formatWon(row.creatorVatAmount)}`
+                    : formatPlusWon(row.creatorVatAmount)
                   : formatMinusWon(row.withholdingAmount)}
               </td>
               <td className={NUM_CELL}>

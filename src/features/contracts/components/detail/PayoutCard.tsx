@@ -155,8 +155,8 @@ function SettlementMethod(props: { settlement: CreatorContractSettlement }) {
         {isBusiness ? (
           <>
             리워드는 <b className={B}>SHOWROOMZ가 지급</b>해요. 정산이 확정되면
-            SHOWROOMZ 앞으로 세금계산서(리워드 + 부가세 10%)를 발행하고
-            승인번호를 입력해 주세요. 확인 후 지급돼요.
+            SHOWROOMZ 앞으로 세금계산서(공급가 + 부가세 = 리워드, 부가세 포함
+            금액)를 발행하고 승인번호를 입력해 주세요. 확인 후 지급돼요.
           </>
         ) : (
           <>
@@ -170,10 +170,8 @@ function SettlementMethod(props: { settlement: CreatorContractSettlement }) {
         <div className="mt-1.5 border-t border-sz-n-200 pt-1.5 text-[11px] tabular-nums text-sz-n-600">
           {isBusiness ? (
             <>
-              예상 실수령 · 리워드 <b className={B}>{won(netPreview.gross)}</b>{" "}
-              + 부가세{" "}
-              <b className={B}>{won(netPreview.net - netPreview.gross)}</b> ={" "}
-              <b className={B}>{won(netPreview.net)}원</b>
+              {/* 리워드 = 부가세 포함(2026-11-10) — 실수령은 리워드 그대로, 부가세는 그 안에서 나뉜다(서버 formula) */}
+              예상 실수령 · {netPreview.formula}
             </>
           ) : (
             <>

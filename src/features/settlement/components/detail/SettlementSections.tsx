@@ -51,6 +51,13 @@ type Props = { detail: SettlementDetail }
 
 const isBusiness = (detail: SettlementDetail) =>
   detail.settlement.creatorBusinessType === "BUSINESS"
+/**
+ * 리워드 = 부가세 포함(2026-11-10 · 서버가 정산마다 스냅샷) — 실지급액이 리워드 그대로면 부가세는 그 안에서 나뉜 것이다.
+ * 그 전 정산은 리워드에 부가세를 더해 지급했다. 응답에 플래그가 없어 금액으로 가린다.
+ */
+const isVatInclusive = (detail: SettlementDetail) =>
+  isBusiness(detail) &&
+  detail.breakdown.creatorPayoutAmount === detail.breakdown.rewardAfterClawback
 const hasDeduction = (detail: SettlementDetail) =>
   detail.breakdown.rewardClawbackAmount > 0
 /** 원천징수 · 부가세의 기준 — 차감이 있으면 「차감 후 리워드」 */
@@ -313,6 +320,7 @@ function DeductRow(props: { label: string; value: AmountCount }) {
 export function BreakdownCard({ detail }: Props) {
   const b = detail.breakdown
   const business = isBusiness(detail)
+  const inclusive = isVatInclusive(detail)
   const status = detail.settlement.status
   const adjusting = status === "ADJUSTING"
   const deducted = hasDeduction(detail)
@@ -381,9 +389,15 @@ export function BreakdownCard({ detail }: Props) {
           <MRow
             kind="sub"
             label={`부가세 ${formatRatio(b.creatorVatRate)}`}
-            note={`세금계산서 별도 · 공급가 = ${rewardBaseLabel(detail)} · 사업자는 원천징수 없음`}
+            note={
+              inclusive
+                ? `${rewardBaseLabel(detail)}에 포함 · 공급가 = ${rewardBaseLabel(detail)} ÷ 1.1 · 사업자는 원천징수 없음`
+                : `세금계산서 별도 · 공급가 = ${rewardBaseLabel(detail)} · 사업자는 원천징수 없음`
+            }
           >
-            {formatPlusWon(b.creatorVatAmount)}
+            {inclusive
+              ? `(포함) ${formatWon(b.creatorVatAmount)}`
+              : formatPlusWon(b.creatorVatAmount)}
           </MRow>
         ) : (
           <MRow kind="sub" label="원천징수" note={withholdingNote}>
@@ -397,7 +411,9 @@ export function BreakdownCard({ detail }: Props) {
             adjusting
               ? "원래 금액 기준"
               : business
-                ? "리워드 + 부가세 = 세금계산서 합계"
+                ? inclusive
+                  ? "부가세 포함 리워드 = 세금계산서 합계"
+                  : "리워드 + 부가세 = 세금계산서 합계"
                 : undefined
           }
         >
@@ -410,7 +426,11 @@ export function BreakdownCard({ detail }: Props) {
         {business ? (
           <>
             사업자는{" "}
-            <B>원천징수 없이 부가세 {formatRatio(b.creatorVatRate)}를 더해</B>{" "}
+            {inclusive ? (
+              <B>원천징수 없이 부가세 포함 리워드를 그대로</B>
+            ) : (
+              <B>원천징수 없이 부가세 {formatRatio(b.creatorVatRate)}를 더해</B>
+            )}{" "}
             받습니다.
           </>
         ) : deducted ? (
@@ -538,6 +558,7 @@ function myRowToneClass(detail: SettlementDetail, row: SettlementPayoutRow) {
  */
 export function DistributionCard({ detail }: Props) {
   const business = isBusiness(detail)
+  const inclusive = isVatInclusive(detail)
   const adjusting = detail.settlement.status === "ADJUSTING"
 
   return (
@@ -592,7 +613,10 @@ export function DistributionCard({ detail }: Props) {
                 </td>
                 <td className={cn(LTAB_CELL, LTAB_NUM, "text-sz-n-500")}>
                   {formatWon(row.amount)}
-                  {platform && !business && <MNote>리워드 부가세</MNote>}
+                  {/* 부가세 포함 정산(11-10~)은 플랫폼 행에 리워드 부가세가 없다 — 서버 note가 「플랫폼 수수료」 */}
+                  {platform && !business && row.note !== "플랫폼 수수료" && (
+                    <MNote>리워드 부가세</MNote>
+                  )}
                 </td>
                 <td className={cn(LTAB_CELL, "text-sz-n-500")}>
                   {platform ? (row.note ?? row.statusLabel) : row.statusLabel}
@@ -616,7 +640,12 @@ export function DistributionCard({ detail }: Props) {
             {business ? (
               <>
                 사업자인 내 몫은 SHOWROOMZ가{" "}
-                <B>세금계산서 확인 후 부가세를 더해</B> 내 계좌로 입금합니다.
+                {inclusive ? (
+                  <B>세금계산서 확인 후 부가세 포함 리워드를</B>
+                ) : (
+                  <B>세금계산서 확인 후 부가세를 더해</B>
+                )}{" "}
+                내 계좌로 입금합니다.
               </>
             ) : (
               <>
