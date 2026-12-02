@@ -41,7 +41,7 @@ export default function SettlementGuideCard(props: {
             label="세금"
             sub="발행이 확인되면 지급됩니다 — 발행 전에는 지급이 시작되지 않습니다."
           >
-            사업자 <b>세금계산서 발행</b>
+            사업자 · <b>세금계산서 발행</b> · <b>부가세 포함</b>
           </KvRow>
         ) : (
           <KvRow

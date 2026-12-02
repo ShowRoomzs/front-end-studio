@@ -100,6 +100,11 @@ export default function AdjustmentRequestModal(props: {
       : null
   const original = preview?.original ?? null
   const dash = "—"
+  // 리워드 = 부가세 포함 정산(2026-11-10~)이면 부가세는 리워드 안에서 나뉜다 — 실지급액이 차감 후 리워드 그대로인지로 가린다
+  const vatInclusive =
+    business &&
+    detail.breakdown.creatorPayoutAmount ===
+      detail.breakdown.rewardAfterClawback
 
   return (
     <GbModal
@@ -174,9 +179,17 @@ export default function AdjustmentRequestModal(props: {
             <MRow
               kind="sub"
               label={`부가세 ${formatRatio(detail.breakdown.creatorVatRate)}`}
-              note="세금계산서 별도 · 자동 계산"
+              note={
+                vatInclusive
+                  ? "리워드에 포함 · 자동 계산"
+                  : "세금계산서 별도 · 자동 계산"
+              }
             >
-              {computed ? formatPlusWon(computed.rewardVatAmount) : dash}
+              {computed
+                ? vatInclusive
+                  ? `(포함) ${formatWon(computed.rewardVatAmount)}`
+                  : formatPlusWon(computed.rewardVatAmount)
+                : dash}
             </MRow>
           ) : (
             <MRow

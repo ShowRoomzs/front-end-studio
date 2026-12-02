@@ -145,8 +145,8 @@ function ToBusinessForm(props: BusinessTypeChangeModalProps) {
           <b>확인 중에는 비사업자(3.3% 원천징수)로 정산이 계속</b>됩니다
         </li>
         <li>
-          승인되면 <b>다음 정산부터</b> 원천징수 없이 <b>리워드 + 부가세 10%</b>
-          를 지급받고, <b>SHOWROOMZ 앞으로 세금계산서를 발행</b>합니다
+          승인되면 <b>다음 정산부터</b> 원천징수 없이 <b>부가세 포함 리워드</b>
+          를 그대로 지급받고, <b>SHOWROOMZ 앞으로 세금계산서를 발행</b>합니다
         </li>
         <li>
           예금주가 <b>대표자명 또는 상호</b> 명의여야 해{" "}
