@@ -254,6 +254,8 @@
   }
   .terms-html th,
   .terms-html td {
+    /* 긴 칸 글이 한 줄로 끝없이 늘어나지 않게 — 넘는 글은 칸 안에서 줄을 바꾼다 */
+    max-width: 320px;
     border: 1px solid var(--sz-n-200);
     padding: 7px 10px;
     text-align: left;
