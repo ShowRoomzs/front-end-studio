@@ -193,3 +193,75 @@
     @apply bg-background text-foreground font-sans;
   }
 }
+
+/* ── 약관 · 정책 HTML 원문 (TermsContent · 요청서 12-03 §D-5) ──
+   원문에는 style · class가 남지 않으니(sanitizeTermsHtml) 이 범위 안에서만 꾸민다.
+   크기는 DS v1.2 서체 단계 — H2 16px · H3 13px · Body 13px · Caption 12px(표 셀). */
+@layer components {
+  .terms-html {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--sz-n-700);
+    overflow-wrap: break-word;
+  }
+  .terms-html > :first-child {
+    margin-top: 0;
+  }
+  .terms-html > :last-child {
+    margin-bottom: 0;
+  }
+  .terms-html h1,
+  .terms-html h2 {
+    margin: 20px 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--sz-n-900);
+  }
+  .terms-html h3,
+  .terms-html h4 {
+    margin: 16px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sz-n-900);
+  }
+  .terms-html p {
+    margin: 0 0 10px;
+  }
+  .terms-html ul {
+    margin: 0 0 10px;
+    padding-left: 18px;
+    list-style: disc;
+  }
+  .terms-html li + li {
+    margin-top: 4px;
+  }
+  .terms-html strong {
+    font-weight: 600;
+    color: var(--sz-n-900);
+  }
+  /* 표는 가로 스크롤 — 다섯 칸 표가 모달 폭에 눌려 글자가 쪼개지지 않게 */
+  .terms-html .terms-html-table-scroll {
+    margin: 8px 0 12px;
+    overflow-x: auto;
+  }
+  .terms-html table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .terms-html th,
+  .terms-html td {
+    border: 1px solid var(--sz-n-200);
+    padding: 7px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .terms-html th {
+    background: var(--sz-n-100);
+    color: var(--sz-n-700);
+    font-weight: 600;
+  }
+}

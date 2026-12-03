@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { authButtonClass } from "@/common/components/Auth/authStyles"
+import { TermsContent } from "@/common/components/TermsContent/TermsContent"
 import { QUERY_KEYS } from "@/common/constants/queryKeys"
 import {
   pickStudioDocument,
@@ -87,7 +88,7 @@ export function TermsViewModal(props: {
               <p className="mb-3 text-[11px] text-sz-n-500">
                 {document.version} · {formatDate(document.effectiveDate)} 시행
               </p>
-              <div className="whitespace-pre-line">{document.content}</div>
+              <TermsContent content={document.content} />
             </>
           )}
         </div>
