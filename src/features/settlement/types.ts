@@ -59,7 +59,9 @@ export interface SettlementListItem {
   /** 「15%」 · 상품마다 다르면 「상품별」 · 명세 행이 없으면 null */
   rewardRateLabel: string | null
   rewardAmount: number
-  /** 차감 — 있으면 「차감 −6,150원」 보조줄 */
+  /**
+   * 지급 후 환불 리워드 차감 — 2026-12-04 폐지(12-03_1 G)로 새 정산은 항상 0. 화면에 그리지 않고 부가세 포함 판정에만 쓴다
+   */
   rewardClawbackAmount: number
   withholdingAmount: number
   creatorVatAmount: number
@@ -73,7 +75,7 @@ export interface SettlementListItem {
   payoutDateKind: "SCHEDULED" | "PAID" | null
   /**
    * 내 지급 행 보류 이유 — 상태는 「지급 예정」 그대로 · `sanction`이면 보조 배지
-   * 「지급 정지 · 계정 이용 정지」(13 S6). 보류가 아니면 null
+   * 「계정 이용 정지 · 지급 정지」(13 S6 · 어순은 BE 5d6789ec). 보류가 아니면 null
    */
   payoutHold: PayoutHoldView | null
 }
@@ -85,7 +87,7 @@ export interface SettlementListItem {
 export interface PayoutHoldView {
   /** `PayoutBlockReason` 코드 — 「BRAND_SUSPENDED」 · 「CREATOR_SUSPENDED」 · 「TAX_INVOICE_UNVERIFIED」 등 */
   reason: string
-  /** 「지급 정지 · 계정 이용 정지」(BE 58 6-8) */
+  /** 「계정 이용 정지 · 지급 정지」(BE 58 6-8 · 어순 BE 5d6789ec) */
   label: string
   /** 지급일 문구 — 「정지 해제 다음 영업일 지급」 · 「발행 확인 후 + 3영업일」(서버 문장) */
   scheduleLabel: string
@@ -202,7 +204,9 @@ export interface SettlementBreakdown {
   /** 합의로 바뀌면 rewardAmount와 다르다 */
   originalRewardAmount: number
   rewardAmount: number
+  /** 리워드 차감 폐지(2026-12-04) 뒤로 항상 0 — 그리지 않는다 */
   rewardClawbackAmount: number
+  /** = 판매 리워드 − 차감(폐지 뒤 = 판매 리워드) — 부가세 포함 정산 판정(실지급액과 비교)에 쓴다 */
   rewardAfterClawback: number
   /** 소수(0.03) */
   withholdingIncomeRate: number
@@ -213,21 +217,6 @@ export interface SettlementBreakdown {
   creatorVatRate: number
   creatorVatAmount: number
   creatorPayoutAmount: number
-}
-
-/** 차감 반영(D3) */
-export interface SettlementClawback {
-  clawbackNumber: string
-  orderNumber: string
-  /** 원 공구 — 원 정산을 찾지 못하면 null */
-  originGroupBuyTitle: string | null
-  originSettlementPaidAt: string | null
-  reasonLabel: string
-  refundAmount: number
-  amount: number
-  /** 퍼센트 */
-  rewardRate: number | null
-  createdAt: string
 }
 
 export type SettlementPayee = "BRAND" | "CREATOR" | "PLATFORM"
@@ -412,8 +401,6 @@ export interface SettlementDetail {
   timeline: SettlementTimeline
   review: SettlementReview | null
   breakdown: SettlementBreakdown
-  /** 없으면 [] */
-  clawbacks: Array<SettlementClawback>
   payouts: SettlementPayouts
   /** 계좌가 없으면 null */
   payment: SettlementPayment | null

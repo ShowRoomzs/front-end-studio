@@ -24,12 +24,16 @@ export interface TermsDocument {
   effectiveDate: string
 }
 
+/** 본문 형식(BE bbdaec6a · 12-03 §D-2) — HTML 저장 이전 버전은 TEXT */
+export type TermsContentFormat = "TEXT" | "HTML"
+
 /**
  * 백엔드 `TermsDocumentDetailResponse` — 원문은 평문, HTML 전환(요청서 12-03 §D-5) 후엔 HTML.
- * 둘 다 TermsContent가 가려서 그린다.
+ * 둘 다 TermsContent가 가려서 그린다 — `contentFormat`이 있으면 그 값을, 없으면(배포 전 서버) 본문 모양으로 추정한다.
  */
 export interface TermsDocumentDetail extends TermsDocument {
   content: string
+  contentFormat?: TermsContentFormat | null
 }
 
 /**

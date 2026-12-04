@@ -88,7 +88,10 @@ export function TermsViewModal(props: {
               <p className="mb-3 text-[11px] text-sz-n-500">
                 {document.version} · {formatDate(document.effectiveDate)} 시행
               </p>
-              <TermsContent content={document.content} />
+              <TermsContent
+                content={document.content}
+                contentFormat={document.contentFormat}
+              />
             </>
           )}
         </div>

@@ -163,6 +163,29 @@ function extensionRespond(suspendedNow: boolean): HomeTodo {
   }
 }
 
+/** 정산 조정 응답(BE 12-04 · 통합 요청 C7) — 정지 중에도 막지 않는다(진행 중 정산을 지키는 일) */
+function adjustmentRespond(): HomeTodo {
+  return {
+    kind: "SETTLEMENT_ADJUSTMENT_RESPOND",
+    dueAt: kst(3, "23:59:59"),
+    dueLabel: `합의 기한 ${md(3)}`,
+    title: "정산 조정 응답 · 데일리 선크림 공구",
+    description:
+      "○○ 브랜드가 리워드 480,000원을 제안했어요 · 기한 안에 합의하지 않으면 원래 금액으로 확정돼요",
+    actionLabel: "응답하기",
+    target: { type: "THREAD", id: 9001 },
+    blocked: null,
+    extra: {
+      adjustmentId: 31,
+      settlementId: 41,
+      groupBuyName: "데일리 선크림 공구",
+      brandName: "○○",
+      proposedAmount: 480_000,
+      originalAmount: 602_800,
+    },
+  }
+}
+
 function postWrite(suspendedNow: boolean): HomeTodo {
   return {
     kind: "GROUP_BUY_POST_WRITE",
@@ -241,6 +264,7 @@ function todos(scenario: string): Array<HomeTodo> {
       return [
         contractSign(),
         extensionRespond(true),
+        adjustmentRespond(),
         postWrite(true),
         postResubmit(true, 12),
         connectionRequests(true),
@@ -249,6 +273,7 @@ function todos(scenario: string): Array<HomeTodo> {
       return [
         contractSign(),
         extensionRespond(false),
+        adjustmentRespond(),
         postWrite(false),
         postResubmit(false, 12),
         connectionRequests(false),

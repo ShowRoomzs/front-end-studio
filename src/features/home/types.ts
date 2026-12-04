@@ -83,8 +83,9 @@ export interface HomeGuide {
   total: number
 }
 
+/** THREAD — 정산 조정 이슈 스레드(BE 12-04 · 할 일 SETTLEMENT_ADJUSTMENT_RESPOND) */
 export type HomeTargetType =
-  "SETTLEMENT" | "CONTRACT" | "GROUP_BUY" | "CONNECTION_REQUESTS"
+  "SETTLEMENT" | "CONTRACT" | "GROUP_BUY" | "THREAD" | "CONNECTION_REQUESTS"
 
 export interface HomeTarget {
   type: HomeTargetType
@@ -95,6 +96,8 @@ export type HomeTodoKind =
   | "TAX_INVOICE_ISSUE"
   | "CONTRACT_SIGN"
   | "EXTENSION_RESPOND"
+  /** 내 차례인 열린 정산 조정마다 1장 — 기한은 합의 기한, 목적지는 이슈 스레드(target THREAD) */
+  | "SETTLEMENT_ADJUSTMENT_RESPOND"
   | "GROUP_BUY_POST_WRITE"
   | "GROUP_BUY_POST_RESUBMIT"
   | "GROUP_BUY_POST_HIDDEN_FIX"
@@ -116,7 +119,8 @@ export interface HomeTodo {
   /**
    * 종류별 보조 값 — TAX_INVOICE_ISSUE: settlementId · groupBuyName · confirmedAt · amount · rejected /
    * CONTRACT_SIGN: brandSigned · brandName / EXTENSION_RESPOND: extensionDays · brandName · acceptBlocked ·
-   * acceptBlockedMessage / CONNECTION_REQUESTS: count
+   * acceptBlockedMessage / SETTLEMENT_ADJUSTMENT_RESPOND: adjustmentId · settlementId · groupBuyName · brandName ·
+   * proposedAmount(최근 제안 금액) · originalAmount / CONNECTION_REQUESTS: count
    */
   extra: Record<string, unknown> | null
 }

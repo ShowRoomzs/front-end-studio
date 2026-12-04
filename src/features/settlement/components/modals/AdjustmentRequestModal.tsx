@@ -63,7 +63,6 @@ export default function AdjustmentRequestModal(props: {
     props
   const settlementId = detail.settlement.settlementId
   const business = detail.settlement.creatorBusinessType === "BUSINESS"
-  const clawback = detail.breakdown.rewardClawbackAmount
 
   const policy = usePolicyValues()
   const [amountText, setAmountText] = useState("")
@@ -100,7 +99,7 @@ export default function AdjustmentRequestModal(props: {
       : null
   const original = preview?.original ?? null
   const dash = "—"
-  // 리워드 = 부가세 포함 정산(2026-11-10~)이면 부가세는 리워드 안에서 나뉜다 — 실지급액이 차감 후 리워드 그대로인지로 가린다
+  // 리워드 = 부가세 포함 정산(2026-11-10~)이면 부가세는 리워드 안에서 나뉜다 — 실지급액이 서버의 rewardAfterClawback(12-04 차감 폐지 뒤로 = 판매 리워드) 그대로인지로 가린다
   const vatInclusive =
     business &&
     detail.breakdown.creatorPayoutAmount ===
@@ -170,11 +169,6 @@ export default function AdjustmentRequestModal(props: {
           <MRow label="요청 리워드">
             {amount === null ? dash : formatWon(amount)}
           </MRow>
-          {clawback > 0 && (
-            <MRow kind="sub" label="차감 반영" note="이전 정산 환불분">
-              {formatMinusWon(clawback)}
-            </MRow>
-          )}
           {business ? (
             <MRow
               kind="sub"

@@ -11,7 +11,6 @@ import {
   AdjustmentCard,
   AdjustmentHold,
   BreakdownCard,
-  DeductionCard,
   DistributionCard,
   PayoutInfoCard,
   StatementCard,
@@ -342,7 +341,6 @@ function SettlementDetailView(props: {
 
       <Grp title="금액" sub="내 리워드가 어떻게 나왔나" />
       <BreakdownCard detail={detail} />
-      <DeductionCard detail={detail} />
 
       <Grp
         title="분배 · 지급"
