@@ -78,8 +78,9 @@ export const REWARD_FORMULA = "확정 거래액 × 리워드율"
 /**
  * 13 S6 — 계정 이용 정지로 내 몫 지급이 멈췄을 때(`payoutHold.sanction`) 상태 옆 보조 배지 · 내 분배 행 상태.
  * 정산 상태는 「지급 예정」 그대로다(「보류」는 조정 협의 전용).
+ * 어순은 서버 라벨(`PayoutHoldView.label`)과 같다 — BE 5d6789ec(어-29)가 브랜드 · 인플루언서를 「계정 이용 정지 · 지급 정지」로 통일했다.
  */
-export const PAYOUT_HOLD_SANCTION_LABEL = "지급 정지 · 계정 이용 정지"
+export const PAYOUT_HOLD_SANCTION_LABEL = "계정 이용 정지 · 지급 정지"
 
 export const SETTLEMENT_SORT_OPTIONS: Array<{
   value: SettlementPartySort

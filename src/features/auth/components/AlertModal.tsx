@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 /**
  * 알림형 모달 — 360px · 디자인 시스템 `.modal`(radius 12px · padding 20 · 덮개 0.45 · shadow-popover).
  *
- * 로그인 상태 B·C·D와 신청 Step1의 연령 미충족은 전부 별도 페이지가 아니라
+ * 로그인 상태 B·C·D와 신청 Step1의 연령 미충족(제출 때 서버 CREATOR_APPLICATION_UNDER_AGE 포함)은 전부 별도 페이지가 아니라
  * 기본 화면 위에 얹히는 오버레이다(기능요구사항 §7-1). 라우팅을 만들지 말 것.
  *
  * 모달 버튼 높이는 40px이다 — 신청 폼의 `.btn`(44px)과 다르므로 authButtonClass를 쓰지 않는다.

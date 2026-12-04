@@ -254,7 +254,7 @@ export function WaitTag({ children }: { children: ReactNode }) {
 
 /**
  * 시안 13 `.szb` — 상태 배지 옆 보조 배지(경고 · 점 없음 · 20px). 상태 라벨을 바꾸지 않고 사정만 덧붙인다
- * (S6 「지급 정지 · 계정 이용 정지」).
+ * (S6 「계정 이용 정지 · 지급 정지」).
  */
 export function SubBadge({ children }: { children: ReactNode }) {
   return (

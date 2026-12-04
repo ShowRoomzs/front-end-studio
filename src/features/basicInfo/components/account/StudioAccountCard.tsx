@@ -154,8 +154,7 @@ export default function StudioAccountCard(props: { account: AccountResponse }) {
         ) : state === "AVAILABLE" ? (
           <>
             조건이 모두 충족되어 <b>승인을 요청할 수 있습니다</b>. 요청하면
-            운영자가 세무 종결과 차감 가능성을 확인한 뒤 승인합니다(영업일{" "}
-            {days}일 이내).
+            운영자가 세무 종결을 확인한 뒤 승인합니다(영업일 {days}일 이내).
           </>
         ) : (
           <>

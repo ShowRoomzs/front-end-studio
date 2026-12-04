@@ -11,10 +11,15 @@ import DOMPurify from "dompurify"
 const HTML_BLOCK_TAG = /<(p|h[1-4]|ul|table|br|strong)[\s>/]/i
 
 /**
- * 원문이 HTML인지 — 앞뒤 공백을 뺀 글이 「<」로 시작하고 허용 블록 태그가 있을 때만.
- * 서버가 나중에 형식 필드(TEXT/HTML)를 주면 이 추정 대신 그 값을 우선한다.
+ * 원문이 HTML인지 — 서버 형식 값(`contentFormat` · BE bbdaec6a)이 있으면 그 값을 따른다(TEXT면 「<」로 시작해도 글자 그대로).
+ * 값이 없을 때(형식 필드 배포 전 서버)만 앞뒤 공백을 뺀 글이 「<」로 시작하고 허용 블록 태그가 있는지로 추정한다.
  */
-export function isTermsHtml(content: string) {
+export function isTermsHtml(
+  content: string,
+  contentFormat?: "TEXT" | "HTML" | null
+) {
+  if (contentFormat === "HTML") return true
+  if (contentFormat === "TEXT") return false
   const trimmed = content.trim()
   return trimmed.startsWith("<") && HTML_BLOCK_TAG.test(trimmed)
 }

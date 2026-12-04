@@ -17,7 +17,6 @@ import {
   Note,
   ReadRow,
   Sec,
-  WaitTag,
 } from "@/features/settlement/components/detail/DetailParts"
 import {
   CONFIRM_REASON_TEXT,
@@ -54,15 +53,13 @@ const isBusiness = (detail: SettlementDetail) =>
 /**
  * 리워드 = 부가세 포함(2026-11-10 · 서버가 정산마다 스냅샷) — 실지급액이 리워드 그대로면 부가세는 그 안에서 나뉜 것이다.
  * 그 전 정산은 리워드에 부가세를 더해 지급했다. 응답에 플래그가 없어 금액으로 가린다.
+ *
+ * 비교 대상은 서버의 `rewardAfterClawback`이다 — 지급 후 환불 리워드 차감이 폐지(2026-12-04 · 12-03_1 G)된 뒤로
+ * 새 정산은 차감 0이라 판매 리워드와 같고, 폐지 전 정산도 서버 산식 그대로 가려진다.
  */
 const isVatInclusive = (detail: SettlementDetail) =>
   isBusiness(detail) &&
   detail.breakdown.creatorPayoutAmount === detail.breakdown.rewardAfterClawback
-const hasDeduction = (detail: SettlementDetail) =>
-  detail.breakdown.rewardClawbackAmount > 0
-/** 원천징수 · 부가세의 기준 — 차감이 있으면 「차감 후 리워드」 */
-const rewardBaseLabel = (detail: SettlementDetail) =>
-  hasDeduction(detail) ? "차감 후 리워드" : "판매 리워드"
 /** 원천징수율 = 소득세 + 지방소득세(서버 소수 율) */
 const withholdingRatio = (detail: SettlementDetail) =>
   detail.breakdown.withholdingIncomeRate + detail.breakdown.withholdingLocalRate
@@ -314,8 +311,11 @@ function DeductRow(props: { label: string; value: AmountCount }) {
 }
 
 /**
- * 내 리워드 분해 — 확정 거래액 → 리워드율 → 판매 리워드 → (차감) → 원천징수 | 부가세 → 실지급액.
+ * 내 리워드 분해 — 확정 거래액 → 리워드율 → 판매 리워드 → 원천징수 | 부가세 → 실지급액.
  * 플랫폼 · PG 수수료 행은 서버가 내리지 않는다 — 내 리워드에서 빠지는 돈처럼 읽힌다(§44-1 #1).
+ *
+ * 「차감 반영 · 차감 후 리워드」 행은 없다 — 지급 후 환불 리워드 차감이 폐지됐다(2026-12-04 대표 결정 · 12-03_1 G ·
+ * 스튜디오 약관 제21조⑥). 서버는 필드(`rewardClawbackAmount` · `clawbacks`)를 남겨 두지만 새 정산은 항상 0 · []다.
  */
 export function BreakdownCard({ detail }: Props) {
   const b = detail.breakdown
@@ -323,8 +323,6 @@ export function BreakdownCard({ detail }: Props) {
   const inclusive = isVatInclusive(detail)
   const status = detail.settlement.status
   const adjusting = status === "ADJUSTING"
-  const deducted = hasDeduction(detail)
-  const clawbackCount = detail.clawbacks.length
   // 합의 확정이면 판매 리워드가 원래 금액과 다르다
   const changed = b.rewardAmount !== b.originalRewardAmount
 
@@ -333,9 +331,7 @@ export function BreakdownCard({ detail }: Props) {
       ? "주문 종결 기준 확정 금액 · 확인 기간 중"
       : adjusting
         ? "원래 금액 · 합의 결과에 따라 바뀝니다"
-        : deducted
-          ? `확정 · 차감 반영 ${clawbackCount}건`
-          : "확정"
+        : "확정"
 
   const multiRate = b.rewardRates.length > 1
   const rateNote = multiRate
@@ -344,9 +340,7 @@ export function BreakdownCard({ detail }: Props) {
         .join(" · ")}`
     : "계약 확정값 · 상품별로 다를 수 있습니다"
 
-  const withholdingNote = deducted
-    ? `차감 후 금액(${formatWon(b.rewardAfterClawback)})으로 원천징수 · ${formatRatio(withholdingRatio(detail))}`
-    : `소득세 ${formatRatio(b.withholdingIncomeRate)} + 지방세 ${formatRatio(b.withholdingLocalRate)} · 비사업자`
+  const withholdingNote = `소득세 ${formatRatio(b.withholdingIncomeRate)} + 지방세 ${formatRatio(b.withholdingLocalRate)} · 비사업자`
 
   // 기-11 — 판매 리워드 = 확정 거래액 × 리워드율(rev.4). 협의 · 합의 반영 문구는 그 뒤에 붙인다.
   const rewardNote = adjusting
@@ -371,28 +365,14 @@ export function BreakdownCard({ detail }: Props) {
         <MRow kind="mid" label="판매 리워드" note={rewardNote}>
           {formatWon(b.rewardAmount)}
         </MRow>
-        {deducted && (
-          <>
-            <MRow
-              kind="sub"
-              label="차감 반영"
-              note={`이전 정산 · 구매확정 후 하자 환불 ${clawbackCount}건 · 아래 내역`}
-            >
-              {formatMinusWon(b.rewardClawbackAmount)}
-            </MRow>
-            <MRow kind="mid" label="차감 후 리워드">
-              {formatWon(b.rewardAfterClawback)}
-            </MRow>
-          </>
-        )}
         {business ? (
           <MRow
             kind="sub"
             label={`부가세 ${formatRatio(b.creatorVatRate)}`}
             note={
               inclusive
-                ? `${rewardBaseLabel(detail)}에 포함 · 공급가 = ${rewardBaseLabel(detail)} ÷ 1.1 · 사업자는 원천징수 없음`
-                : `세금계산서 별도 · 공급가 = ${rewardBaseLabel(detail)} · 사업자는 원천징수 없음`
+                ? "판매 리워드에 포함 · 공급가 = 판매 리워드 ÷ 1.1 · 사업자는 원천징수 없음"
+                : "세금계산서 별도 · 공급가 = 판매 리워드 · 사업자는 원천징수 없음"
             }
           >
             {inclusive
@@ -433,11 +413,6 @@ export function BreakdownCard({ detail }: Props) {
             )}{" "}
             받습니다.
           </>
-        ) : deducted ? (
-          <>
-            내 리워드에서 빠지는 것은 <B>원천징수</B>와 아래 <B>차감 반영</B>
-            뿐입니다.
-          </>
         ) : (
           <>
             내 리워드에서 빠지는 것은 <B>원천징수</B>뿐입니다.
@@ -448,87 +423,11 @@ export function BreakdownCard({ detail }: Props) {
           교환 · 반려 재발송비는 브랜드 몫이라 리워드 계산에 포함되지 않습니다.
         </B>
         <br />
-        {/* 기-13 【잠정】 — 차감 규칙 · 지급 전 환불 재계산 */}
-        <B>정산이 끝난 뒤</B> 환불이 생기면 그 주문분 리워드(
-        <B>원래 받은 금액 그대로</B>)를{" "}
-        <B>내 다음 정산 — 다른 브랜드 정산 포함 — 에서 자동 차감</B>합니다.{" "}
-        <B>지급 전</B>에 생긴 환불은 정산을 <B>다시 계산</B>하고{" "}
+        {/* 지급 후 환불 — 리워드 차감 폐지(2026-12-04 · 12-03_1 G · 스튜디오 약관 제21조⑥). 지급 전 환불은 재계산 그대로 */}
+        <B>정산이 끝난 뒤</B> 환불이 생겨도{" "}
+        <B>이미 받은 리워드는 차감하지 않습니다</B> — 그 금액은 브랜드가
+        부담합니다. <B>지급 전</B>에 생긴 환불은 정산을 <B>다시 계산</B>하고{" "}
         <B>확인 기간이 다시 시작</B>됩니다.
-      </Note>
-    </Sec>
-  )
-}
-
-/** D3 — 차감은 다른 공구에서 넘어온 값이라 「왜 깎였는지」를 이 블록에서 끝까지 추적한다 */
-export function DeductionCard({ detail }: Props) {
-  if (detail.clawbacks.length === 0) return null
-  const business = isBusiness(detail)
-
-  return (
-    <Sec title="차감 반영" note="정산이 끝난 뒤 환불된 건 · 자동 차감">
-      <table className="w-full border-collapse text-[12px]">
-        <colgroup>
-          <col style={{ width: 124 }} />
-          <col />
-          <col />
-          <col style={{ width: 110 }} />
-          <col style={{ width: 110 }} />
-        </colgroup>
-        <thead>
-          <tr>
-            <th className={LTAB_HEAD}>대상 주문</th>
-            <th className={LTAB_HEAD}>원 공구</th>
-            <th className={LTAB_HEAD}>사유</th>
-            <th className={cn(LTAB_HEAD, "text-right")}>환불 금액</th>
-            <th className={cn(LTAB_HEAD, "text-right")}>차감 리워드</th>
-          </tr>
-        </thead>
-        <tbody>
-          {detail.clawbacks.map(item => (
-            <tr key={item.clawbackNumber} className={LTAB_ROW}>
-              <td className={cn(LTAB_CELL, "tabular-nums")}>
-                {item.orderNumber}
-              </td>
-              <td className={LTAB_CELL}>
-                {item.originGroupBuyTitle ?? "—"}{" "}
-                {item.originSettlementPaidAt && (
-                  <MNote>
-                    {formatMonthDay(item.originSettlementPaidAt)} 지급 완료
-                  </MNote>
-                )}
-              </td>
-              <td className={LTAB_CELL}>
-                {item.reasonLabel} ·{" "}
-                <B>
-                  {business
-                    ? "차감 후 금액으로 세금계산서 발행"
-                    : "차감 후 금액으로 원천징수"}
-                </B>{" "}
-                <MNote>{formatFullDate(item.createdAt)} · 차감 발생</MNote>
-              </td>
-              <td className={cn(LTAB_CELL, LTAB_NUM)}>
-                {formatWon(item.refundAmount)}
-              </td>
-              <td className={cn(LTAB_CELL, LTAB_NUM)}>
-                <B>{formatMinusWon(item.amount)}</B>
-                {item.rewardRate !== null && (
-                  <MNote>
-                    {formatWon(item.refundAmount)} ×{" "}
-                    {formatPercent(item.rewardRate)}
-                  </MNote>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <Note>
-        이미 지급된 정산에서 <B>환불</B>이 생기면, 그 주문분 리워드는{" "}
-        <B>원래 받은 금액 그대로</B> <B>내 다음 정산(다른 브랜드 정산 포함)</B>
-        에서 자동 차감됩니다 — 이미 받은 돈을 돌려보낼 필요는 없습니다.{" "}
-        {business ? "세금계산서 공급가는" : "원천징수는"} <B>차감 후 리워드</B>
-        를 기준으로 계산합니다. <WaitTag>[자문대기-법률 J]</WaitTag> 차감 근거
-        조항.
       </Note>
     </Sec>
   )
@@ -757,10 +656,7 @@ export function WithholdingCard(
   const rate = formatRatio(withholdingRatio(detail))
 
   return (
-    <Sec
-      title="원천징수"
-      note={`비사업자 · ${phase}${hasDeduction(detail) ? " · 차감 후 금액 기준" : ""}`}
-    >
+    <Sec title="원천징수" note={`비사업자 · ${phase}`}>
       <div className="flex flex-wrap items-center gap-7">
         <InlineItem label="증빙">원천징수영수증</InlineItem>
         <InlineItem label="발행">{withholding.receiptIssuer}</InlineItem>

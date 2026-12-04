@@ -12,6 +12,9 @@ export function homeTargetPath(target: HomeTarget): string | null {
       return target.id == null ? null : HOME_PATHS.contract(target.id)
     case "GROUP_BUY":
       return target.id == null ? null : HOME_PATHS.groupBuy(target.id)
+    case "THREAD":
+      // 정산 조정 응답 — 이슈 스레드를 바로 연다. id 가 없으면 연결·소통 첫 화면
+      return target.id == null ? "/connections" : HOME_PATHS.thread(target.id)
     case "CONNECTION_REQUESTS":
       return HOME_PATHS.CONNECTION_REQUESTS
     default:

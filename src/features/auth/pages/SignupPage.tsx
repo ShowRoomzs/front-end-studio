@@ -53,6 +53,12 @@ const SUBMIT_ERROR_BY_CODE: Record<string, string> = {
   ALREADY_REGISTERED: "이미 크리에이터 권한이 있는 계정입니다.",
 }
 
+/**
+ * 만 19세 미만 — 서버가 신청을 거절한다(BE 12-04 · 통합 요청 B1). 기준은 소비자 가입 때 본인인증(PASS)한 생년월일이고,
+ * 생년월일이 없는 계정(본인인증 없이 가입)은 서버가 막지 않고 어드민 심사에 맡긴다. 문구 대신 Step1의 연령 미충족 모달을 띄운다.
+ */
+const UNDER_AGE_CODE = "CREATOR_APPLICATION_UNDER_AGE"
+
 type ChannelForm = {
   channelUrl: string
   accountId: string
@@ -80,6 +86,8 @@ export default function SignupPage() {
   const [identity, setIdentity] = useState<VerifiedIdentity | null>(null)
   const [identityConfirmed, setIdentityConfirmed] = useState(false)
   const [ageBlocked, setAgeBlocked] = useState(false)
+  /** 서버가 연령 미충족으로 거절했다 — 다시 인증해도 같은 생년월일이라 [다시 인증하기]를 두지 않는다 */
+  const [ageBlockedByServer, setAgeBlockedByServer] = useState(false)
   const [verifying, setVerifying] = useState(false)
 
   // Step3
@@ -194,6 +202,10 @@ export default function SignupPage() {
       }
       const code = err.response.data?.code as string | undefined
       const message = err.response.data?.message as string | undefined
+      if (code === UNDER_AGE_CODE) {
+        setAgeBlockedByServer(true)
+        return
+      }
       setServerError(
         (code && SUBMIT_ERROR_BY_CODE[code]) ?? message ?? SERVER_ERROR_MESSAGE
       )
@@ -579,25 +591,44 @@ export default function SignupPage() {
         </div>
       )}
 
-      {ageBlocked && (
+      {(ageBlocked || ageBlockedByServer) && (
         <AlertModal
           tone="danger"
           icon="!"
           title="신청 자격 조건 미충족"
           actions={
-            <>
-              <ModalButton variant="line" onClick={resetStep1}>
-                다시 인증하기
-              </ModalButton>
-              <ModalButton variant="primary" onClick={() => navigate("/login")}>
+            ageBlockedByServer ? (
+              <ModalButton
+                variant="primary"
+                wide
+                onClick={() => navigate("/login")}
+              >
                 확인
               </ModalButton>
-            </>
+            ) : (
+              <>
+                <ModalButton variant="line" onClick={resetStep1}>
+                  다시 인증하기
+                </ModalButton>
+                <ModalButton
+                  variant="primary"
+                  onClick={() => navigate("/login")}
+                >
+                  확인
+                </ModalButton>
+              </>
+            )
           }
         >
           쇼룸 스튜디오는 <b className="text-sz-n-900">만 19세 이상만</b>
           <br />
           신청할 수 있습니다.
+          {ageBlockedByServer && (
+            <>
+              <br />
+              가입 때 본인인증한 생년월일을 기준으로 확인했습니다.
+            </>
+          )}
         </AlertModal>
       )}
 

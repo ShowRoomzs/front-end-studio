@@ -1,8 +1,5 @@
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
-import {
-  MNote,
-  SubBadge,
-} from "@/features/settlement/components/detail/DetailParts"
+import { SubBadge } from "@/features/settlement/components/detail/DetailParts"
 import {
   PAYOUT_HOLD_SANCTION_LABEL,
   TONE_VARIANT,
@@ -109,15 +106,10 @@ export default function SettlementTable(props: {
                 {formatWon(row.confirmedSalesAmount)}
               </td>
               <td className={NUM_CELL}>{row.rewardRateLabel ?? "—"}</td>
-              <td className={NUM_CELL}>
-                {formatWon(row.rewardAmount)}
-                {row.rewardClawbackAmount > 0 && (
-                  <MNote>차감 {formatMinusWon(row.rewardClawbackAmount)}</MNote>
-                )}
-              </td>
+              <td className={NUM_CELL}>{formatWon(row.rewardAmount)}</td>
               {/* 사업자 6자리 부가세(+157,704원)가 96px 칸에서 꺾이지 않게 — 넘침은 좌우 패딩 안에서 끝난다 */}
               <td className={cn(NUM_CELL, "whitespace-nowrap")}>
-                {/* 부가세 포함 정산(11-10~)은 실지급액 = 차감 후 리워드 — 부가세를 더하지 않고 「(포함)」으로 적는다 */}
+                {/* 부가세 포함 정산(11-10~)은 실지급액 = 리워드 − 서버 차감(12-04 차감 폐지 뒤로 늘 0) — 부가세를 더하지 않고 「(포함)」으로 적는다 */}
                 {business
                   ? row.creatorPayoutAmount ===
                     row.rewardAmount - row.rewardClawbackAmount

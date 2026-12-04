@@ -11,6 +11,7 @@ import { useNavigate } from "react-router-dom"
 /**
  * 기한 칸 — 기한이 있으면 「D-n」 + 작은 줄, 없으면 서버 칩 문구를 두 줄로(「지급 대기」 → 지급 / 대기).
  * 작은 줄은 시안대로: 서명 「08.21」 · 연장 응답 「종료 전」 · 게시물 「오픈 08.24」(서버 dueLabel 그대로).
+ * 정산 조정 응답은 서명처럼 합의 기한 날짜만(서버 칩 「합의 기한 12.10」은 칸에 길다).
  */
 function todoLead(todo: HomeTodo, todayKey: string) {
   if (todo.kind === "CONNECTION_REQUESTS") {
@@ -22,6 +23,7 @@ function todoLead(todo: HomeTodo, todayKey: string) {
     const lead = formatDDay(daysUntil(todo.dueAt, todayKey))
     switch (todo.kind) {
       case "CONTRACT_SIGN":
+      case "SETTLEMENT_ADJUSTMENT_RESPOND":
         return { lead, sub: formatMonthDay(todo.dueAt), muted: false }
       case "EXTENSION_RESPOND":
         return { lead, sub: "종료 전", muted: false }
