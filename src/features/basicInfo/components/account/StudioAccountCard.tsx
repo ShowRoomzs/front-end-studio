@@ -1,35 +1,74 @@
 import { useState } from "react"
+import { Link } from "react-router-dom"
 
 import Notice from "@/common/components/Notice/Notice"
-import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
-import WithdrawalConditionList from "@/features/basicInfo/components/account/WithdrawalConditionList"
 import WithdrawalRequestModal from "@/features/basicInfo/components/modals/WithdrawalRequestModal"
 import {
   Field,
   InfoCard,
-  NoteBox,
   ReadonlyInput,
-  RequestBox,
 } from "@/features/basicInfo/components/parts"
-import { buttonClass } from "@/features/basicInfo/components/styles"
+import { WITHDRAWAL_CONDITION_VIEW } from "@/features/basicInfo/constants/params"
 import {
   useAcknowledgeWithdrawalRejection,
   useCancelWithdrawal,
   useRequestWithdrawal,
 } from "@/features/basicInfo/hooks/useBasicInfoQueries"
-import { basicInfoService } from "@/features/basicInfo/services/basicInfoService"
-import type { AccountResponse } from "@/features/basicInfo/types"
-import {
-  formatEventDateTime,
-  formatPlainDate,
-} from "@/features/basicInfo/utils/format"
+import type {
+  AccountResponse,
+  WithdrawalConditionCode,
+} from "@/features/basicInfo/types"
+import { cn } from "@/lib/utils"
+import dayjs from "dayjs"
+
+/** 조건 행의 짧은 이름 — 「끝나지 않은 정산」(서버 라벨 「미정산」을 시안 표기로) */
+const CONDITION_SHORT_LABEL: Record<WithdrawalConditionCode, string> = {
+  UNFINISHED_GROUP_BUYS: "끝나지 않은 공구",
+  UNFINISHED_CONTRACTS: "끝나지 않은 계약",
+  UNSETTLED: "끝나지 않은 정산",
+}
+
+const isKnownCode = (code: string): code is WithdrawalConditionCode =>
+  code in WITHDRAWAL_CONDITION_VIEW
+
+/** 「09.05」 — 서버 이벤트 시각(UTC) · 날짜(KST) 모두 월.일만 */
+const monthDay = (value: string) => dayjs(value).format("MM.DD")
+
+/** 밑줄 텍스트 버튼(`.wd-btn`) — 위험색, 불가 시 회색 비활성, 요청 취소는 회색(neu) */
+function WithdrawalButton(props: {
+  label: string
+  neutral?: boolean
+  disabled?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      disabled={props.disabled}
+      onClick={props.onClick}
+      className={cn(
+        "mt-0.5 shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[12px] underline underline-offset-2",
+        props.neutral ? "text-sz-n-600" : "text-sz-danger-text",
+        "disabled:cursor-not-allowed disabled:text-sz-n-400 disabled:no-underline"
+      )}
+    >
+      {props.label}
+    </button>
+  )
+}
 
 /**
- * 오른쪽 「계정」 카드 — 로그인 수단 + 탈퇴 블록(S4 · S5 · S7 · S8).
+ * 오른쪽 「계정」 카드 — 로그인 수단 + 맨 아래 별도 「탈퇴」 구역(시안 12 · 2026.12.08 정리).
  *
- * 탈퇴는 즉시 실행이 아니라 승인제다: 요청 → 운영자 승인 → 탈퇴. 기계가 판정할 수 있는 조건 3개를
- * 화면에서 먼저 잠그고(S4 → S5), 대기(S7)는 정보색 · 반려(S8)는 경고색이며 [확인]으로 직접 닫는다.
- * 정지 중 신청 불가(설정 false)면 서버 문장을 그대로 보인다(시안 06에는 없는 상태 · 1021 §7-3).
+ * 탈퇴는 승인제(요청 → 운영자 승인 → 탈퇴). 구역 = 제목 + 한 줄 설명 + 오른쪽 밑줄 텍스트 버튼.
+ * - 조건 미충족(S4): 남은 건만 숫자 · 바로가기 줄(아이콘 · 충족 카운터 없음)
+ * - 충족(S5): 설명 한 줄
+ * - 승인 대기(S7): 요청일 · 확인 기한 + [요청 취소]
+ * - 반려(S8): 회색 상자에 운영자가 쓴 사유만
+ * [로그아웃]은 상단 바 프로필 메뉴로 옮겼다.
+ *
+ * 반려는 서버가 안내를 [확인](acknowledge)해야 재요청을 받는다 — 시안은 [확인] 단계를 없앴으므로,
+ * 자동 조건 3개가 다 충족된 반려 상태에서는 [탈퇴 요청]을 열어 두고 누르면 안내 확인을 먼저 보낸다.
  */
 export default function StudioAccountCard(props: { account: AccountResponse }) {
   const { login, withdrawal } = props.account
@@ -41,6 +80,119 @@ export default function StudioAccountCard(props: { account: AccountResponse }) {
 
   const { state, pendingRequest, rejection } = withdrawal
   const days = withdrawal.approvalDueBusinessDays
+  const unmet = withdrawal.conditions.filter(condition => !condition.satisfied)
+  const allSatisfied = unmet.length === 0
+
+  const openRequest = () => {
+    if (state === "REJECTED" && rejection) {
+      acknowledgeRejection.mutate(rejection.requestId, {
+        onSuccess: () => setIsRequestOpen(true),
+      })
+      return
+    }
+    setIsRequestOpen(true)
+  }
+
+  const renderSection = () => {
+    if (state === "PENDING" && pendingRequest) {
+      return (
+        <WithdrawalRow
+          title="탈퇴 요청 중"
+          meta={`${monthDay(pendingRequest.requestedAt)} 요청 · ${monthDay(pendingRequest.dueDate)}까지 확인`}
+          description="기다리는 동안 새 연결 수락과 계약 서명은 할 수 없어요. 승인되면 바로 탈퇴되고 알림을 보내드려요."
+          button={
+            <WithdrawalButton
+              label="요청 취소"
+              neutral
+              disabled={cancelWithdrawal.isPending}
+              onClick={() => cancelWithdrawal.mutate(pendingRequest.requestId)}
+            />
+          }
+        />
+      )
+    }
+
+    if (state === "REJECTED" && rejection) {
+      return (
+        <>
+          <WithdrawalRow
+            title="탈퇴 요청이 반려됐어요"
+            meta={monthDay(rejection.rejectedAt)}
+            description="자동 확인 조건(공구 · 계약 · 정산)은 충족했지만, 운영자 확인에서 남은 건이 있어 반려됐어요. 정리되면 다시 요청할 수 있어요."
+            button={
+              <WithdrawalButton
+                label="탈퇴 요청"
+                disabled={
+                  !allSatisfied ||
+                  acknowledgeRejection.isPending ||
+                  !!withdrawal.suspensionBlockedReason
+                }
+                onClick={openRequest}
+              />
+            }
+          />
+          <div className="mt-2.5 rounded-[6px] bg-sz-n-50 px-3 py-2.5 text-[12px] leading-[1.6] text-sz-n-700">
+            <b className="mb-0.5 block text-[11px] font-medium text-sz-n-500">
+              반려 사유 · 운영자
+            </b>
+            {rejection.note ?? rejection.reasonLabel}
+          </div>
+        </>
+      )
+    }
+
+    return (
+      <>
+        <WithdrawalRow
+          title="탈퇴"
+          description={
+            allSatisfied
+              ? `남은 공구 · 계약 · 정산이 없어요. 요청하면 운영자가 확인한 뒤 처리해요(영업일 ${days}일 이내).`
+              : "공구 · 계약 · 정산이 모두 끝나야 탈퇴를 요청할 수 있어요."
+          }
+          button={
+            <WithdrawalButton
+              label="탈퇴 요청"
+              disabled={state !== "AVAILABLE"}
+              onClick={openRequest}
+            />
+          }
+        />
+        {unmet.length > 0 && (
+          <div className="mt-2.5 border-t border-sz-n-100">
+            {unmet.map(condition => {
+              const view = isKnownCode(condition.code)
+                ? WITHDRAWAL_CONDITION_VIEW[condition.code]
+                : null
+              return (
+                <div
+                  key={condition.code}
+                  className="flex items-center justify-between border-b border-sz-n-100 py-2 text-[12px] text-sz-n-700"
+                >
+                  <span>
+                    {isKnownCode(condition.code)
+                      ? CONDITION_SHORT_LABEL[condition.code]
+                      : condition.label}
+                    <b className="ml-1 font-semibold text-sz-n-900">
+                      {condition.count}건
+                    </b>
+                  </span>
+                  {view && (
+                    <Link
+                      to={view.linkTo}
+                      className="text-sz-accent-600 hover:underline"
+                    >
+                      {view.linkLabel}
+                    </Link>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </>
+    )
+  }
 
   return (
     <InfoCard title="계정">
@@ -54,50 +206,8 @@ export default function StudioAccountCard(props: { account: AccountResponse }) {
         </div>
       </Field>
 
-      <div className="mt-3.5">
-        {state === "PENDING" && pendingRequest ? (
-          <RequestBox
-            badge={<StatusBadge variant="info">승인 대기</StatusBadge>}
-            title="탈퇴 승인 요청 중"
-          >
-            요청일 <b>{formatEventDateTime(pendingRequest.requestedAt)}</b> ·
-            사유 <b>{pendingRequest.reasonText}</b>
-            <br />
-            운영자가 <b>영업일 {days}일 이내</b>(
-            {formatPlainDate(pendingRequest.dueDate)}까지) 확인합니다 · 승인되면{" "}
-            <b>즉시 탈퇴 처리</b>되고 알림을 받습니다.
-            <br />
-            대기 중에도 <b>스튜디오는 그대로 사용</b>할 수 있지만{" "}
-            <b>새 연결 수락 · 계약 서명은 막힙니다</b> — 새 의무가 생기면 조건이
-            다시 깨집니다.
-          </RequestBox>
-        ) : state === "REJECTED" && rejection ? (
-          <RequestBox
-            tone="warn"
-            badge={<StatusBadge variant="warning">반려</StatusBadge>}
-            title="탈퇴 승인이 반려되었습니다"
-            action={
-              <button
-                type="button"
-                disabled={acknowledgeRejection.isPending}
-                onClick={() => acknowledgeRejection.mutate(rejection.requestId)}
-                className={buttonClass("secondary")}
-              >
-                확인
-              </button>
-            }
-          >
-            반려일 <b>{formatEventDateTime(rejection.rejectedAt)}</b> · 운영자
-            <br />
-            사유 — <b>{rejection.reasonLabel}</b>
-            {rejection.note && <> · {rejection.note}</>}
-            <br />
-            반려는 <b>거절이 아니라 남은 것이 있다는 통보</b>입니다 — 해소 후
-            재요청할 수 있습니다.
-          </RequestBox>
-        ) : (
-          <WithdrawalConditionList withdrawal={withdrawal} />
-        )}
+      <div className="mt-4 border-t border-sz-n-100 pt-4">
+        {renderSection()}
       </div>
 
       {withdrawal.suspensionBlockedReason && (
@@ -105,65 +215,6 @@ export default function StudioAccountCard(props: { account: AccountResponse }) {
           {withdrawal.suspensionBlockedReason}
         </Notice>
       )}
-
-      <div className="mt-3.5 flex gap-2">
-        <button
-          type="button"
-          onClick={() => void basicInfoService.logout()}
-          className={buttonClass("secondary")}
-        >
-          로그아웃
-        </button>
-        {state === "PENDING" && pendingRequest ? (
-          <button
-            type="button"
-            disabled={cancelWithdrawal.isPending}
-            onClick={() => cancelWithdrawal.mutate(pendingRequest.requestId)}
-            className={buttonClass("secondary")}
-          >
-            요청 취소
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={state !== "AVAILABLE"}
-            onClick={() => setIsRequestOpen(true)}
-            className={buttonClass("danger")}
-          >
-            탈퇴 승인 요청
-          </button>
-        )}
-      </div>
-
-      <NoteBox>
-        {state === "PENDING" ? (
-          <>
-            요청은 <b>승인 전까지 언제든 취소</b>할 수 있고, 취소하면 새 연결
-            수락 · 계약 서명이 다시 열립니다.
-          </>
-        ) : state === "REJECTED" ? (
-          <>
-            <b>[확인]</b>을 누르면 이 안내가 사라지고 <b>조건 체크리스트</b>로
-            돌아갑니다. 반려 사유와 이력은 <b>운영자 쪽에 남습니다</b> — 사유가
-            해소되면 체크리스트가{" "}
-            <b>
-              {withdrawal.totalCount} / {withdrawal.totalCount} 충족
-            </b>
-            으로 바뀌고 다시 요청할 수 있습니다.
-          </>
-        ) : state === "AVAILABLE" ? (
-          <>
-            조건이 모두 충족되어 <b>승인을 요청할 수 있습니다</b>. 요청하면
-            운영자가 세무 종결을 확인한 뒤 승인합니다(영업일 {days}일 이내).
-          </>
-        ) : (
-          <>
-            탈퇴는 <b>운영자 승인</b>을 받아야 완료됩니다. 위 조건이{" "}
-            <b>모두 충족되면</b> 승인을 요청할 수 있습니다 — 탈퇴해도{" "}
-            <b>스튜디오 자격만 해지</b>되고 소비자 계정은 유지됩니다.
-          </>
-        )}
-      </NoteBox>
 
       <WithdrawalRequestModal
         isOpen={isRequestOpen}
@@ -177,5 +228,32 @@ export default function StudioAccountCard(props: { account: AccountResponse }) {
         isSubmitting={requestWithdrawal.isPending}
       />
     </InfoCard>
+  )
+}
+
+/** `.wd-row` — 제목(+ 회색 보조) · 한 줄 설명 · 오른쪽 버튼 */
+function WithdrawalRow(props: {
+  title: string
+  meta?: string
+  description: string
+  button: React.ReactNode
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div>
+        <div className="text-[13px] font-semibold text-sz-n-900">
+          {props.title}
+          {props.meta && (
+            <span className="ml-2 text-[12px] font-normal text-sz-n-500">
+              {props.meta}
+            </span>
+          )}
+        </div>
+        <div className="mt-1 text-[12px] leading-[1.6] text-sz-n-600">
+          {props.description}
+        </div>
+      </div>
+      {props.button}
+    </div>
   )
 }
