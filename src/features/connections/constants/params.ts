@@ -1,3 +1,5 @@
+import { parseServerDateTime } from "@/common/utils/formatDate"
+
 /**
  * 첨부 제한 — 개수·용량은 **서로 독립적인 두 축**이고 둘 다 통과해야 전송된다(§13-7).
  * 개수는 통과했는데 용량이 초과인 경우(대용량 영상 2개 등)도 전송 불가다.
@@ -68,10 +70,15 @@ export const OPERATOR_CHANNEL_STATUS_TEXT = "공지·문의 채널"
 /** 시안 13 S8 — 계정 이용 정지 중 운영팀 채널 머리(소명은 정지 카드 아래 답글로) */
 export const OPERATOR_CHANNEL_SUSPENDED_STATUS_TEXT =
   "운영팀 채널 · 계정 이용 정지 소명 진행 중"
-export const CONNECTED_THREAD_STATUS_TEXT = "연결됨 · 스레드 열림"
+/** 연결일을 모를 때(배포본 — 서버에 연결일 필드가 없다)의 머리 둘째 줄 */
+export const CONNECTED_THREAD_STATUS_TEXT = "연결됨"
+/** 시안 04 S1 「07.30 연결」 */
+export const CONNECTED_THREAD_DATE_TEXT = (connectedAt: string) =>
+  `${parseServerDateTime(connectedAt).format("MM.DD")} 연결`
 
+/** 대화 맨 위 회색 한 줄(시안 04 A1 ⑤ — 회색 고지 바를 대신한다) */
 export const OPERATOR_NOTICE_TEXT =
-  "이 대화는 분쟁 발생 시 확인을 위해 운영자가 열람할 수 있습니다"
+  "이 대화는 분쟁이 생기면 운영팀이 확인할 수 있어요"
 
 /*
   이슈 스레드(정산 조정 협의 · ui-studio-11) — 고지 · 입력 잠금 문구는 시안 그대로다.

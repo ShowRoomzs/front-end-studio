@@ -1,6 +1,6 @@
 import { PreviewModal } from "@/common/components/PreviewModal/PreviewModal"
 import { Button } from "@/components/ui/button"
-import CounterpartAvatar from "@/features/connections/components/CounterpartAvatar/CounterpartAvatar"
+import BrandMenu from "@/features/connections/components/BrandMenu/BrandMenu"
 import {
   AcceptModal,
   CounterModal,
@@ -18,6 +18,7 @@ import MessageList from "@/features/connections/components/MessageList/MessageLi
 import VideoPlayerModal from "@/features/connections/components/VideoPlayerModal/VideoPlayerModal"
 import {
   CONNECTED_THREAD_STATUS_TEXT,
+  CONNECTED_THREAD_DATE_TEXT,
   ISSUE_CLOSED_INPUT_TEXT,
   ISSUE_CLOSED_NOTICE_TEXT,
   ISSUE_NOTICE_TEXT,
@@ -25,6 +26,8 @@ import {
   OPERATOR_CHANNEL_SUSPENDED_STATUS_TEXT,
   OPERATOR_NOTICE_TEXT,
 } from "@/features/connections/constants/params"
+import { useBrandInfo } from "@/features/connections/hooks/useBrandInfo"
+import { useBrandShortcuts } from "@/features/connections/hooks/useBrandShortcuts"
 import { useGetThreadMessages } from "@/features/connections/hooks/useGetThreadMessages"
 import { useMarkThreadRead } from "@/features/connections/hooks/useMarkThreadRead"
 import { useOutgoingMessages } from "@/features/connections/hooks/useOutgoingMessages"
@@ -79,6 +82,10 @@ export default function ThreadPanel(props: ThreadPanelProps) {
   useMarkThreadRead(thread.threadId, thread.unreadCount)
 
   const isIssue = thread.kind === "SETTLEMENT_ADJUSTMENT"
+  // 브랜드와의 1:1 대화 — 브랜드명 ▾ 드롭다운 · [계약 보기] · [공구 보기]가 붙는 줄(시안 04 S1)
+  const isBrandChat = thread.kind === "CONNECTION" && !thread.operatorChannel
+  const brandInfo = useBrandInfo(thread.threadId, isBrandChat)
+  const shortcuts = useBrandShortcuts(thread.counterpartName, isBrandChat)
   const { isSuspended } = useAccountStatus()
   const { data: issueView } = useGetThreadAdjustment(thread.threadId, isIssue)
   const { counter, accept, reject, withdraw } = useAdjustmentActions(
@@ -121,17 +128,20 @@ export default function ThreadPanel(props: ThreadPanelProps) {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col bg-sz-n-50">
-      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-sz-n-200 bg-white px-5">
-        <CounterpartAvatar
-          name={thread.counterpartName}
-          imageUrl={thread.counterpartImageUrl}
-          isOperator={thread.operatorChannel}
-          className="h-10 w-10"
-        />
+      <div className="relative flex h-16 shrink-0 items-center gap-3 border-b border-sz-n-200 bg-white px-5">
+        {/* 브랜드는 프로필 이미지가 없어 아바타 자리를 두지 않는다(DS v1.4 · 개편정리 4장) */}
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[13px] font-semibold text-sz-n-900">
-            {thread.counterpartName}
-          </div>
+          {isBrandChat ? (
+            <BrandMenu
+              brandName={thread.counterpartName}
+              info={brandInfo.data ?? null}
+              isLoading={brandInfo.isLoading}
+            />
+          ) : (
+            <div className="truncate text-[13px] font-semibold text-sz-n-900">
+              {thread.counterpartName}
+            </div>
+          )}
           <div className="mt-0.5 text-[11px] text-sz-n-500">
             {isIssue
               ? headStatus(issueStatus, issueTurnLabel)
@@ -139,44 +149,38 @@ export default function ThreadPanel(props: ThreadPanelProps) {
                 ? isSuspended
                   ? OPERATOR_CHANNEL_SUSPENDED_STATUS_TEXT
                   : OPERATOR_CHANNEL_STATUS_TEXT
-                : CONNECTED_THREAD_STATUS_TEXT}
+                : brandInfo.data
+                  ? CONNECTED_THREAD_DATE_TEXT(brandInfo.data.connectedAt)
+                  : CONNECTED_THREAD_STATUS_TEXT}
           </div>
         </div>
         {/*
-          [계약 확인]은 계약이 **있을 때만** 노출한다(§14-2) — 스튜디오는 계약을
-          확인하는 쪽이라 없으면 볼 것이 없다. 파트너센터가 버튼을 비활성으로
-          남겨두는 것과 방향이 반대다. 계약 목록을 이 브랜드명으로 검색해 연다 —
-          스레드 항목에 계약 ID가 없어 상세로 바로 가지는 못한다.
+          보조 버튼은 해당 건이 있을 때만(시안 04 S1 · DS v1.4) — 서명 진행 중 계약 → 06, 오픈 준비 ~ 주문 처리 중 공구 → 07.
+          한 건이면 상세, 여러 건이면 목록(브랜드 필터)이다. 이슈 스레드는 머리 버튼을 두지 않는다(05 오른쪽 패널 소관).
         */}
-        {/* 이슈 스레드는 머리 우측 버튼을 두지 않는다 — 고정 카드의 「공구 상세」와 목적지가 겹친다(ui-studio-11) */}
-        {thread.hasContract && !isIssue && (
-          <Button
-            type="button"
-            size="sm"
-            onClick={() =>
-              navigate(
-                `/contracts?keyword=${encodeURIComponent(thread.counterpartName)}`
-              )
-            }
-          >
-            계약 확인
-          </Button>
+        {isBrandChat && (shortcuts.contract || shortcuts.groupBuy) && (
+          <div className="ml-auto flex shrink-0 gap-1.5">
+            {shortcuts.contract && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate(shortcuts.contract!.to)}
+              >
+                계약 보기
+              </Button>
+            )}
+            {shortcuts.groupBuy && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate(shortcuts.groupBuy!.to)}
+              >
+                공구 보기
+              </Button>
+            )}
+          </div>
         )}
       </div>
-
-      {/*
-        운영자 열람 고지는 스크롤과 무관하게 항상 보여야 한다(§13-4) —
-        스크롤로 사라지면 "상시 고지" 요건을 만족하지 못한다.
-      */}
-      {!thread.operatorChannel && (
-        <div className="shrink-0 bg-sz-n-100 px-4 py-2 text-center text-[11px] text-sz-n-500">
-          {!isIssue
-            ? OPERATOR_NOTICE_TEXT
-            : isIssueClosed
-              ? ISSUE_CLOSED_NOTICE_TEXT
-              : ISSUE_NOTICE_TEXT}
-        </div>
-      )}
 
       {isIssue && issueView && (
         <IssuePin
@@ -192,6 +196,15 @@ export default function ThreadPanel(props: ThreadPanelProps) {
         messages={messages}
         outgoing={outgoing}
         counterpartName={thread.counterpartName}
+        notice={
+          thread.operatorChannel
+            ? null
+            : !isIssue
+              ? OPERATOR_NOTICE_TEXT
+              : isIssueClosed
+                ? ISSUE_CLOSED_NOTICE_TEXT
+                : ISSUE_NOTICE_TEXT
+        }
         hasOlderMessages={Boolean(hasNextPage)}
         isFetchingOlder={isFetchingNextPage}
         onLoadOlder={() => void fetchNextPage()}
