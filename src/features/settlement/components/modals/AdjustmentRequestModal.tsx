@@ -48,7 +48,8 @@ export interface AdjustmentFieldErrors {
  * 금액을 넣으면 원천징수 · 실지급액이 바로 계산된다 — 인플루언서가 실제로 비교하는 값은 리워드가 아니라
  * 세후 통장 입금액이다(§44-1 #6). 계산은 서버 미리보기(`GET …/adjustment/preview`)가 한다 — 절사 규칙을
  * FE가 들면 정산 화면과 1원이 어긋난다. 상한 · 요청 가능 여부도 미리보기 값이다.
- * 범위(0 ~ 상한 · 원래 금액과 같으면 안 됨)를 벗어나거나 사유가 비면 에러 문구 없이 버튼만 비활성.
+ * 범위(0 ~ 상한 · 원래 금액과 같으면 안 됨)를 벗어나거나 사유가 비면 에러 문구 없이 버튼만 비활성 —
+ * 상한(브랜드 수취액) 안내 문구는 시안 rev.5 ②로 삭제했다.
  * 보내면 전액 보류 + 이슈 스레드 자동 개설 · 차액 선지급 없음.
  */
 export default function AdjustmentRequestModal(props: {
@@ -156,28 +157,21 @@ export default function AdjustmentRequestModal(props: {
         aria-required
         aria-invalid={!!fieldErrors.amount}
       />
-      {fieldErrors.amount ? (
+      {/* 상한(브랜드 수취액) 안내는 두지 않는다(rev.5 ②) — 범위 밖이면 버튼만 비활성 */}
+      {fieldErrors.amount && (
         <div role="alert" className="mt-[5px] text-[11px] text-sz-danger-text">
           {fieldErrors.amount}
         </div>
-      ) : (
-        <MHint>0원 ~ {formatWon(max)} 안에서 입력할 수 있습니다</MHint>
       )}
 
       <div className="mt-2.5">
         <MTable>
-          <MRow label="요청 리워드">
-            {amount === null ? dash : formatWon(amount)}
-          </MRow>
           {business ? (
             <MRow
               kind="sub"
-              label={`부가세 ${formatRatio(detail.breakdown.creatorVatRate)}`}
-              note={
-                vatInclusive
-                  ? "리워드에 포함 · 자동 계산"
-                  : "세금계산서 별도 · 자동 계산"
-              }
+              label={`부가세 ${formatRatio(detail.breakdown.creatorVatRate)} · ${
+                vatInclusive ? "리워드에 포함" : "세금계산서 별도"
+              } · 자동 계산`}
             >
               {computed
                 ? vatInclusive
@@ -188,8 +182,7 @@ export default function AdjustmentRequestModal(props: {
           ) : (
             <MRow
               kind="sub"
-              label="원천징수"
-              note={`${formatRatio(
+              label={`원천징수 ${formatRatio(
                 detail.breakdown.withholdingIncomeRate +
                   detail.breakdown.withholdingLocalRate
               )} · 자동 계산`}
@@ -197,10 +190,10 @@ export default function AdjustmentRequestModal(props: {
               {computed ? formatMinusWon(computed.withholdingAmount) : dash}
             </MRow>
           )}
-          <MRow kind="tot" label="실지급액(요청 시)">
+          <MRow kind="tot" label="요청 시 실지급액">
             {computed ? formatWon(computed.creatorNetAmount) : dash}
           </MRow>
-          <MRow kind="sub" label="원래 실지급액 대비">
+          <MRow kind="sub" label="지금 실지급액 대비">
             {computed && original
               ? formatSignedWon(
                   computed.creatorNetAmount - original.creatorNetAmount
@@ -242,11 +235,10 @@ export default function AdjustmentRequestModal(props: {
       )}
 
       <MHint className="mt-[14px]">
-        근거 자료는 요청 후 <B>이슈 스레드에 올려 주세요</B>. 요청하면 이 공구
-        정산이 <B>전액 보류</B>되고 브랜드와의 <B>이슈 스레드</B>가 열립니다.
-        차액을 먼저 지급하지 않습니다. 브랜드가 동의하면 바로 반영되며,{" "}
-        <B>{policy.adjustmentDeadlineBusinessDays}영업일</B> 안에 합의가 없으면{" "}
-        <B>원래 금액</B>으로 확정됩니다.
+        근거 자료는 요청 후 협의 스레드에 올려 주세요 · 요청하면 정산이{" "}
+        <B>전액 보류</B>되고, 차액을 먼저 지급하지 않아요 · 브랜드가 동의하면
+        바로 반영되고 <B>{policy.adjustmentDeadlineBusinessDays}영업일</B> 안에
+        합의가 없으면 원래 금액으로 확정돼요
       </MHint>
     </GbModal>
   )

@@ -1,3 +1,4 @@
+import EmptyState from "@/common/components/EmptyState/EmptyState"
 import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import Btn from "@/features/contracts/components/shared/Btn"
 import { INPUT_CLASS } from "@/features/contracts/components/shared/styles"
@@ -254,8 +255,8 @@ function StatusCheck(props: {
 }
 
 /**
- * 빈 상태 — 정산이 아예 없음(L2: 신규 인플루언서가 가장 먼저 보는 화면 · 여기서 만들 수 있는 게
- * 없으니 CTA는 공구 관리) / 검색 조건에 맞는 정산 없음.
+ * 빈 상태(DS v1.4 · 시안 L2) — 정산이 아예 없음(신규 인플루언서가 가장 먼저 보는 화면 · 여기서 만들 수 있는 게
+ * 없으니 행동은 공구 관리로) / 검색 조건에 맞는 정산 없음. 제목 + 설명 + 행동 하나.
  */
 export function SettlementEmptyState(props: {
   hasCondition: boolean
@@ -268,53 +269,41 @@ export function SettlementEmptyState(props: {
 
   if (hasCondition) {
     return (
-      <EmptyBox
+      <EmptyState
         title="검색 조건에 맞는 정산 내역이 없습니다"
+        description={
+          keyword
+            ? `“${keyword}”에 해당하는 공구명 · 브랜드명이 없습니다. 상태 조건도 함께 확인해 주세요.`
+            : "선택한 상태에 해당하는 정산 내역이 없습니다."
+        }
         action={
           <Btn variant="secondary" onClick={onReset}>
             검색 조건 초기화
           </Btn>
         }
-      >
-        {keyword
-          ? `“${keyword}”에 해당하는 공구명 · 브랜드명이 없습니다. 상태 조건도 함께 확인해 주세요.`
-          : "선택한 상태에 해당하는 정산 내역이 없습니다."}
-      </EmptyBox>
+      />
     )
   }
 
   return (
-    <EmptyBox
+    <EmptyState
       title="정산 내역이 없습니다"
+      description={
+        <>
+          공구가 종료되고{" "}
+          <b className="font-semibold">모든 주문 처리가 끝나면</b> 정산이
+          생성되고,{" "}
+          <b className="font-semibold">
+            {policy.settlementReviewBusinessDays}영업일 확인 기간
+          </b>
+          을 거쳐 자동 확정됩니다.
+        </>
+      }
       action={
         <Btn variant="secondary" onClick={onGoGroupBuy}>
           공구 관리로 이동
         </Btn>
       }
-    >
-      공구가 종료되고 <b className="font-semibold">모든 주문 처리가 끝나면</b>{" "}
-      정산이 생성되고,{" "}
-      <b className="font-semibold">
-        {policy.settlementReviewBusinessDays}영업일 확인 기간
-      </b>
-      을 거쳐 자동 확정됩니다.
-    </EmptyBox>
-  )
-}
-
-/** 시안 `.empty` */
-function EmptyBox(props: {
-  title: string
-  children: ReactNode
-  action: ReactNode
-}) {
-  return (
-    <div className="px-6 py-[72px] text-center">
-      <div className="mb-1 text-[13px] font-semibold text-sz-n-700">
-        {props.title}
-      </div>
-      <div className="text-[12px] text-sz-n-500">{props.children}</div>
-      <div className="mt-4">{props.action}</div>
-    </div>
+    />
   )
 }

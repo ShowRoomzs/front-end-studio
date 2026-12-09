@@ -1,19 +1,13 @@
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
+import { LIST_TD_CLASS, LIST_TH_CLASS } from "@/common/styles/table"
 import { SubBadge } from "@/features/settlement/components/detail/DetailParts"
 import {
   PAYOUT_HOLD_SANCTION_LABEL,
   TONE_VARIANT,
 } from "@/features/settlement/constants/params"
 import type { SettlementListItem } from "@/features/settlement/types"
-import {
-  formatMinusWon,
-  formatMonthDay,
-  formatPeriod,
-  formatPlusWon,
-  formatWon,
-} from "@/features/settlement/utils/format"
+import { formatMonthDay, formatWon } from "@/features/settlement/utils/format"
 import { cn } from "@/lib/utils"
-import { LIST_TD_CLASS, LIST_TH_CLASS } from "@/common/styles/table"
 
 const HEAD_CLASS = LIST_TH_CLASS
 const CELL_CLASS = LIST_TD_CLASS
@@ -32,45 +26,34 @@ function payoutDateCell(row: SettlementListItem) {
 }
 
 /**
- * 시안 L1 표 — 열을 계산 순서 그대로 놓는다(확정 거래액 → 리워드율 → 판매 리워드 → 원천징수 → 실지급액).
+ * 시안 L1 표 7열 — 공구명 · 브랜드 · 확정 거래액 · 판매 리워드 · 실지급액 · 상태 · 지급(예정)일.
+ * 「내가 얼마를 언제 받나」만 남겼다 — 리워드율 · 원천징수 · 정산 대상 기간 열은 2026-12-09 삭제(상세 「금액」
+ * 카드에서 본다). 상태 열 128px은 배지(+ 정지 보조 배지)가 넘치지 않는 폭이다.
  * 조회 전용이라 체크박스 · 관리 열이 없고 행 클릭으로만 상세에 들어간다.
- * 사업자는 원천징수 대신 부가세가 붙는다 — 세무 구분은 「나 하나」의 속성이라 모든 행이 같으므로
- * 열 이름을 「부가세」로 바꾸고 「+금액」만 적는다(같은 칸에 「— / 부가세 / +금액」 세 줄을 쌓으면
- * 96px 칸에서 줄이 넘쳐 행 높이가 두 배가 된다).
  */
 export default function SettlementTable(props: {
   rows: Array<SettlementListItem>
-  /** 내 세무 구분(프로필) — 목록 응답에 없다 */
-  business: boolean
   onRowClick: (row: SettlementListItem) => void
 }) {
-  const { rows, business, onRowClick } = props
+  const { rows, onRowClick } = props
 
   return (
     <table className="w-full table-fixed border-collapse">
       <colgroup>
         <col />
         <col style={{ width: 112 }} />
-        <col style={{ width: 132 }} />
         <col style={{ width: 116 }} />
-        <col style={{ width: 74 }} />
         <col style={{ width: 110 }} />
-        <col style={{ width: 96 }} />
         <col style={{ width: 112 }} />
-        <col style={{ width: 104 }} />
+        <col style={{ width: 128 }} />
         <col style={{ width: 104 }} />
       </colgroup>
       <thead>
         <tr>
           <th className={HEAD_CLASS}>공구명</th>
           <th className={HEAD_CLASS}>브랜드</th>
-          <th className={cn(HEAD_CLASS, "text-center")}>정산 대상 기간</th>
           <th className={cn(HEAD_CLASS, "text-center")}>확정 거래액</th>
-          <th className={cn(HEAD_CLASS, "text-center")}>리워드율</th>
           <th className={cn(HEAD_CLASS, "text-center")}>판매 리워드</th>
-          <th className={cn(HEAD_CLASS, "text-center")}>
-            {business ? "부가세" : "원천징수"}
-          </th>
           <th className={cn(HEAD_CLASS, "text-center")}>실지급액</th>
           <th className={cn(HEAD_CLASS, "text-center")}>상태</th>
           <th className={cn(HEAD_CLASS, "text-center")}>지급(예정)일</th>
@@ -99,24 +82,10 @@ export default function SettlementTable(props: {
                 </span>
               </td>
               <td className={cn(CELL_CLASS, "truncate")}>{row.brandName}</td>
-              <td className={cn(NUM_CELL, "whitespace-nowrap text-sz-n-500")}>
-                {formatPeriod(row.periodStartAt, row.periodEndAt)}
-              </td>
               <td className={NUM_CELL}>
                 {formatWon(row.confirmedSalesAmount)}
               </td>
-              <td className={NUM_CELL}>{row.rewardRateLabel ?? "—"}</td>
               <td className={NUM_CELL}>{formatWon(row.rewardAmount)}</td>
-              {/* 사업자 6자리 부가세(+157,704원)가 96px 칸에서 꺾이지 않게 — 넘침은 좌우 패딩 안에서 끝난다 */}
-              <td className={cn(NUM_CELL, "whitespace-nowrap")}>
-                {/* 부가세 포함 정산(11-10~)은 실지급액 = 리워드 − 서버 차감(12-04 차감 폐지 뒤로 늘 0) — 부가세를 더하지 않고 「(포함)」으로 적는다 */}
-                {business
-                  ? row.creatorPayoutAmount ===
-                    row.rewardAmount - row.rewardClawbackAmount
-                    ? `(포함) ${formatWon(row.creatorVatAmount)}`
-                    : formatPlusWon(row.creatorVatAmount)
-                  : formatMinusWon(row.withholdingAmount)}
-              </td>
               <td className={NUM_CELL}>
                 <b className="font-semibold">
                   {formatWon(row.creatorPayoutAmount)}
@@ -128,8 +97,11 @@ export default function SettlementTable(props: {
                   <StatusBadge variant={TONE_VARIANT[row.statusTone]}>
                     {row.statusLabel}
                   </StatusBadge>
+                  {/* 보조 배지는 128px 칸에서 두 줄로 꺾는다(한 줄이면 칸을 넘친다) */}
                   {row.payoutHold?.sanction && (
-                    <SubBadge>{PAYOUT_HOLD_SANCTION_LABEL}</SubBadge>
+                    <SubBadge className="h-auto whitespace-normal py-0.5 text-center leading-[1.4]">
+                      {PAYOUT_HOLD_SANCTION_LABEL}
+                    </SubBadge>
                   )}
                 </div>
               </td>

@@ -86,15 +86,26 @@ export function formatLocalDate(value: string) {
   return dayjs(value).format("YYYY.MM.DD")
 }
 
-/** 하이라이트 · 퍼널 주석의 「두 상품 합계」 — 시안은 2개 상품만 그렸다 */
-export function productCountWord(count: number) {
-  const words: Record<number, string> = {
-    1: "상품",
-    2: "두 상품",
-    3: "세 상품",
-    4: "네 상품",
-  }
-  return words[count] ?? `상품 ${count}개`
+/** 인원 — 5명 미만은 숫자 대신 「5명 미만」(시안 09 rev.3 · 특정 개인이 드러나지 않게) */
+export const HEADCOUNT_FLOOR = 5
+
+export function formatHeadcount(value: number) {
+  return value < HEADCOUNT_FLOOR ? "5명 미만" : `${formatNumber(value)}명`
+}
+
+/** 숫자 · 영문 끝 글자를 읽을 때 받침이 있는가(일 · 삼 · 엘 · 엠 …) */
+const BATCHIM_TAIL = new Set([..."0136781lmnr"])
+
+/** 주어 조사만 — 「데일리 선크림 50ml」이 · 「25–34세 여성」이 · 「리필 세트」가 */
+export function subjectJosa(word: string) {
+  const tail = word.replace(/[^0-9A-Za-z가-힣]+$/, "").slice(-1)
+  if (!tail) return "이(가)"
+  const code = tail.charCodeAt(0)
+  const hasBatchim =
+    code >= 0xac00 && code <= 0xd7a3
+      ? (code - 0xac00) % 28 !== 0
+      : BATCHIM_TAIL.has(tail.toLowerCase())
+  return hasBatchim ? "이" : "가"
 }
 
 /** 성비 라벨 — 큰 쪽을 앞에(시안 「여 83 : 남 17」). 남성이 크면 라벨도 뒤집는다 */

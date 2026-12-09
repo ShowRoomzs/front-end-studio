@@ -5,7 +5,6 @@ import type {
   SettlementPartySort,
   SettlementStatus,
   SettlementTone,
-  TaxInvoiceCardStatus,
 } from "@/features/settlement/types"
 
 export const SETTLEMENT_LIST_PATH = "/settlement"
@@ -34,6 +33,7 @@ export const SETTLEMENT_STATUS_LABEL: Record<SettlementStatus, string> = {
   ADJUSTING: "조정 협의",
   PAYOUT_SCHEDULED: "지급 예정",
   PAID: "지급 완료",
+  PAYOUT_FAILED: "분배 실패",
 }
 
 /** 서버 톤 → 배지 색. 매핑은 서버 enum이 정한다(정산 확인 중 = 정보 · 조정 협의 = 경고 · 지급 예정 = 중립 · 지급 완료 = 성공) */
@@ -43,24 +43,6 @@ export const TONE_VARIANT: Record<SettlementTone, StatusBadgeVariant> = {
   WARNING: "warning",
   SUCCESS: "success",
   DANGER: "danger",
-}
-
-export const TAX_INVOICE_STATUS_LABEL: Record<TaxInvoiceCardStatus, string> = {
-  PENDING_INPUT: "발행 필요",
-  SUBMITTED: "확인 중",
-  REJECTED: "반려",
-  VERIFIED: "확인 완료",
-}
-
-/** 발행 필요 = 경고(내가 안 하면 지급되지 않는다) · 확인 중 = 정보 · 반려만 위험 · 확인 완료 = 성공 */
-export const TAX_INVOICE_STATUS_VARIANT: Record<
-  TaxInvoiceCardStatus,
-  StatusBadgeVariant
-> = {
-  PENDING_INPUT: "warning",
-  SUBMITTED: "info",
-  REJECTED: "danger",
-  VERIFIED: "success",
 }
 
 /** 요약 바 「정산 근거」 꼬리 — 시안 문구(서버 `confirmReasonLabel`은 「자동 확정」 같은 이름이라 근거 문장으로 쓴다) */
@@ -103,8 +85,23 @@ export const SETTLEMENT_INITIAL_PARAMS: SettlementListParams = {
 /** 명세 전체 보기 한 쪽 크기(서버 상한 100) */
 export const SETTLEMENT_ITEMS_PAGE_SIZE = 20
 
-/** 세금계산서 첨부 상한 — 서버 `settlement.tax-invoice-attachment-max-bytes` 기본값 */
+/** 세금계산서 파일 상한 — 서버 `settlement.tax-invoice-attachment-max-bytes` 기본값 · 시안 D5 「10MB 이하」 */
 export const TAX_INVOICE_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
+
+/**
+ * 세금계산서 파일 형식 — 시안 D5는 「PDF · JPG · PNG」지만 서버(SettlementPdfUploads)가 아직 PDF만 받는다.
+ * 서버가 JPG · PNG를 받으면 시안 값으로 되돌린다(백엔드 요청 · 2026-12-09).
+ */
+export const TAX_INVOICE_ACCEPT = ".pdf,application/pdf"
+export const TAX_INVOICE_EXTENSIONS = ["pdf"] as const
+export const TAX_INVOICE_FORMAT_LABEL = "PDF"
+
+/**
+ * 국세청 승인번호 — 서버 `APPROVAL_NUMBER` `^\d{8}-\d{8}-\d{8}$`.
+ * 시안 rev.5는 승인번호 입력을 지웠지만 서버가 아직 필수로 받아(requireApprovalNumber) 지우면 제출이 막힌다.
+ * 서버가 선택으로 바꾸면 이 칸을 지운다(백엔드 요청 · 2026-12-09).
+ */
+export const TAX_INVOICE_APPROVAL_NUMBER_PATTERN = /^\d{8}-\d{8}-\d{8}$/
 
 /** 조정 사유 상한 — 서버 `settlement.adjustment.reason-max-length`(설계서 1,000자) */
 export const ADJUSTMENT_REASON_MAX_LENGTH = 1000

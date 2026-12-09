@@ -39,15 +39,16 @@ import { formatLocalDate } from "@/features/performance/utils/format"
 import { Loader2 } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
 
-/** 시안 L1 `.tbar-l` 순서 — 정산 완료 · 조정 협의 · 집계 중 */
+/** 시안 L1 `.tbar-l` 순서 — 정산 완료 · 조정 협의 · 집계 중(지급 실패는 있을 때만 끝에) */
 const BREAKDOWN_ORDER: Array<CreatorPerformanceStatus> = [
   "SETTLED",
   "ADJUSTING",
   "COLLECTING",
+  "PAYOUT_FAILED",
 ]
 
 /**
- * 성과 관리 목록(ui-studio-10 L1 · L2) — `/performance`.
+ * 성과 관리 목록(ui-studio-09 L1 · L2) — `/performance`.
  *
  * 종료 공구 단위 비교표다(진행 중 공구는 없다 — 공구 관리 소관). 인플루언서가 묻는 것은
  * 「이 공구로 내가 얼마 벌었나 · 이 브랜드와 또 할 것인가」이고, 조회 전용이라 내려받기 · 기간 저장이 없다.
@@ -95,7 +96,11 @@ export default function PerformanceListPage() {
   const keyword = params.keyword.trim()
   const breakdown =
     summary && keyword === ""
-      ? BREAKDOWN_ORDER.filter(item => status.includes(item)).map(item => ({
+      ? BREAKDOWN_ORDER.filter(
+          item =>
+            status.includes(item) &&
+            (item !== "PAYOUT_FAILED" || (summary.statusCounts[item] ?? 0) > 0)
+        ).map(item => ({
           status: item,
           count: summary.statusCounts[item] ?? 0,
         }))
