@@ -220,11 +220,11 @@ export function PanelCard(props: { children: ReactNode; className?: string }) {
 
 /**
  * 기한 배지(시안 `.ck-dd`) — 상세 패널의 D-N은 유지한다(목록은 글자 표기).
- * 기본 경고색 · 지난 기한 · 마지막 날은 `danger`.
+ * 기본 경고색 · 지난 기한 · 마지막 날은 `danger`. 상대 차례는 `info`, 끝난 건은 `success`(완료) · `neutral`(종결) — 05 이슈 패널.
  */
 export function DueBadge(props: {
   children: ReactNode
-  tone?: "warning" | "danger" | "neutral"
+  tone?: "warning" | "danger" | "info" | "success" | "neutral"
 }) {
   const { children, tone = "warning" } = props
   return (
@@ -233,6 +233,8 @@ export function DueBadge(props: {
         "inline-flex h-7 min-w-11 shrink-0 items-center justify-center rounded-[6px] px-2 text-[12px] font-bold tabular-nums",
         tone === "warning" && "bg-sz-warning-bg text-sz-warning-text",
         tone === "danger" && "bg-sz-danger-bg text-sz-danger-text",
+        tone === "info" && "bg-sz-info-bg text-sz-info-text",
+        tone === "success" && "bg-sz-success-bg text-sz-success-text",
         tone === "neutral" && "bg-sz-n-100 font-medium text-sz-n-500"
       )}
     >

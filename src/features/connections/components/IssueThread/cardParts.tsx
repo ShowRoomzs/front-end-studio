@@ -3,15 +3,6 @@ import StatusBadge, {
 } from "@/common/components/StatusBadge/StatusBadge"
 import type { ReactNode } from "react"
 
-/** 시안 `.sysbar` — 가운데 회색 띠(개설 · 종결 안내) */
-export function SysBar(props: { children: ReactNode }) {
-  return (
-    <div className="self-stretch rounded-[6px] bg-sz-n-100 px-3 py-2 text-center text-[11px] leading-[1.6] text-sz-n-500 [&_b]:text-sz-n-700">
-      {props.children}
-    </div>
-  )
-}
-
 /** 시안 `.res` — 절차 카드(머리 배지 + 행 + 버튼 줄) */
 export function ResCard(props: {
   badge: string
