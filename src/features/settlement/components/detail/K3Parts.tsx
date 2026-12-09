@@ -1,4 +1,4 @@
-import { notify } from "@/common/lib/notify"
+import { copyText } from "@/common/utils/copyText"
 import { cn } from "@/lib/utils"
 import type { ReactNode } from "react"
 
@@ -162,18 +162,8 @@ function CopyIcon() {
   )
 }
 
-/** 값 하나만 클립보드로 — 결과는 표준 토스트(14) 「복사했어요」 */
-async function copyValue(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    notify.info("복사했어요")
-  } catch {
-    notify.warning("복사하지 못했어요", {
-      message:
-        "브라우저가 클립보드 사용을 막았어요. 직접 선택해 복사해 주세요.",
-    })
-  }
-}
+/** 값 하나만 클립보드로 — 공용 copyText(표준 토스트 「복사했어요」 · 막히면 경고) */
+const copyValue = (text: string) => copyText(text, "복사했어요")
 
 /**
  * 값 + ⧉(시안 `.cvw` · `.cpy`) — ⧉는 그 값만 복사한다. `copyText`가 없으면(값이 비었으면) 버튼을 두지 않는다.
