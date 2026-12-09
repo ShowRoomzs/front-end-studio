@@ -6,7 +6,7 @@ import {
 import Sidebar from "@/common/components/Sidebar/Sidebar"
 import { CREATOR_MENU } from "@/common/constants/menu"
 import { useGetShowroomName } from "@/common/hooks/useGetShowroomName"
-import { logout } from "@/common/utils/logout"
+import { useDismissScreenToasts } from "@/common/components/Toast/useDismissScreenToasts"
 import { useGetThreadSummary } from "@/features/connections/hooks/useGetThreadSummary"
 import { useGetCreatorContractSummary } from "@/features/contracts/hooks/useCreatorContractQueries"
 import { useGetCreatorGroupBuySummary } from "@/features/groupBuy/hooks/useCreatorGroupBuy"
@@ -65,6 +65,9 @@ export default function MainLayout() {
   // 계정 이용 정지(ui-studio-13) — 탑바 배지 「정지」 · 모든 페이지 배너
   const { isSuspended } = useAccountStatus()
 
+  // 화면을 떠나면 그 화면의 경고 · 위험 토스트를 닫는다(시안 14)
+  useDismissScreenToasts()
+
   const isFullBleed = FULL_BLEED_PREFIXES.some(
     prefix =>
       location.pathname === prefix || location.pathname.startsWith(`${prefix}/`)
@@ -118,7 +121,6 @@ export default function MainLayout() {
           showroomName={showroom?.showroomName}
           isSidebarOpen={isSidebarOpen}
           onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
-          onLogout={logout}
           isSuspended={isSuspended}
         />
 

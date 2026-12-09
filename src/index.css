@@ -59,6 +59,8 @@
   --color-sz-danger-text: var(--sz-danger-text);
   --color-sz-neutral-bg: var(--sz-neutral-bg);
   --color-sz-neutral-text: var(--sz-neutral-text);
+  --color-sz-data-female: var(--sz-data-female);
+  --color-sz-data-male: var(--sz-data-male);
   /* 로고 전용 (v1.2) — UI 액센트와 혼용 금지 */
   --color-sz-brand-500: var(--sz-brand-500);
   --color-sz-logo-color: var(--sz-logo-color);
@@ -126,6 +128,10 @@
   /* 취소·종료·해지 등 중립 상태 배지 (v1.2 §액센트&상태 4상치) */
   --sz-neutral-bg: #f1f2f4;
   --sz-neutral-text: #5b5f68;
+
+  /* DS v1.4 데이터 전용 색 — 성별(여 · 남). 상태색과 별개 · 차트에만 */
+  --sz-data-female: #e5484d;
+  --sz-data-male: #3b82f6;
 
   /* ── 브랜드 로고 (v1.2 §브랜드 로고) ──
      ⚠️ 로고 색과 UI 액센트 색은 **별개 체계**다. UI 액센트는 인디고(--sz-accent-500),

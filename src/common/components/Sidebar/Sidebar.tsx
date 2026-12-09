@@ -4,6 +4,7 @@ import {
   SIDEBAR_WIDTH,
 } from "@/common/components/MainLayout/config"
 import type { MenuConfig, MenuItem } from "@/common/types/menu"
+import MenuIcon from "@/common/components/Sidebar/MenuIcon"
 import { cn } from "@/lib/utils"
 import { useLocation, useNavigate } from "react-router-dom"
 
@@ -20,8 +21,8 @@ interface SidebarProps {
 /**
  * 쇼룸 스튜디오 셸 사이드바 (시안 `.side`).
  *
- * 배경 --n-100 · 우측 --n-200 보더 · 현재 화면인 항목만 --accent-500으로 채운다.
- * 하위 메뉴가 없는 9개 평면 항목이라 아코디언 없이 번호 목록으로만 그린다.
+ * 배경 --n-100 · 우측 --n-200 보더 · 현재 화면인 항목만 --accent-500으로 채운다(왼쪽 막대 없음).
+ * DS v1.4 쇼룸 스튜디오 — 번호 대신 선 아이콘(16px · stroke 1.8) · 배지는 빨강 + 흰 숫자(선택 메뉴에서도 같음).
  */
 export default function Sidebar(props: SidebarProps) {
   const { menu, isOpen, badgeCounts } = props
@@ -61,7 +62,7 @@ export default function Sidebar(props: SidebarProps) {
       </div>
 
       <nav className="flex-1 overflow-y-auto p-2">
-        {menu.groups.map((item, index) => {
+        {menu.groups.map(item => {
           const isActive = isItemActive(item)
           const badgeCount = badgeCounts?.[item.id] ?? 0
           // 아직 화면이 없는 항목은 눌러도 갈 곳이 없다
@@ -74,7 +75,7 @@ export default function Sidebar(props: SidebarProps) {
               disabled={isPlaceholder}
               onClick={() => item.path && navigate(item.path)}
               className={cn(
-                "mb-0.5 flex w-full items-center gap-2 rounded-[6px] px-2.5 py-[7px] text-left text-[12px]",
+                "mb-0.5 flex w-full items-center gap-2 rounded-[6px] px-2.5 py-[9px] text-left text-[12px] leading-[1.6]",
                 isActive
                   ? "bg-sz-accent-500 font-medium text-white"
                   : "text-sz-n-600",
@@ -84,11 +85,11 @@ export default function Sidebar(props: SidebarProps) {
             >
               <span
                 className={cn(
-                  "w-[15px] shrink-0 text-center text-[11px]",
-                  isActive ? "text-white/80" : "text-sz-n-400"
+                  "inline-flex",
+                  isActive ? "text-white" : "text-sz-n-500"
                 )}
               >
-                {index + 1}
+                <MenuIcon id={item.id} />
               </span>
               <span className="flex-1">{item.label}</span>
               {badgeCount > 0 && (

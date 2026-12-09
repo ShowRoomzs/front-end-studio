@@ -1,23 +1,27 @@
 import { HEADER_HEIGHT } from "@/common/components/MainLayout/config"
+import ProfileMenu from "@/common/components/MainLayout/ProfileMenu"
 import NotificationBell from "@/features/home/components/NotificationBell/NotificationBell"
+import { useState } from "react"
 
 interface HeaderProps {
   /** 현재 화면명 (시안 `.crumb`) — GNB 라벨 */
   title?: string
   /** 메뉴 아래 화면명 (시안 `.crumb-s`) — 없으면 crumb는 메뉴 라벨 하나로 끝난다 */
   subtitle?: string | null
-  /** 시안 `.brand-chip` — 없으면(로딩·조회 실패) 칩 자체를 그리지 않는다 */
+  /** 프로필 칩 이름 — 쇼룸 프로필 조회 전에 쓰는 경량 값 */
   showroomName?: string
   isSidebarOpen: boolean
   onToggleSidebar: () => void
-  onLogout: () => void
-  /** 계정 이용 정지(ui-studio-13) — 계정 배지가 「정지」(위험 톤)로 바뀐다 */
+  /** 계정 이용 정지(ui-studio-13) — 프로필 칩 활동명 옆 「정지」 */
   isSuspended?: boolean
 }
 
 /**
  * 쇼룸 스튜디오 탑바 — 시안 `.top`. 사이드바 **우측에만** 걸친다(높이 56px).
  * 로고는 여기가 아니라 사이드바 상단(`.side-brand`)에 있다.
+ *
+ * 오른쪽 묶음(DS v1.4) = 알림 벨 · 세로선 · 프로필 칩을 **한 컨테이너**로 오른쪽 끝에 붙인다.
+ * 로그아웃은 프로필 메뉴 안으로 옮겼다(ui-studio-16). 벨과 프로필 메뉴는 하나만 열린다.
  */
 export default function Header(props: HeaderProps) {
   const {
@@ -26,9 +30,9 @@ export default function Header(props: HeaderProps) {
     showroomName,
     isSidebarOpen,
     onToggleSidebar,
-    onLogout,
     isSuspended = false,
   } = props
+  const [openMenu, setOpenMenu] = useState<"bell" | "profile" | null>(null)
 
   return (
     <header
@@ -61,46 +65,27 @@ export default function Header(props: HeaderProps) {
         <div className="min-w-0 truncate text-[16px] font-semibold text-sz-n-900">
           {title}
           {subtitle && (
-            // 시안 `.crumb-s` — 12px/400 --n-400. 굵기·크기를 낮춰야 현재 위치가
-            // 메뉴가 아니라 그 아래 화면이라는 게 읽힌다
-            <span className="ml-1.5 text-[12px] font-normal text-sz-n-400">
-              &rsaquo; {subtitle}
+            // 시안 `.crumb .c-sub` — 12px/400 --n-500 · 「/ 계약서」
+            <span className="ml-1.5 text-[12px] font-normal text-sz-n-500">
+              / {subtitle}
             </span>
           )}
         </div>
       </div>
 
-      {/* 시안 `.sz-tr` — 알림 종 · 브랜드 칩 간격 14px */}
-      <div className="flex shrink-0 items-center gap-3.5">
-        {/* 시안 14 H1a — 모든 페이지 공통 알림 종 */}
-        <NotificationBell />
-        <div className="flex items-center gap-[7px] text-[12px] text-sz-n-600">
-          {showroomName && (
-            <>
-              <span className="max-w-[180px] truncate">{showroomName}</span>
-              {/* 시안 상태 배지 — 계정 상태 API(`/creator/account-status`) 기준 활성 · 정지(ui-studio-13) */}
-              {isSuspended ? (
-                <span className="rounded-[10px] bg-sz-danger-bg px-2.5 py-0.5 text-[11px] font-medium text-sz-danger-text">
-                  정지
-                </span>
-              ) : (
-                <span className="rounded-[10px] bg-sz-success-bg px-2.5 py-0.5 text-[11px] font-medium text-sz-success-text">
-                  활성
-                </span>
-              )}
-              {/* 시안 `.sz-sep` */}
-              <span aria-hidden className="mx-1.5 h-3.5 w-px bg-sz-n-200" />
-            </>
-          )}
-          {/* 시안 `.sz-logout` — 11px · n-500 · 테두리 n-200 · 패딩 4/9 */}
-          <button
-            type="button"
-            onClick={onLogout}
-            className="shrink-0 cursor-pointer rounded-[6px] border border-sz-n-200 bg-white px-[9px] py-1 text-[11px] text-sz-n-500 transition-colors hover:bg-sz-n-100 hover:text-sz-n-700"
-          >
-            로그아웃
-          </button>
-        </div>
+      {/* 시안 `.sz-tr` — 벨 · 세로선 · 프로필 간격 14px */}
+      <div className="relative flex shrink-0 items-center gap-3.5">
+        <NotificationBell
+          open={openMenu === "bell"}
+          onOpenChange={open => setOpenMenu(open ? "bell" : null)}
+        />
+        <span aria-hidden className="h-[18px] w-px bg-sz-n-200" />
+        <ProfileMenu
+          showroomName={showroomName}
+          isSuspended={isSuspended}
+          open={openMenu === "profile"}
+          onOpenChange={open => setOpenMenu(open ? "profile" : null)}
+        />
       </div>
     </header>
   )
