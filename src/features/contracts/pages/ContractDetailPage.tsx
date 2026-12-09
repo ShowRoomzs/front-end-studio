@@ -1,22 +1,26 @@
-import DetailCard from "@/common/components/DetailCard/DetailCard"
-import HistoryList from "@/common/components/HistoryList/HistoryList"
+import { DetailLayout } from "@/common/components/DetailLayout/DetailLayout"
 import { usePageSubtitle } from "@/common/components/MainLayout/usePageSubtitle"
 import RecordNav from "@/common/components/RecordNav/RecordNav"
+import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
+import SanctionHoldBadge from "@/common/components/Suspension/SanctionHoldBadge"
 import SuspensionNotice from "@/common/components/Suspension/SuspensionNotice"
+import WarnBox from "@/common/components/WarnBox/WarnBox"
 import { useGetShowroomName } from "@/common/hooks/useGetShowroomName"
+import { notify } from "@/common/lib/notify"
 import { formatDateTimeShort } from "@/common/utils/formatDate"
-import ClosureReasonCard from "@/features/contracts/components/detail/ClosureReasonCard"
-import ContractItemsCard from "@/features/contracts/components/detail/ContractItemsCard"
-import ContractTermsCard from "@/features/contracts/components/detail/ContractTermsCard"
-import DocumentsCard from "@/features/contracts/components/detail/DocumentsCard"
-import DraftApprovalsCard from "@/features/contracts/components/detail/DraftApprovalsCard"
-import MyDutiesCard from "@/features/contracts/components/detail/MyDutiesCard"
-import PayoutCard from "@/features/contracts/components/detail/PayoutCard"
-import SigningProgressCard from "@/features/contracts/components/detail/SigningProgressCard"
-import StatusSideCard from "@/features/contracts/components/detail/StatusSideCard"
+import { Button } from "@/components/ui/button"
+import ContractPanel from "@/features/contracts/components/detail/k3/ContractPanel"
+import {
+  ClosedConditions,
+  ClosureCard,
+  ConditionsCard,
+  DocumentsCard,
+} from "@/features/contracts/components/detail/k3/ContractLeftCards"
 import DeclineModal from "@/features/contracts/components/modals/DeclineModal"
-import SignedResultModal from "@/features/contracts/components/modals/SignedResultModal"
-import Btn from "@/features/contracts/components/shared/Btn"
+import {
+  ACTOR_LABEL,
+  contractStatusLabel,
+} from "@/features/contracts/constants/labels"
 import {
   CREATOR_CONTRACT_INITIAL_PARAMS,
   CREATOR_CONTRACT_LIST_PATH,
@@ -36,10 +40,10 @@ import {
   CLOSED_VIEWS,
   deriveCreatorView,
 } from "@/features/contracts/utils/contractView"
-import { toHistoryItems } from "@/features/contracts/utils/history"
+import { formatMonthDay } from "@/features/contracts/utils/format"
+import { toneToVariant } from "@/features/contracts/utils/statusBadge"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import toast from "react-hot-toast"
+import { useCallback, useMemo, useState } from "react"
 import {
   useLocation,
   useNavigate,
@@ -48,10 +52,11 @@ import {
 } from "react-router-dom"
 
 /**
- * S3·S3a·S3b·S3c·S6·S7·S8·S9·S10 — 받은 계약 상세(쇼룸 스튜디오). 한 응답으로 9종을 그린다.
+ * 받은 계약 상세(시안 06 rev.7 · K3) — 왼쪽 카드(종결 사유 · 계약 문서 · 계약 조건) + 오른쪽 고정 패널.
  *
  * 인플루언서가 할 수 있는 일은 **거절 · 서명 안내 재발송 요청 · 스레드 이동 · 문서 다운로드**뿐이다.
  * 조건 입력 필드는 어디에도 없다(§27-4). 서명은 이 화면 밖(전자서명 링크)에서 일어난다.
+ * 행동 버튼은 오른쪽 패널에만 둔다(DS v1.4 K3).
  */
 export default function ContractDetailPage() {
   usePageSubtitle("계약서")
@@ -87,33 +92,6 @@ export default function ContractDetailPage() {
     useRequestResend()
 
   const [isDeclineOpen, setIsDeclineOpen] = useState(false)
-  const [isSignedOpen, setIsSignedOpen] = useState(false)
-
-  /*
-    S11 — 서명 링크에서 돌아와 상세를 다시 보는 동안 내 서명이 반영되는 순간을 잡는다.
-    운영자가 손으로 옮겨 적는 값이라 폴링으로 뒤늦게 들어오며, 같은 계약에서 한 번만 띄운다.
-  */
-  const prevCreatorSignedAtRef = useRef<string | null | undefined>(undefined)
-  useEffect(() => {
-    if (!detail) {
-      return
-    }
-    const current = detail.signature.creatorSignedAt
-    const previous = prevCreatorSignedAtRef.current
-    prevCreatorSignedAtRef.current = current
-    if (previous === null && current !== null) {
-      const key = `contract-signed-shown:${detail.contractId}`
-      try {
-        if (sessionStorage.getItem(key)) {
-          return
-        }
-        sessionStorage.setItem(key, "1")
-      } catch {
-        // 세션 저장이 막힌 환경이면 그냥 한 번 띄운다
-      }
-      setIsSignedOpen(true)
-    }
-  }, [detail])
 
   const goToList = useCallback(() => {
     navigate({ pathname: CREATOR_CONTRACT_LIST_PATH, search: location.search })
@@ -144,29 +122,21 @@ export default function ContractDetailPage() {
     }
   }, [groupBuyId, navigate])
 
-  const documents = detail?.documents
-  const openDraft = useCallback(() => {
-    const doc = documents?.find(item => item.documentType === "GENERATED_DRAFT")
-    if (doc) {
-      window.open(doc.downloadUrl, "_blank")
-    }
-  }, [documents])
-
   const handleResend = useCallback(async () => {
     if (!detail || isResending) {
       return
     }
     try {
       const result = await requestResend(detail.contractId)
-      // 「재발송했습니다」가 아니라 「요청했습니다」 — 실제 재발송은 운영자가 모두싸인에서 한다
+      // 「재발송했어요」가 아니라 「요청했어요」 — 실제 재발송은 운영자가 모두싸인에서 한다
       if (result.alreadyRequested) {
-        toast(
-          "이미 접수된 재발송 요청이 있습니다. 운영자 확인을 기다려 주세요."
-        )
+        notify.info("이미 접수된 재발송 요청이 있어요", {
+          message: "운영자 확인을 기다려 주세요",
+        })
       } else {
-        toast.success(
-          "서명 안내 재발송을 요청했습니다. 운영자가 확인한 뒤 모두싸인에서 다시 보냅니다."
-        )
+        notify.success("서명 안내 재발송을 요청했어요", {
+          message: "운영자가 확인한 뒤 모두싸인에서 다시 보내요",
+        })
       }
     } catch {
       // 인터셉터가 서버 문구를 토스트로 띄운다
@@ -184,7 +154,9 @@ export default function ContractDetailPage() {
           body: { reasonCode, memo: memo.trim() === "" ? undefined : memo },
         })
         setIsDeclineOpen(false)
-        toast.success("계약을 거절했습니다. 사유가 브랜드에게 전달됩니다.")
+        notify.success("계약을 거절했어요", {
+          message: "사유가 브랜드에게 전달돼요",
+        })
       } catch {
         setIsDeclineOpen(false)
       }
@@ -204,24 +176,23 @@ export default function ContractDetailPage() {
     return (
       <div className="flex flex-col items-center gap-3 rounded-[8px] border border-sz-n-200 bg-white px-5 py-10 text-center">
         <div className="text-[13px] font-semibold text-sz-n-700">
-          계약을 찾을 수 없습니다
+          계약을 찾을 수 없어요
         </div>
         <div className="text-[12px] text-sz-n-500">
-          아직 도착하지 않았거나 존재하지 않는 계약입니다.
+          아직 도착하지 않았거나 존재하지 않는 계약이에요
         </div>
-        <Btn variant="secondary" onClick={goToList}>
+        <Button type="button" variant="outline" size="sm" onClick={goToList}>
           목록
-        </Btn>
+        </Button>
       </div>
     )
   }
 
   const view = deriveCreatorView(detail)
   const isClosed = CLOSED_VIEWS.includes(view)
-  const isConcluded = view === "concluded"
-  const myName = showroom?.showroomName ?? "나"
   const isSigning =
     view === "signingNone" || view === "signingTheirs" || view === "signingMine"
+  const myName = showroom?.showroomName ?? "나"
   /*
     시안 13 S3 — 정지 중 [서명 안내 다시 받기]는 비활성(서버 `CONTRACT_RESEND_REQUEST` 409가 받친다).
     서버 permissions는 정지를 보지 않아 내 보류 배지 · 계정 상태로 가른다.
@@ -231,32 +202,40 @@ export default function ContractDetailPage() {
     isSuspended ||
     detail.sanctionHold?.kind === "MINE"
 
+  // 시안 `.page-d` — 「브랜드 · 계약번호 · MM.DD 받음|체결|거절|만료|취소|해지」
   const headerEvent = (() => {
     switch (view) {
       case "concluded":
-        return `${formatDateTimeShort(detail.stepper.concludedAt)} 체결`
+        return `${formatMonthDay(detail.stepper.concludedAt)} 체결`
       case "declined":
-        return `${formatDateTimeShort(detail.closure.closedAt)} 거절`
+        return `${formatMonthDay(detail.closure.closedAt)} 거절`
       case "expired":
-        return `${formatDateTimeShort(detail.closure.closedAt)} 만료`
+        return `${formatMonthDay(detail.closure.closedAt)} 만료`
       case "canceled":
-        return `${formatDateTimeShort(detail.closure.closedAt)} 취소`
+        return `${formatMonthDay(detail.closure.closedAt)} 취소`
       case "terminated":
-        return `${formatDateTimeShort(detail.closure.closedAt)} 해지`
+        return `${formatMonthDay(detail.closure.closedAt)} 해지`
       default:
-        return `${formatDateTimeShort(detail.receivedAt)} 받음`
+        return `${formatMonthDay(detail.receivedAt)} 받음`
     }
   })()
+
+  const termination = detail.terminationRequested
 
   return (
     <>
       <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[20px] font-semibold text-sz-n-900">
-            {detail.title}
+        <div className="min-w-0">
+          <h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[20px] font-semibold text-sz-n-900">
+            <span className="min-w-0 break-keep">{detail.title}</span>
+            <StatusBadge variant={toneToVariant(detail.statusTone)}>
+              {contractStatusLabel(detail)}
+            </StatusBadge>
+            {/* 시안 13 S3 · R1 — 상태는 그대로 두고 보류 보조 배지만 붙인다(서버 `sanctionHold`) */}
+            <SanctionHoldBadge hold={detail.sanctionHold} />
           </h1>
           <p className="mt-0.5 text-[12px] tabular-nums text-sz-n-600">
-            {detail.contractNumber} · {detail.brand.name} · {headerEvent}
+            {detail.brand.name} · {detail.contractNumber} · {headerEvent}
           </p>
         </div>
         <RecordNav
@@ -274,103 +253,62 @@ export default function ContractDetailPage() {
         />
       </div>
 
-      <div className="grid grid-cols-[1fr_320px] items-start gap-4">
-        <div className="flex flex-col gap-4">
-          {/* 시안 13 R1 — 상대 브랜드 정지로 체결 보류. 정지 사실 · 사유는 말하지 않는다(서버 kind = COUNTERPARTY) */}
-          {isSigning && detail.sanctionHold?.kind === "COUNTERPARTY" && (
-            <SuspensionNotice tone="neutral">
-              <b>상대 브랜드 사정으로 체결이 잠시 보류되었습니다.</b> 서명은 해
-              둘 수 있고, 서명 기한은 보류 기간 동안 멈춥니다. 재개되면 알려
-              드릴게요.
-            </SuspensionNotice>
-          )}
-
-          <SigningProgressCard detail={detail} view={view} myName={myName} />
-
-          {/* 시안 S6 「초안 승인 기록」(기-30) — 사전 검수 계약이거나 기록이 있을 때 */}
-          {isConcluded &&
-            (detail.content.preReview ||
-              (detail.draftApprovals?.length ?? 0) > 0) && (
-              <DraftApprovalsCard
-                approvals={detail.draftApprovals ?? []}
-                content={detail.content}
-              />
-            )}
-
-          {isConcluded && (
-            <DocumentsCard
-              contractId={detail.contractId}
-              contractNumber={detail.contractNumber}
-              concludedAt={detail.stepper.concludedAt}
-              documents={detail.documents}
-            />
-          )}
-
-          <ClosureReasonCard detail={detail} view={view} />
-
-          <ContractTermsCard
+      <DetailLayout
+        panel={
+          <ContractPanel
             detail={detail}
             view={view}
-            onOpenThread={openThread}
-          />
-
-          {/* 종결 3종에서는 서버가 payout을 내리지 않는다 — 성립하지 않은 계약의 금액을 「받는 금액」으로 보이면 안 된다 */}
-          {detail.payout && (
-            <PayoutCard
-              payout={detail.payout}
-              fixedFee={detail.fixedFee}
-              settlement={detail.settlement}
-              isConcluded={isConcluded}
-            />
-          )}
-
-          {isClosed ? (
-            <>
-              <ContractItemsCard
-                items={detail.items}
-                showSettlementNote={false}
-              />
-              <MyDutiesCard
-                content={detail.content}
-                isConcluded={false}
-                isTerminated={view === "terminated"}
-              />
-            </>
-          ) : (
-            <>
-              <MyDutiesCard
-                content={detail.content}
-                isConcluded={isConcluded}
-              />
-              <ContractItemsCard items={detail.items} showSettlementNote />
-            </>
-          )}
-        </div>
-
-        <div className="sticky top-0 flex flex-col gap-4">
-          <StatusSideCard
-            detail={detail}
-            view={view}
+            myName={myName}
             isResending={isResending}
             resendBlocked={resendBlocked}
             onRequestResend={handleResend}
             onOpenThread={openThread}
             onDecline={() => setIsDeclineOpen(true)}
-            onOpenDraft={openDraft}
             onOpenGroupBuy={openGroupBuy}
           />
-          <DetailCard title="이력" flushBody>
-            <HistoryList
-              items={toHistoryItems(
-                detail.history,
-                detail.signature,
-                showroom?.showroomName,
-                { status: detail.status, closure: detail.closure }
-              )}
-            />
-          </DetailCard>
-        </div>
-      </div>
+        }
+      >
+        {/* 시안 13 S3 — 내 정지로 체결 보류(서버 `sanctionHold.kind = MINE`). 상태는 서명 진행중 그대로다 */}
+        {isSigning && detail.sanctionHold?.kind === "MINE" && (
+          <SuspensionNotice tone="warning">
+            <b>계정 이용 정지 중이라 체결이 보류돼요.</b> 서명은 해 둘 수 있지만
+            정지가 풀리기 전에는 운영자가 체결 처리를 하지 않고, 서명 기한도
+            멈춰요.
+          </SuspensionNotice>
+        )}
+        {/* 시안 13 R1 — 상대 브랜드 정지로 체결 보류. 정지 사실 · 사유는 말하지 않는다(서버 kind = COUNTERPARTY) */}
+        {isSigning && detail.sanctionHold?.kind === "COUNTERPARTY" && (
+          <SuspensionNotice tone="neutral">
+            <b>상대 브랜드 사정으로 체결이 잠시 보류됐어요.</b> 서명은 해 둘 수
+            있고, 서명 기한은 보류 기간 동안 멈춰요. 재개되면 알려 드릴게요.
+          </SuspensionNotice>
+        )}
+        {/* 브랜드의 해지 요청이 처리 대기 중(1021 기-05) — 시안에 없는 안내라 문구를 최소로 둔다 */}
+        {termination && (
+          <WarnBox
+            title={`${ACTOR_LABEL[termination.requesterType ?? "SELLER"]}가 이 계약의 해지를 요청했어요`}
+            meta={formatDateTimeShort(termination.requestedAt)}
+          >
+            사유 {termination.reasonLabel}
+            {termination.memo && ` · ${termination.memo}`}
+            <br />
+            의견은 <b>운영팀 채널</b>에서 받아요 · 운영자가 처리하기 전까지
+            계약은 그대로 유지돼요
+          </WarnBox>
+        )}
+
+        {isClosed ? (
+          <>
+            <ClosureCard detail={detail} view={view} />
+            <ClosedConditions detail={detail} />
+          </>
+        ) : (
+          <>
+            {view === "concluded" && <DocumentsCard detail={detail} />}
+            <ConditionsCard detail={detail} />
+          </>
+        )}
+      </DetailLayout>
 
       {isDeclineOpen && (
         <DeclineModal
@@ -378,13 +316,6 @@ export default function ContractDetailPage() {
           isPending={isDeclining}
           onClose={() => setIsDeclineOpen(false)}
           onConfirm={handleDecline}
-        />
-      )}
-
-      {isSignedOpen && (
-        <SignedResultModal
-          signature={detail.signature}
-          onClose={() => setIsSignedOpen(false)}
         />
       )}
     </>

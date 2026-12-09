@@ -4,7 +4,6 @@ import type {
   ContractEventType,
   ContractStatus,
   CreatorDeadlineDisplayType,
-  CreatorFixedFeePaymentState,
   FixedFeeTrigger,
 } from "@/features/contracts/types"
 
@@ -86,16 +85,6 @@ export const DEADLINE_TEXT: Record<
   SIGNED: "서명 완료",
   PASSED: "기한 경과",
   NONE: "—",
-}
-
-/**
- * 「브랜드 지급 기록」(시안 S6 rev.3) — 플랫폼은 지급 여부를 모르므로 「지급 전 / 지급 완료」를 말하지 않고
- * 브랜드가 남긴 자기 신고 기록만 보인다.
- */
-export const PAYMENT_STATE_TEXT: Record<CreatorFixedFeePaymentState, string> = {
-  NOT_YET: "없음",
-  RECORDED_BY_BRAND: "브랜드가 지급 완료로 기록",
-  NONE: "지급 없음",
 }
 
 /**

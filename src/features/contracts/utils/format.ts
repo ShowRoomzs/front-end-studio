@@ -16,14 +16,6 @@ export function formatNumber(value: number | null | undefined): string {
     : value.toLocaleString("ko-KR")
 }
 
-/** 옵션가 — "+30,000원" / "+0원" */
-export function formatOptionExtra(value: number | null | undefined): string {
-  if (value === null || value === undefined) {
-    return "—"
-  }
-  return `${value < 0 ? "-" : "+"}${Math.abs(value).toLocaleString("ko-KR")}원`
-}
-
 /** 리워드율 — "15%" / "12.5%". 서버가 소수 첫째 자리까지 내리므로 `.0`은 지운다 */
 export function formatPercent(value: number | null | undefined): string {
   if (value === null || value === undefined) {
@@ -67,4 +59,19 @@ export function formatFileSize(bytes: number | null): string {
     return `${(bytes / (1024 * 1024)).toFixed(1)}MB`
   }
   return `${Math.max(1, Math.round(bytes / 1024))}KB`
+}
+
+const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"]
+
+/** 「08.31 (월)」 */
+export function monthDayWeek(value: string | null) {
+  if (!value) return "—"
+  const date = parseServerDateTime(value)
+  return `${date.format("MM.DD")} (${WEEKDAY[date.day()]})`
+}
+
+/** 「08.31 (월) 23:55」 */
+export function monthDayWeekTime(value: string | null) {
+  if (!value) return "—"
+  return `${monthDayWeek(value)} ${parseServerDateTime(value).format("HH:mm")}`
 }
