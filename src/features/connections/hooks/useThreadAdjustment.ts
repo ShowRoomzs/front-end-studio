@@ -84,13 +84,6 @@ export function useAdjustmentActions(threadId: number) {
     onError: () => refetchView(queryClient, threadId),
   })
 
-  const reject = useMutation({
-    mutationFn: (variables: { adjustmentId: number; proposalId: number }) =>
-      adjustmentService.reject(variables.adjustmentId, variables.proposalId),
-    onSuccess: view => applyView(queryClient, threadId, view),
-    onError: () => refetchView(queryClient, threadId),
-  })
-
   /** 요청 철회(기-14) — 원래 금액 확정 · 보류 해제 · 종결. DEV에서 라우트가 없으면 서비스가 목업으로 대신한다 */
   const withdraw = useMutation({
     mutationFn: (view: AdjustmentView) => adjustmentService.withdraw(view),
@@ -98,5 +91,5 @@ export function useAdjustmentActions(threadId: number) {
     onError: () => refetchView(queryClient, threadId),
   })
 
-  return { counter, accept, reject, withdraw }
+  return { counter, accept, withdraw }
 }

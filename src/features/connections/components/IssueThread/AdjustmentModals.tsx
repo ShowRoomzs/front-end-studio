@@ -63,7 +63,8 @@ function DecisionTarget(props: {
 
 /**
  * 시안 C1 — 다른 금액 제안. 내면 **새 요청**이 되어 처음 요청한 쪽이 답한다.
- * 범위(리워드 0 이상 · 브랜드 수취액 이내)를 벗어나면 에러 문구 없이 버튼 비활성. 사유는 선택.
+ * 범위(리워드 0 이상 · 브랜드 수취액 이내)를 벗어나면 에러 문구 없이 버튼 비활성 — 상한 숫자는 보이지 않는다
+ * (시안 05 rev.4 ⑥ · 10 C1과 같음). 사유는 선택.
  */
 export function CounterModal(props: {
   view: AdjustmentView
@@ -125,10 +126,6 @@ export function CounterModal(props: {
           )
         }
       />
-      <div className="mt-[5px] text-right text-[11px] tabular-nums text-sz-n-400">
-        0원 ~ {formatWon(view.maxRewardAmount)}(브랜드 수취액) 안에서 입력할 수
-        있습니다
-      </div>
       <div className="mt-3">
         <ModalLabel>사유</ModalLabel>
         <textarea
@@ -193,62 +190,6 @@ export function AcceptModal(props: {
         </b>
         으로 바뀌고 <b>보류가 해제</b>됩니다
         <br />· 이슈가 바로 종결되며 같은 사안으로 다시 요청할 수 없습니다
-      </Para>
-    </ModalShell>
-  )
-}
-
-/**
- * 시안 C3 — 반대. 사유는 받지 않는다(협의는 스레드 대화로). 결과를 먼저 말한다 — 요청 금액 미반영 ·
- * 보류 계속 · 협의는 기한까지 · 합의가 없으면 원래 금액 확정. 종결이 아니라 위험색 버튼을 쓰지 않는다.
- */
-export function RejectModal(props: {
-  view: AdjustmentView
-  proposal: AdjustmentProposal
-  isPending: boolean
-  onClose: () => void
-  onSubmit: () => void
-}) {
-  const { view, proposal, isPending, onClose, onSubmit } = props
-  return (
-    <ModalShell
-      isOpen
-      title={`이 ${proposalNoun(proposal.seq)}에 반대할까요?`}
-      width={460}
-      onClose={onClose}
-      bodyClassName="p-5"
-      footer={
-        <>
-          <Btn variant="secondary" onClick={onClose}>
-            닫기
-          </Btn>
-          <Btn
-            variant="primary"
-            disabled={isPending}
-            isLoading={isPending}
-            onClick={onSubmit}
-          >
-            반대
-          </Btn>
-        </>
-      }
-    >
-      <DecisionTarget view={view} proposal={proposal} />
-      <Para>
-        반대하면{" "}
-        <b>
-          {proposalNoun(proposal.seq)} 금액({formatWon(proposal.rewardAmount)}
-          )은 반영되지 않습니다
-        </b>
-        .
-        <br />· 이 공구 정산은 <b>보류가 계속</b>됩니다
-        <br />· 협의는 <b>
-          합의 기한({formatDeadline(view.deadlineAt)})까지
-        </b>{" "}
-        이어지며, 그 안에 상대가 다시 제안할 수 있습니다
-        <br />· 기한까지 합의가 없으면{" "}
-        <b>원래 금액 {formatWon(view.originalRewardAmount)}으로 확정</b>됩니다
-        <br />· 반대 이유는 스레드 대화로 남겨 주세요
       </Para>
     </ModalShell>
   )

@@ -84,11 +84,11 @@ export const OPERATOR_NOTICE_TEXT =
   이슈 스레드(정산 조정 협의 · ui-studio-11) — 고지 · 입력 잠금 문구는 시안 그대로다.
   금액은 양측 합의로만 바뀌고 운영팀은 열람만 한다(§42-4). 스튜디오 시안은 종결 뒤에도 같은 고지를 둔다.
 */
+/** 이슈 스레드 대화 맨 위 회색 한 줄(시안 05 rev.4) */
 export const ISSUE_NOTICE_TEXT =
-  "금액은 양측 합의로만 바뀌어요. 운영팀은 열람만 해요. · 대화 내용은 분쟁 기록으로 보관돼요."
-export const ISSUE_CLOSED_NOTICE_TEXT = ISSUE_NOTICE_TEXT
-export const ISSUE_CLOSED_INPUT_TEXT =
-  "종결된 이슈에는 메시지를 보낼 수 없습니다"
+  "금액은 양측 합의로만 바뀌어요 · 운영팀은 열람만 해요 · 대화는 분쟁 기록으로 보관돼요"
+/** 종결된 이슈의 입력창 자리(시안 05 T3 `.th-lock`) — 뒤에 1:1 대화 링크가 붙는다 */
+export const ISSUE_CLOSED_INPUT_TEXT = "종결된 이슈에는 메시지를 보낼 수 없어요"
 
 /** 이 화면을 보는 쪽 — 카드의 「누가」를 내 쪽 · 상대 쪽으로 나눌 때 쓴다 */
 export const VIEWER_PARTY = "CREATOR" as const

@@ -106,13 +106,7 @@ export const adjustmentService = {
     return data
   },
 
-  reject: async (adjustmentId: number, proposalId: number) => {
-    const { data } = await apiInstance.post<AdjustmentView>(
-      `/creator/settlement-adjustments/${adjustmentId}/proposals/${proposalId}/reject`
-    )
-    return data
-  },
-
+  // 반대(reject)는 뺐다 — 결과가 무응답과 같아 응답을 동의 · 다른 금액 제안 둘로 줄였다(시안 05 rev.4 ④)
   /**
    * 요청 철회(1021 기-14) — 입력 없음. 원래 금액 확정 · 보류 해제 · 종결(`status = WITHDRAWN`)
    */

@@ -38,6 +38,18 @@ export default function ConnectionsPage() {
   const threadIdParam = Number(searchParams.get("threadId"))
   const selectedThread =
     threads.find(thread => thread.threadId === threadIdParam) ?? threads[0]
+  // 이슈 스레드의 짝 — 같은 브랜드와의 1:1 대화(종결 뒤 잠금 안내의 링크 · 시안 05 T3)
+  const pairThread =
+    selectedThread?.kind === "SETTLEMENT_ADJUSTMENT"
+      ? (threads.find(
+          thread =>
+            thread.kind === "CONNECTION" &&
+            !thread.operatorChannel &&
+            thread.counterpartName === selectedThread.counterpartName
+        ) ?? null)
+      : null
+  const openThread = (threadId: number) =>
+    setSearchParams({ threadId: String(threadId) })
 
   return (
     <>
@@ -61,9 +73,7 @@ export default function ConnectionsPage() {
           }
           threads={threads}
           selectedThreadId={selectedThread?.threadId ?? null}
-          onSelectThread={threadId =>
-            setSearchParams({ threadId: String(threadId) })
-          }
+          onSelectThread={openThread}
           pendingRequests={pending}
           resolvedRequests={resolved}
         />
@@ -71,7 +81,12 @@ export default function ConnectionsPage() {
         {activeTab === "requests" ? (
           <RequestInboxPanel requests={pending} />
         ) : selectedThread ? (
-          <ThreadPanel key={selectedThread.threadId} thread={selectedThread} />
+          <ThreadPanel
+            key={selectedThread.threadId}
+            thread={selectedThread}
+            pairThread={pairThread}
+            onOpenThread={openThread}
+          />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-1.5 bg-sz-n-50 p-10 text-center">
             <div className="text-[13px] font-semibold text-sz-n-900">

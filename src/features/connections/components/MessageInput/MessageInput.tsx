@@ -9,13 +9,16 @@ import {
   ATTACHMENT_TOTAL_SIZE_MAX,
 } from "@/features/connections/constants/params"
 import { getExtension } from "@/features/connections/utils/attachmentIcon"
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import toast from "react-hot-toast"
 
 interface MessageInputProps {
   onSend: (content: string, files: Array<File>) => void
-  /** 입력 잠금 문구 — 종결된 이슈 스레드(시안 `.th-field.off`). 있으면 첨부 · 전송이 모두 막힌다 */
-  lockedText?: string
+  /**
+   * 입력 잠금 안내 — 종결된 이슈 스레드(시안 05 T3 `.th-lock`). 있으면 입력창 대신 이 한 줄만 보인다
+   * (「종결된 이슈에는 메시지를 보낼 수 없어요 · 일반 대화는 {브랜드} 1:1 대화 →」)
+   */
+  locked?: ReactNode
 }
 
 /**
@@ -26,7 +29,7 @@ interface MessageInputProps {
  * 여기 검증은 즉시 피드백용이고, 서버가 전송 시 다시 판정한다.
  */
 export default function MessageInput(props: MessageInputProps) {
-  const { onSend, lockedText } = props
+  const { onSend, locked } = props
   const [content, setContent] = useState("")
   const [staged, setStaged] = useState<Array<StagedFile>>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -35,7 +38,7 @@ export default function MessageInput(props: MessageInputProps) {
   const isOverCount = staged.length > ATTACHMENT_COUNT_MAX
   const isOverSize = totalSize > ATTACHMENT_TOTAL_SIZE_MAX
   const canSend =
-    !lockedText &&
+    !locked &&
     !isOverCount &&
     !isOverSize &&
     (content.trim().length > 0 || staged.length > 0)
@@ -76,6 +79,14 @@ export default function MessageInput(props: MessageInputProps) {
     setStaged([])
   }
 
+  if (locked) {
+    return (
+      <div className="flex min-h-16 shrink-0 items-center justify-center border-t border-sz-n-200 bg-white px-4 py-3 text-center text-[12px] text-sz-n-500">
+        {locked}
+      </div>
+    )
+  }
+
   return (
     <div className="flex min-h-16 shrink-0 flex-col justify-center border-t border-sz-n-200 bg-white px-4 py-3">
       <AttachPreview
@@ -112,32 +123,25 @@ export default function MessageInput(props: MessageInputProps) {
           type="button"
           onClick={() => fileInputRef.current?.click()}
           aria-label="파일 첨부"
-          disabled={Boolean(lockedText)}
           className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-sz-n-300 bg-white text-sz-n-600 hover:bg-sz-n-100 disabled:cursor-not-allowed disabled:border-sz-n-200 disabled:bg-sz-n-100 disabled:text-sz-n-400"
         >
           <AttachIcon />
         </button>
 
-        {lockedText ? (
-          <div className="flex min-h-10 flex-1 items-center rounded-[6px] border border-sz-n-200 bg-sz-n-100 px-3.5 py-[9px] text-[13px] leading-5 text-sz-n-400">
-            {lockedText}
-          </div>
-        ) : (
-          <textarea
-            value={content}
-            onChange={event => setContent(event.target.value)}
-            onKeyDown={event => {
-              // 줄바꿈은 Shift+Enter — 채팅에서 Enter는 전송이다
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault()
-                handleSend()
-              }
-            }}
-            rows={1}
-            placeholder="메시지 입력…"
-            className="h-10 flex-1 resize-none rounded-[6px] border border-sz-n-300 bg-white px-3.5 py-[9px] text-[13px] leading-5 text-sz-n-900 [scrollbar-width:none] placeholder:text-sz-n-400 focus:border-sz-accent-500 focus:outline-none focus:ring-[3px] focus:ring-sz-accent-50"
-          />
-        )}
+        <textarea
+          value={content}
+          onChange={event => setContent(event.target.value)}
+          onKeyDown={event => {
+            // 줄바꿈은 Shift+Enter — 채팅에서 Enter는 전송이다
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault()
+              handleSend()
+            }
+          }}
+          rows={1}
+          placeholder="메시지 입력…"
+          className="h-10 flex-1 resize-none rounded-[6px] border border-sz-n-300 bg-white px-3.5 py-[9px] text-[13px] leading-5 text-sz-n-900 [scrollbar-width:none] placeholder:text-sz-n-400 focus:border-sz-accent-500 focus:outline-none focus:ring-[3px] focus:ring-sz-accent-50"
+        />
 
         <Button
           type="button"
