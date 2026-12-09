@@ -1,83 +1,193 @@
+import { Link, useNavigate } from "react-router-dom"
 import TaskRow from "@/features/home/components/TaskRow"
 import type { HomeTodo, HomeUpcoming } from "@/features/home/types"
 import {
   daysUntil,
   formatDDay,
+  formatDueText,
   formatMonthDay,
 } from "@/features/home/utils/date"
 import { homeTargetPath } from "@/features/home/utils/navigation"
-import { useNavigate } from "react-router-dom"
+import { cn } from "@/lib/utils"
+
+type TodoGroup = "SOON" | "WEEK" | "LATER" | "NONE"
+
+/** 묶음 순서 · 제목(시안 03 rev.5 T1 · 2026.12.09 회색 머리) */
+const GROUPS: Array<{ key: TodoGroup; label: string }> = [
+  { key: "SOON", label: "내일까지" },
+  { key: "WEEK", label: "이번 주" },
+  { key: "LATER", label: "다음 주 이후" },
+  { key: "NONE", label: "기한 없음" },
+]
 
 /**
- * 기한 칸 — 기한이 있으면 「D-n」 + 작은 줄, 없으면 서버 칩 문구를 두 줄로(「지급 대기」 → 지급 / 대기).
- * 작은 줄은 시안대로: 서명 「08.21」 · 연장 응답 「종료 전」 · 게시물 「오픈 08.24」(서버 dueLabel 그대로).
- * 정산 조정 응답은 서명처럼 합의 기한 날짜만(서버 칩 「합의 기한 12.10」은 칸에 길다).
+ * 할 일 한 줄의 묶음 · 기한 글자.
+ * - 세금계산서 발행은 기한이 없지만 안 하면 지급이 안 되므로 맨 위 묶음(서버 칩 「지급 대기」 그대로)
+ * - 기한 있는 일: 내일까지(지난 기한 포함) · 7일 안 · 그 뒤 — 글자는 「내일 18:00」 · 「08.24(월) 09:00」
+ * - 체결 보류 중이면 기한이 멈춰 있다 — 서버 칩 「보류 중」을 기한 없음 묶음에
+ * - 기한 없는 일(연결 요청 · 노출 중지 게시물 수정)은 「기한 없음」
  */
-function todoLead(todo: HomeTodo, todayKey: string) {
-  if (todo.kind === "CONNECTION_REQUESTS") {
-    const count = Number(todo.extra?.count ?? 0)
-    return { lead: `${count}건`, sub: "선택", muted: true }
-  }
-  // 체결 보류 중이면 기한이 멈춰 있다 — D-n 대신 서버 칩 「보류 중」
-  if (todo.dueAt && todo.dueLabel !== "보류 중") {
-    const lead = formatDDay(daysUntil(todo.dueAt, todayKey))
-    switch (todo.kind) {
-      case "CONTRACT_SIGN":
-      case "SETTLEMENT_ADJUSTMENT_RESPOND":
-        return { lead, sub: formatMonthDay(todo.dueAt), muted: false }
-      case "EXTENSION_RESPOND":
-        return { lead, sub: "종료 전", muted: false }
-      default:
-        return {
-          lead,
-          sub: todo.dueLabel ?? formatMonthDay(todo.dueAt),
-          muted: false,
-        }
+function classify(todo: HomeTodo, todayKey: string) {
+  if (todo.kind === "TAX_INVOICE_ISSUE") {
+    return {
+      group: "SOON" as const,
+      text: todo.dueLabel ?? "지급 대기",
+      hot: true,
     }
   }
-  if (todo.dueLabel) {
-    const [head, ...rest] = todo.dueLabel.split(" ")
-    return { lead: head, sub: rest.join(" "), muted: false }
+  if (todo.dueAt && todo.dueLabel !== "보류 중") {
+    const days = daysUntil(todo.dueAt, todayKey)
+    const group: TodoGroup = days <= 1 ? "SOON" : days <= 7 ? "WEEK" : "LATER"
+    return { group, text: formatDueText(todo.dueAt, todayKey), hot: days <= 1 }
   }
-  // 기한 없는 일(노출 중지 게시물 수정)
-  return { lead: "—", sub: "", muted: true }
+  return {
+    group: "NONE" as const,
+    text: todo.dueLabel === "보류 중" ? "보류 중" : "기한 없음",
+    hot: false,
+  }
 }
 
-export function TodoList(props: { todos: Array<HomeTodo>; todayKey: string }) {
-  const { todos, todayKey } = props
-  const navigate = useNavigate()
+/** 「계약 서명 · 밤 리페어 크림 공구」 → 할 일 + 공구명 두 단계 글자 */
+function splitTitle(title: string) {
+  const index = title.indexOf(" · ")
+  return index < 0
+    ? { main: title, sub: null }
+    : { main: title.slice(0, index), sub: title.slice(index + 3) }
+}
+
+/**
+ * 처리할 일(시안 03 · 2026.12.09) — 카드 하나 안의 목록, 「내일까지 · 이번 주 · 다음 주 이후 · 기한 없음」 묶음.
+ * 항목 아이콘 · D-N 칩 없음 · 오른쪽은 기한 글자 하나(내일까지만 경고색) + 「›」 · 줄 전체가 링크.
+ * 정지로 막힌 줄은 링크를 끊고 이유 한 줄을 보인다.
+ */
+export function TodoList(props: {
+  todos: Array<HomeTodo>
+  todayKey: string
+  /** 정지 중 안내 한 줄 */
+  notice?: string | null
+}) {
+  const { todos, todayKey, notice } = props
+  const rows = todos.map((todo, index) => ({
+    todo,
+    index,
+    ...classify(todo, todayKey),
+  }))
+  const soonCount = rows.filter(row => row.group === "SOON").length
 
   return (
-    <div className="mt-4 flex flex-col gap-2.5">
-      {todos.map((todo, index) => {
-        const { lead, sub, muted } = todoLead(todo, todayKey)
-        const path = homeTargetPath(todo.target)
+    <div className="rounded-[8px] border border-sz-n-200 bg-white pb-1">
+      <div className="flex items-center justify-between px-4 pt-3.5 pb-2.5">
+        <span className="text-[13px] font-semibold text-sz-n-900">
+          처리할 일 <b className="ml-0.5 text-sz-n-900">{todos.length}</b>
+        </span>
+        {soonCount > 0 && (
+          <span className="text-[12px] text-sz-n-500">
+            내일까지 {soonCount}건
+          </span>
+        )}
+      </div>
+      {notice && (
+        <p className="px-4 pb-2.5 text-[12px] text-sz-n-500">{notice}</p>
+      )}
+      {GROUPS.map(group => {
+        const items = rows.filter(row => row.group === group.key)
+        if (items.length === 0) {
+          return null
+        }
         return (
-          <TaskRow
-            key={`${todo.kind}-${todo.target.id ?? index}`}
-            lead={lead}
-            leadSub={sub}
-            muted={muted}
-            title={todo.title}
-            description={
-              todo.blocked ? (
-                <span className="text-[11px] text-sz-n-500">
-                  {todo.blocked.message}
-                </span>
-              ) : (
-                todo.description
-              )
-            }
-            actionLabel={todo.actionLabel}
-            // 기한 없는 연결 요청은 보조 버튼(시안 「해도 되고 안 해도 되는 일」)
-            secondary={todo.kind === "CONNECTION_REQUESTS"}
-            locked={todo.blocked != null}
-            disabled={!path}
-            onAction={() => path && navigate(path)}
-          />
+          <div key={group.key}>
+            <div className="border-t border-sz-n-100 bg-sz-n-50 px-4 py-1.5 text-[12px] text-sz-n-500">
+              {group.label}
+            </div>
+            {items.map(({ todo, index, text, hot }, position) => (
+              <TodoRow
+                key={`${todo.kind}-${todo.target.id ?? index}`}
+                todo={todo}
+                dueText={text}
+                hot={hot}
+                first={position === 0}
+              />
+            ))}
+          </div>
         )
       })}
     </div>
+  )
+}
+
+function TodoRow(props: {
+  todo: HomeTodo
+  dueText: string
+  hot: boolean
+  first: boolean
+}) {
+  const { todo, dueText, hot, first } = props
+  const path = homeTargetPath(todo.target)
+  const locked = todo.blocked != null
+  const { main, sub } = splitTitle(todo.title)
+
+  const body = (
+    <>
+      <div className="min-w-0">
+        <div
+          className={cn(
+            "truncate text-[13px] font-semibold",
+            locked ? "text-sz-n-500" : "text-sz-n-900"
+          )}
+        >
+          {main}
+          {sub && (
+            <span className="ml-2 text-[12px] font-normal text-sz-n-500">
+              {sub}
+            </span>
+          )}
+        </div>
+        <div className="mt-px truncate text-[12px] text-sz-n-600">
+          {todo.blocked ? todo.blocked.message : todo.description}
+        </div>
+      </div>
+      <b
+        className={cn(
+          "text-[12px] whitespace-nowrap tabular-nums",
+          locked
+            ? "font-medium text-sz-n-400"
+            : hot
+              ? "font-semibold text-sz-warning-text"
+              : dueText === "기한 없음"
+                ? "font-medium text-sz-n-400"
+                : "font-medium text-sz-n-600"
+        )}
+      >
+        {dueText}
+      </b>
+      <span
+        aria-hidden
+        className={cn(
+          "text-[14px] text-sz-n-400 group-hover:text-sz-n-700",
+          locked && "invisible"
+        )}
+      >
+        ›
+      </span>
+    </>
+  )
+
+  const rowClass = cn(
+    "group grid grid-cols-[minmax(0,1fr)_auto_10px] items-center gap-3.5 px-4 py-[11px] text-inherit no-underline",
+    !first && "border-t border-sz-n-100"
+  )
+
+  if (!path || locked) {
+    return <div className={cn(rowClass, "cursor-default")}>{body}</div>
+  }
+  return (
+    <Link
+      to={path}
+      title={todo.actionLabel}
+      className={cn(rowClass, "hover:bg-sz-n-50")}
+    >
+      {body}
+    </Link>
   )
 }
 

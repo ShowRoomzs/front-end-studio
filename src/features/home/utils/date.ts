@@ -108,3 +108,25 @@ export function formatAsOf(asOf: string): string {
 export function formatEventDateTime(value: string): string {
   return parseServerDateTime(value).format("YYYY.MM.DD HH:mm")
 }
+
+/** "08.24(월) 09:00" — 한국 시각 · 요일 */
+export function formatKstWeekdayTime(value: string): string {
+  const kst = toKst(value)
+  return `${kst.format("MM.DD")}(${WEEKDAYS[kst.day()]}) ${kst.format("HH:mm")}`
+}
+
+/**
+ * 할 일 기한 글자(시안 03 · 2026.12.09) — D-0 「오늘 18:00」 · D-1 「내일 18:00」 ·
+ * 그 밖(지난 기한 포함) 「08.24(월) 09:00」. 기한이 없으면 호출하지 않고 「기한 없음」을 쓴다.
+ */
+export function formatDueText(dueAt: string, todayKey: string): string {
+  const days = daysUntil(dueAt, todayKey)
+  const time = toKst(dueAt).format("HH:mm")
+  if (days === 0) {
+    return `오늘 ${time}`
+  }
+  if (days === 1) {
+    return `내일 ${time}`
+  }
+  return formatKstWeekdayTime(dueAt)
+}
