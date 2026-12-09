@@ -1,11 +1,13 @@
 import Pagination, {
   type PaginationProps,
 } from "@/common/components/Pagination/Pagination"
+import { TabCount } from "@/common/components/CountBadge/CountBadge"
+import EmptyState from "@/common/components/EmptyState/EmptyState"
 import SanctionHoldBadge from "@/common/components/Suspension/SanctionHoldBadge"
-import Btn from "@/features/contracts/components/shared/Btn"
+import { Button } from "@/components/ui/button"
 import { INPUT_CLASS } from "@/features/contracts/components/shared/styles"
 import { periodText } from "@/features/contracts/utils/format"
-import { GbBadge, GbEmpty } from "@/features/groupBuy/components/shared/GbParts"
+import { GbBadge } from "@/features/groupBuy/components/shared/GbParts"
 import { GROUP_BUY_TABS } from "@/features/groupBuy/constants/params"
 import type {
   CreatorGroupBuyListItem,
@@ -17,7 +19,10 @@ import { Loader2 } from "lucide-react"
 import type { ReactNode } from "react"
 import { LIST_TD_CLASS, LIST_TH_CLASS } from "@/common/styles/table"
 
-/** 시안 `.tabs` — 상태 탭 5종. 건수는 검색어와 무관한 내 전체 기준(summary) */
+/**
+ * 시안 `.tabs` — 상태 탭 5종. 건수는 검색어와 무관한 내 전체 기준(summary).
+ * 탭 옆 개수는 DS v1.4 「페이지 안 배지」대로 배지 없이 파란 숫자(0이면 숨김)
+ */
 export function GroupBuyStatusTabs(props: {
   tab: CreatorGroupBuyTab
   onTabChange: (tab: CreatorGroupBuyTab) => void
@@ -35,22 +40,15 @@ export function GroupBuyStatusTabs(props: {
             type="button"
             onClick={() => onTabChange(item.value)}
             className={cn(
-              "mr-4 flex items-center gap-1.5 whitespace-nowrap border-b-2 px-1 py-2 text-[12px]",
+              "mr-[22px] flex items-center whitespace-nowrap border-b-2 px-0.5 py-[9px] text-[12px]",
               isActive
                 ? "border-sz-accent-500 font-medium text-sz-accent-500"
                 : "border-transparent text-sz-n-500 hover:text-sz-n-700"
             )}
           >
-            {item.label}
-            <span
-              className={cn(
-                "rounded-lg px-1.5 text-[10px]",
-                isActive
-                  ? "bg-sz-accent-50 text-sz-accent-600"
-                  : "bg-sz-n-100 text-sz-n-600"
-              )}
-            >
-              {counts?.[item.value] ?? 0}
+            <span className="relative pr-4">
+              {item.label}
+              <TabCount count={counts?.[item.value] ?? 0} />
             </span>
           </button>
         )
@@ -80,9 +78,9 @@ export function GroupBuyToolbar(props: {
           }
         }}
       />
-      <Btn variant="secondary" onClick={onSearch}>
+      <Button variant="outline" onClick={onSearch}>
         검색
-      </Btn>
+      </Button>
     </div>
   )
 }
@@ -104,41 +102,45 @@ export function GroupBuyEmptyState(props: {
     const tabLabel =
       GROUP_BUY_TABS.find(item => item.value === tab)?.label ?? "전체"
     return (
-      <GbEmpty
+      <EmptyState
         title="검색 조건에 맞는 공구가 없습니다"
-        action={
-          <Btn variant="secondary" onClick={onReset}>
-            검색 조건 초기화
-          </Btn>
+        description={
+          keyword
+            ? `${tabLabel} 탭에서 “${keyword}”${objectParticle(keyword)} 찾지 못했습니다. 다른 탭에는 있을 수 있습니다.`
+            : `${tabLabel} 탭에 해당하는 공구가 없습니다. 다른 탭에는 있을 수 있습니다.`
         }
-      >
-        {keyword
-          ? `${tabLabel} 탭에서 “${keyword}”${objectParticle(keyword)} 찾지 못했습니다. 다른 탭에는 있을 수 있습니다.`
-          : `${tabLabel} 탭에 해당하는 공구가 없습니다. 다른 탭에는 있을 수 있습니다.`}
-      </GbEmpty>
+        action={
+          <Button variant="outline" onClick={onReset}>
+            검색 조건 초기화
+          </Button>
+        }
+      />
     )
   }
 
   return (
-    <GbEmpty
+    <EmptyState
       title="아직 공구가 없습니다"
-      action={
+      description={
         <>
-          <Btn variant="secondary" onClick={onGoContracts}>
+          공구는 <b className="font-semibold">계약이 체결되면 자동으로</b>{" "}
+          생성됩니다 — 내가 직접 만들 수는 없습니다.
+          <br />
+          브랜드가 보낸 계약에 서명하면 이곳에 공구가 나타납니다.
+        </>
+      }
+      action={
+        <div className="flex flex-col items-center">
+          <Button variant="outline" onClick={onGoContracts}>
             계약 관리 열기
-          </Btn>
-          <p className="mt-3.5 text-[11px] leading-[1.55] text-sz-n-500">
+          </Button>
+          <p className="m-0 mt-2.5 text-[11px] leading-[1.55] text-sz-n-500">
             받은 계약이 없다면 먼저 <b className="font-semibold">연결·소통</b>
             에서 브랜드와의 연결을 확인하세요.
           </p>
-        </>
+        </div>
       }
-    >
-      공구는 <b className="font-semibold">계약이 체결되면 자동으로</b>{" "}
-      생성됩니다 — 내가 직접 만들 수는 없습니다.
-      <br />
-      브랜드가 보낸 계약에 서명하면 이곳에 공구가 나타납니다.
-    </GbEmpty>
+    />
   )
 }
 

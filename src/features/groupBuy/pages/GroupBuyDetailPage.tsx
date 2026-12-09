@@ -1,28 +1,37 @@
+import { DetailLayout } from "@/common/components/DetailLayout/DetailLayout"
+import EmptyState from "@/common/components/EmptyState/EmptyState"
 import { usePageSubtitle } from "@/common/components/MainLayout/usePageSubtitle"
 import RecordNav from "@/common/components/RecordNav/RecordNav"
+import SanctionHoldBadge from "@/common/components/Suspension/SanctionHoldBadge"
 import SuspensionNotice from "@/common/components/Suspension/SuspensionNotice"
-import Btn from "@/features/contracts/components/shared/Btn"
+import { notify } from "@/common/lib/notify"
+import { Button } from "@/components/ui/button"
+import { useGetCreatorContractDetail } from "@/features/contracts/hooks/useCreatorContractQueries"
+import type { CreatorContractNavigationParams } from "@/features/contracts/types"
 import {
-  ClosedProgressCard,
-  InfoCard,
+  type ContractTerms,
+  ExtensionCard,
+  ItemSalesCard,
   ItemsCard,
-  PayoutCard,
+  NoticeCard,
+  OpenGateCard,
+  OrderClosureCard,
   PostCard,
-  ReadinessCard,
-  SalesCard,
-  SellingProgressCard,
-  SituationTopCard,
+  RequestCard,
+  SalesSummaryCard,
+  SettledCard,
+  SettlementCard,
+  SuspendedCard,
+  TermsCard,
 } from "@/features/groupBuy/components/detail/StudioCards"
-import {
-  StudioHistoryCard,
-  StudioStatusRail,
-} from "@/features/groupBuy/components/detail/StudioRail"
+import { StudioPanel } from "@/features/groupBuy/components/detail/StudioPanel"
 import {
   AcceptExtensionModal,
   PostEditorModal,
   RejectExtensionModal,
   SuspensionModal,
 } from "@/features/groupBuy/components/modals/StudioModals"
+import { GbBadge } from "@/features/groupBuy/components/shared/GbParts"
 import { GROUP_BUY_LIST_PATH } from "@/features/groupBuy/constants/params"
 import {
   useAcceptExtension,
@@ -37,11 +46,11 @@ import {
   endedSettlement as toEndedSettlement,
   headerMeta,
   isSelling,
+  salesBasis,
   sellingSituation,
 } from "@/features/groupBuy/utils/view"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
-import { useCallback, useMemo, useState } from "react"
-import toast from "react-hot-toast"
+import { type ReactNode, useCallback, useMemo, useState } from "react"
 import {
   useLocation,
   useNavigate,
@@ -50,9 +59,17 @@ import {
 
 type ModalKind = "post" | "accept" | "reject" | "suspension" | null
 
+/** 계약 조건 카드용 계약 상세 조회 — 목록 조건 없이(이웃 계산이 필요 없다) */
+const CONTRACT_NAV: CreatorContractNavigationParams = {
+  tab: "ALL",
+  keyword: "",
+  sort: "RECEIVED_DESC",
+}
+
 /**
- * `/group-buy/:groupBuyId` — 상세 B1~B13이 모두 이 한 화면이다.
- * 서버가 상태·요청·통지·권한을 판정해 내려주고, 화면은 그 값으로 카드 구성을 고른다.
+ * `/group-buy/:groupBuyId` — 상세 B1~B13이 모두 이 한 화면이다(시안 07 rev.6 · K3 틀).
+ * 서버가 상태·요청·통지·권한을 판정해 내려주고, 화면은 그 값으로 맨 위 카드와 패널 문장을 고른다.
+ * 왼쪽 = 상태별 맨 위 카드 → 판매 요약 → 상품별 판매 → 내 공구 게시물 → 계약 조건, 오른쪽 = 패널(버튼 · 이력).
  */
 export default function GroupBuyDetailPage() {
   const navigate = useNavigate()
@@ -77,6 +94,11 @@ export default function GroupBuyDetailPage() {
     isLoading,
     isError,
   } = useGetCreatorGroupBuyDetail(groupBuyId, navParams)
+  // 계약 조건의 세금 · 콘텐츠 의무는 공구 응답에 없다 — 원 계약 상세에서 읽는다
+  const contractQuery = useGetCreatorContractDetail(
+    detail?.contract.contractId ?? 0,
+    CONTRACT_NAV
+  )
   const [modal, setModal] = useState<ModalKind>(null)
   // 시안 13 — 연장 수락 · 공구 게시물 등록은 정지 중 막힌다. 서버 permissions가 정지를 보지 않아 계정 상태로 가른다
   const { isSuspended } = useAccountStatus()
@@ -117,24 +139,25 @@ export default function GroupBuyDetailPage() {
 
   if (isError || !detail) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-[8px] border border-sz-n-200 bg-white px-5 py-10 text-center">
-        <div className="text-[13px] font-semibold text-sz-n-700">
-          공구를 찾을 수 없습니다
-        </div>
-        <div className="text-[12px] text-sz-n-500">
-          삭제되었거나 내 공구가 아닙니다.
-        </div>
-        <Btn variant="secondary" onClick={() => navigate(GROUP_BUY_LIST_PATH)}>
-          목록
-        </Btn>
+      <div className="rounded-[8px] border border-sz-n-200 bg-white">
+        <EmptyState
+          title="공구를 찾을 수 없습니다"
+          description="삭제되었거나 내 공구가 아닙니다."
+          action={
+            <Button
+              variant="outline"
+              onClick={() => navigate(GROUP_BUY_LIST_PATH)}
+            >
+              목록
+            </Button>
+          }
+        />
       </div>
     )
   }
 
   const status = detail.groupBuy.status
-  const isPreparing = status === "PREPARING" || status === "READY"
   const selling = isSelling(detail)
-  const isTerminal = !isPreparing && !selling
   const situation = selling ? sellingSituation(detail) : null
   // [연장 수락]만 정지로 막힌다 — 서버 판정(BE 58 3-2)이 우선, 옛 서버면 계정 상태로
   const acceptBlocked =
@@ -153,16 +176,77 @@ export default function GroupBuyDetailPage() {
       detail.adminSuspension?.operatorChannelThreadId ??
         detail.post.hidden?.operatorChannelThreadId
     )
+  const openContract = () =>
+    navigate(`/contracts/${detail.contract.contractId}`)
   // 게시물이 승인된 뒤(노출중·노출 중지)의 수정은 PATCH — 재승인 없이 바로 반영된다
   const isEditMode =
     detail.permissions.canEditPost && !detail.permissions.canWritePost
   // 시안 B11 — 종료 공구에 정산이 생겼는지(서버가 종료 공구에도 정산 상태를 내린다 · BE 11-15)
   const endedSettlement = toEndedSettlement(detail)
-  const meta = headerMeta(detail, endedSettlement !== null)
+  const basis = salesBasis(detail, endedSettlement)
   // B11 [정산 보기] · B8 [정산 명세 보기] — 그 정산 상세로. id를 모르면 정산 목록
   const settlementId = detail.settlement?.settlementId ?? null
   const goSettlement = () =>
     navigate(settlementId ? `/settlement/${settlementId}` : "/settlement")
+
+  const contractData = contractQuery.data
+  const terms: ContractTerms | null | undefined = contractData
+    ? {
+        withholdingType: contractData.settlement.withholdingType,
+        withholdingLabel: contractData.settlement.withholdingLabel,
+        content: contractData.content,
+      }
+    : contractQuery.isError
+      ? null
+      : undefined
+
+  // ── 왼쪽 카드 — 맨 위 카드만 상태마다 바뀐다(rev.6 ①) ──
+  const postCard = <PostCard key="post" detail={detail} />
+  const salesCards = [
+    <SalesSummaryCard key="summary" detail={detail} basis={basis} />,
+    <ItemSalesCard key="items" detail={detail} basis={basis} />,
+  ]
+  let cards: Array<ReactNode>
+  if (status === "PREPARING") {
+    cards = [
+      <OpenGateCard key="gate" detail={detail} />,
+      postCard,
+      <ItemsCard key="items" detail={detail} />,
+    ]
+  } else if (status === "READY" || status === "TERMINATED") {
+    // B4 — 조건이 충족돼 「오픈까지」 카드가 사라진다
+    cards = [postCard, <ItemsCard key="items" detail={detail} />]
+  } else if (selling) {
+    const top =
+      situation === "notice" ? (
+        <NoticeCard key="top" detail={detail} />
+      ) : situation === "brandRequest" || situation === "myRequest" ? (
+        <RequestCard key="top" detail={detail} />
+      ) : situation === "extensionPending" ? (
+        <ExtensionCard key="top" detail={detail} />
+      ) : null
+    // B5a — 노출 중지면 게시물 카드가 맨 위
+    cards =
+      situation === "suspendedPost"
+        ? [postCard, ...salesCards]
+        : [top, ...salesCards, postCard]
+  } else {
+    const top =
+      status === "SETTLED" ? (
+        <SettledCard key="top" detail={detail} />
+      ) : status === "SUSPENDED" ? (
+        <SuspendedCard key="top" detail={detail} />
+      ) : endedSettlement ? (
+        <SettlementCard
+          key="top"
+          detail={detail}
+          settlement={endedSettlement}
+        />
+      ) : (
+        <OrderClosureCard key="top" detail={detail} />
+      )
+    cards = [top, ...salesCards, postCard]
+  }
 
   return (
     <>
@@ -176,20 +260,18 @@ export default function GroupBuyDetailPage() {
       )}
 
       <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[20px] font-semibold text-sz-n-900">
+        <div className="min-w-0">
+          {/* 헤더 = 제목 + 상태 배지 하나(목록과 같은 말) · 세부 상태는 패널에서 */}
+          <h1 className="flex flex-wrap items-center gap-2 text-[20px] font-semibold text-sz-n-900">
             {detail.groupBuy.title}
+            <GbBadge tone={detail.groupBuy.statusTone}>
+              {detail.groupBuy.statusLabel}
+            </GbBadge>
+            {/* 시안 13 R2 — 상태는 그대로 두고 보류 보조 배지만 붙인다(서버 `sanctionHold` · 오픈 전 공구만) */}
+            <SanctionHoldBadge hold={detail.sanctionHold} />
           </h1>
           <p className="mt-0.5 text-[12px] tabular-nums text-sz-n-600">
-            {meta.text}
-            {meta.warn && (
-              <>
-                {" · "}
-                <b className="font-semibold text-sz-warning-text">
-                  {meta.warn}
-                </b>
-              </>
-            )}
+            {headerMeta(detail, endedSettlement !== null)}
           </p>
         </div>
         <RecordNav
@@ -199,57 +281,12 @@ export default function GroupBuyDetailPage() {
         />
       </div>
 
-      <div className="grid grid-cols-[1fr_320px] items-start gap-4">
-        <div className="flex min-w-0 flex-col gap-4">
-          {situation && (
-            <SituationTopCard
-              detail={detail}
-              situation={situation}
-              canRespond={detail.permissions.canRespondExtension}
-              acceptBlocked={acceptBlocked}
-              onAccept={() => setModal("accept")}
-              onReject={() => setModal("reject")}
-            />
-          )}
-
-          {isPreparing && (
-            <ReadinessCard
-              detail={detail}
-              onWritePost={() => setModal("post")}
-            />
-          )}
-          {selling && <SellingProgressCard detail={detail} />}
-          {isTerminal && (
-            <ClosedProgressCard
-              detail={detail}
-              settlement={endedSettlement}
-              onOpenSettlement={goSettlement}
-            />
-          )}
-
-          {!isPreparing && (
-            <SalesCard detail={detail} settled={endedSettlement !== null} />
-          )}
-
-          <InfoCard
-            detail={detail}
-            onOpenThread={openPairThread}
-            onOpenContract={() =>
-              navigate(`/contracts/${detail.contract.contractId}`)
-            }
-          />
-          {!isTerminal && <PayoutCard detail={detail} />}
-          {!isTerminal && (
-            <PostCard detail={detail} onWritePost={() => setModal("post")} />
-          )}
-          {status !== "SUSPENDED" && <ItemsCard detail={detail} />}
-        </div>
-
-        <div className="sticky top-0 flex flex-col gap-4">
-          <StudioStatusRail
+      <DetailLayout
+        panel={
+          <StudioPanel
             detail={detail}
             situation={situation}
-            suspended={acceptBlocked}
+            acceptBlocked={acceptBlocked}
             settlement={endedSettlement}
             actions={{
               onWritePost: () => setModal("post"),
@@ -261,9 +298,15 @@ export default function GroupBuyDetailPage() {
               onGoSettlement: goSettlement,
             }}
           />
-          <StudioHistoryCard detail={detail} />
-        </div>
-      </div>
+        }
+      >
+        {cards}
+        <TermsCard
+          detail={detail}
+          terms={terms}
+          onOpenContract={openContract}
+        />
+      </DetailLayout>
 
       {modal === "post" && (
         <PostEditorModal
@@ -279,9 +322,9 @@ export default function GroupBuyDetailPage() {
               {
                 onSuccess: () => {
                   closeModal()
-                  toast.success(
-                    "임시저장했습니다. 아직 검토는 시작되지 않았습니다."
-                  )
+                  notify.success("임시저장했어요", {
+                    message: "아직 운영자 검토는 시작되지 않았어요.",
+                  })
                 },
               }
             )
@@ -294,10 +337,14 @@ export default function GroupBuyDetailPage() {
                     onSuccess: () => {
                       closeModal()
                       // 노출 중지 중 수정은 자동으로 다시 노출되지 않는다 — 운영자가 확인하고 해제한다
-                      toast.success(
+                      notify.success(
+                        "게시물을 수정했어요",
                         detail.post.status === "EXPOSURE_SUSPENDED"
-                          ? "게시물을 수정했습니다. 운영자가 확인한 뒤 노출 중지를 해제합니다."
-                          : "게시물을 수정했습니다. 바로 반영됩니다."
+                          ? {
+                              message:
+                                "운영자가 확인한 뒤 노출 중지를 해제해요.",
+                            }
+                          : { message: "바로 반영됐어요." }
                       )
                     },
                   }
@@ -307,9 +354,10 @@ export default function GroupBuyDetailPage() {
                   {
                     onSuccess: () => {
                       closeModal()
-                      toast.success(
-                        "게시물을 등록했습니다. 운영자 검토가 시작됩니다."
-                      )
+                      notify.success("게시물을 등록했어요", {
+                        message:
+                          "운영자 검토가 시작돼요. 결과는 알림으로 와요.",
+                      })
                     },
                   }
                 )
@@ -327,7 +375,9 @@ export default function GroupBuyDetailPage() {
               {
                 onSuccess: () => {
                   closeModal()
-                  toast.success("연장을 수락했습니다. 종료일이 바뀌었습니다.")
+                  notify.success("연장을 수락했어요", {
+                    message: "종료일이 바뀌었어요.",
+                  })
                 },
               }
             )
@@ -345,9 +395,9 @@ export default function GroupBuyDetailPage() {
               {
                 onSuccess: () => {
                   closeModal()
-                  toast.success(
-                    "연장 요청을 거절했습니다. 원래 일정대로 진행됩니다."
-                  )
+                  notify.success("연장 요청을 거절했어요", {
+                    message: "원래 일정대로 진행돼요.",
+                  })
                 },
               }
             )
@@ -365,9 +415,9 @@ export default function GroupBuyDetailPage() {
               {
                 onSuccess: () => {
                   closeModal()
-                  toast.success(
-                    "중단을 요청했습니다. 검토 중에도 공구는 계속 진행됩니다."
-                  )
+                  notify.success("중단을 요청했어요", {
+                    message: "검토 중에도 공구는 계속 진행돼요.",
+                  })
                 },
               }
             )

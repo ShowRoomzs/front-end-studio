@@ -1,5 +1,4 @@
 import {
-  formatDateOnly,
   formatDateTimeShort,
   parseServerDateTime,
 } from "@/common/utils/formatDate"
@@ -29,7 +28,7 @@ export function won(value: number | null | undefined): string {
     : `${value.toLocaleString("ko-KR")}원`
 }
 
-/** "08.14 10:00" — 스텝퍼 `.who` */
+/** "08.14 10:00" — 이력 · 진행 단계 */
 export function md(value: string | null | undefined): string {
   return value ? parseServerDateTime(value).format("MM.DD HH:mm") : "—"
 }
@@ -41,28 +40,39 @@ export function mdDate(value: string | null | undefined): string {
 
 export const dt = (value: string | null | undefined) =>
   formatDateTimeShort(value ?? null)
-export const d = (value: string | null | undefined) =>
-  formatDateOnly(value ?? null)
 
-/** 서버 LocalDate(yyyy-MM-dd) — 시간대와 무관한 날짜 */
-export function localDate(value: string | null | undefined): string {
-  return value ? dayjs(value).format("YYYY.MM.DD") : "—"
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"]
+
+/** 「08.20 (목)」 — 시안 기한 · 일정 표기 */
+export function mdw(value: string | null | undefined): string {
+  if (!value) {
+    return "—"
+  }
+  const date = parseServerDateTime(value)
+  return `${date.format("MM.DD")} (${WEEKDAYS[date.day()]})`
 }
 
+/** 「08.24 (월) 10:00」 */
+export function mdwt(value: string | null | undefined): string {
+  if (!value) {
+    return "—"
+  }
+  const date = parseServerDateTime(value)
+  return `${date.format("MM.DD")} (${WEEKDAYS[date.day()]}) ${date.format("HH:mm")}`
+}
+
+/** 서버 LocalDate(yyyy-MM-dd) — 시간대와 무관한 날짜 · 「08.21」 */
 export function localMonthDay(value: string | null | undefined): string {
   return value ? dayjs(value).format("MM.DD") : "—"
 }
 
-/**
- * 운영자가 고른 시각 · 거기서 나온 기한(집행 예정 · 소명 기한). 서버가 한국 날짜로 계산해 UTC 순간으로
- * 내린다(BE 58 2단계) — 이벤트 시각(`dt` / `md`)과 같이 로컬 시각으로 읽는다.
- */
-export function kstDt(value: string | null | undefined): string {
-  return value ? parseServerDateTime(value).format("YYYY.MM.DD HH:mm") : "—"
-}
-
-export function kstMd(value: string | null | undefined): string {
-  return value ? parseServerDateTime(value).format("MM.DD HH:mm") : "—"
+/** 서버 LocalDate — 「08.20 (목)」 */
+export function localMdw(value: string | null | undefined): string {
+  if (!value) {
+    return "—"
+  }
+  const date = dayjs(value)
+  return `${date.format("MM.DD")} (${WEEKDAYS[date.day()]})`
 }
 
 export function isSelling(detail: Detail) {
@@ -70,15 +80,6 @@ export function isSelling(detail: Detail) {
     detail.groupBuy.status === "IN_PROGRESS" ||
     detail.groupBuy.status === "SUSPENSION_SCHEDULED"
   )
-}
-
-/** 「공구 종료 후 · 브랜드 직접」 — 상태 카드 한 줄용 */
-export function fixedFeeShort(detail: Detail): string {
-  const { amount, triggerLabel } = detail.fixedFee
-  if (amount === null) {
-    return "없음"
-  }
-  return triggerLabel ? `${triggerLabel} · 브랜드 직접` : "브랜드 직접"
 }
 
 /** 상품명 끝의 용량·구성 표기 — 「50ml」 「120매」 「2개입」 「SPF50+」 「기획」 「리필」 */
@@ -220,38 +221,35 @@ export function endedSettlement(detail: Detail): EndedSettlement | null {
   }
 }
 
-/**
- * 상세 헤더 `.page-d` — 시안 B13은 「중단 예정 …」 꼬리만 경고색 굵게 쓴다.
- * 그 꼬리를 `warn`으로 따로 돌려주고 나머지는 `text`로 이어 붙인다.
- */
-/** `settlementHandedOff` — 종료 공구에 정산이 생겼다(시안 09 B11 「정산으로 이관」) */
-export function headerMeta(
+/** 판매 집계 기준 — 서버 `sales.basis`가 없으면(판매 모듈 없음) 상태로 고른다 */
+export type SalesBasis =
+  "LIVE" | "PROVISIONAL" | "CONFIRMED" | "SETTLED" | "SUSPENDED"
+
+export function salesBasis(
   detail: Detail,
-  settlementHandedOff = false
-): {
-  text: string
-  warn: string | null
-} {
-  const situation = isSelling(detail) ? sellingSituation(detail) : null
-  if (situation === "notice") {
-    const { groupBuy, brand, timeline } = detail
-    return {
-      text: [
-        groupBuy.groupBuyNumber,
-        brand.name,
-        `진행 ${timeline.elapsedDays}일차`,
-      ].join(" · "),
-      warn: `중단 예정 ${kstDt(detail.adminSuspension?.executeScheduledAt)}`,
-    }
+  settlement: EndedSettlement | null
+): SalesBasis {
+  switch (detail.groupBuy.status) {
+    case "SETTLED":
+      return "SETTLED"
+    case "SUSPENDED":
+      return "SUSPENDED"
+    case "ENDED":
+      return settlement ? "CONFIRMED" : "PROVISIONAL"
+    default:
+      return "LIVE"
   }
-  return { text: headerMetaText(detail, settlementHandedOff), warn: null }
 }
 
-function headerMetaText(detail: Detail, settlementHandedOff: boolean): string {
+/**
+ * 상세 헤더 `.page-d` — 「○○ 브랜드 · GB-… · 시작까지 6일」. 세부 상태는 패널이 말하고 여기는 한 줄 요약만.
+ * `settlementHandedOff` — 종료 공구에 정산이 생겼다(B11 「정산으로 이관」)
+ */
+export function headerMeta(detail: Detail, settlementHandedOff = false) {
   const { groupBuy, timeline, brand, post } = detail
-  const head = [groupBuy.groupBuyNumber, brand.name]
+  const head = [brand.name, groupBuy.groupBuyNumber]
   const startText =
-    timeline.daysUntilStart !== null
+    timeline.daysUntilStart !== null && !timeline.startOverdue
       ? `시작까지 ${timeline.daysUntilStart}일`
       : "시작 시각 경과"
 
@@ -263,22 +261,26 @@ function headerMetaText(detail: Detail, settlementHandedOff: boolean): string {
       if (post.status === "REJECTED") {
         return [...head, "승인 반려", startText].join(" · ")
       }
-      return [...head, `${d(groupBuy.createdAt)} 생성`, startText].join(" · ")
+      return [...head, startText].join(" · ")
     case "READY":
-      return [...head, "준비완료", startText].join(" · ")
+      return [...head, startText].join(" · ")
     case "IN_PROGRESS":
     case "SUSPENSION_SCHEDULED": {
       const situation = sellingSituation(detail)
       const tail =
         situation === "suspendedPost"
           ? `게시물 노출 중지 ${post.hidden?.hiddenDays ?? "—"}일차`
-          : situation === "brandRequest" || situation === "myRequest"
-            ? "중단 요청 검토 중"
-            : situation === "extensionPending"
-              ? "연장 요청 도착"
-              : timeline.daysUntilEnd !== null
-                ? `종료까지 ${timeline.daysUntilEnd}일`
-                : null
+          : situation === "notice"
+            ? `중단 예정 ${md(detail.adminSuspension?.executeScheduledAt)}`
+            : situation === "brandRequest" || situation === "myRequest"
+              ? detail.activeRequest?.type === "EARLY_CLOSE"
+                ? "조기 마감 요청 검토 중"
+                : "중단 요청 검토 중"
+              : situation === "extensionPending"
+                ? "연장 요청 도착"
+                : timeline.daysUntilEnd !== null
+                  ? `종료까지 ${timeline.daysUntilEnd}일`
+                  : null
       return [...head, `진행 ${timeline.elapsedDays}일차`, tail]
         .filter(Boolean)
         .join(" · ")
@@ -287,28 +289,60 @@ function headerMetaText(detail: Detail, settlementHandedOff: boolean): string {
       // 시안 B7 · B11 — 정산이 생기기 전에는 주문 종결 대기
       return [
         ...head,
-        `${d(groupBuy.endedAt)} 종료`,
+        `${mdDate(groupBuy.endedAt)} 종료`,
         settlementHandedOff ? "정산으로 이관" : "주문 종결 대기",
       ].join(" · ")
     case "SETTLED":
       return [
         ...head,
-        `${d(groupBuy.settledAt ?? detail.settlement?.settledAt)} 정산 완료`,
+        `${mdDate(groupBuy.settledAt ?? detail.settlement?.settledAt)} 정산 완료`,
       ].join(" · ")
     case "SUSPENDED":
-      return [...head, `${d(groupBuy.endedAt)} 중단`].join(" · ")
+      return [...head, `${mdDate(groupBuy.endedAt)} 중단`].join(" · ")
+    case "TERMINATED":
+      return [...head, `${mdDate(groupBuy.endedAt)} 계약 해지`].join(" · ")
     default:
       return head.join(" · ")
   }
 }
 
-/** 이력에서 특정 사건의 가장 최근 시각 */
-export function lastEventAt(
-  detail: Detail,
-  eventType: Detail["history"][number]["eventType"]
-): string | null {
-  return (
-    detail.history.find(entry => entry.eventType === eventType)?.occurredAt ??
-    null
+/** 상품 행에 옵션가가 있는 옵션이 있는가 — 있으면 상품 단위 금액을 공구가로 셀 수 없다 */
+export function hasPricedOptions(item: Detail["items"][number]): boolean {
+  return (item.options ?? []).some(
+    option =>
+      option.salePrice !== null &&
+      item.groupBuyPrice !== null &&
+      option.salePrice !== item.groupBuyPrice
   )
+}
+
+/**
+ * 상품별 판매 금액 · 리워드 — 서버는 상품별 수량만 내린다(`sales.itemQuantities`).
+ * 상품이 하나면 합계가 곧 그 행이고, 옵션가가 없는 상품은 공구가 · 개당 리워드 × 수량이 서버 계산과 같다.
+ * 옵션가가 있는 상품은 옵션별 수량을 몰라 셀 수 없다 — null(「준비 중」)
+ */
+export function itemSales(detail: Detail, index: number) {
+  const item = detail.items[index]
+  const sales = detail.sales
+  const quantity =
+    sales?.itemQuantities.find(row => row.productId === item.productId)
+      ?.quantity ?? (sales ? 0 : null)
+  if (!sales || quantity === null) {
+    return { quantity: null, amount: null, reward: null }
+  }
+  if (detail.items.length === 1) {
+    return { quantity, amount: sales.amount, reward: sales.myReward }
+  }
+  if (
+    hasPricedOptions(item) ||
+    item.groupBuyPrice === null ||
+    item.unitReward === null
+  ) {
+    return { quantity, amount: null, reward: null }
+  }
+  return {
+    quantity,
+    amount: item.groupBuyPrice * quantity,
+    reward: item.unitReward * quantity,
+  }
 }
