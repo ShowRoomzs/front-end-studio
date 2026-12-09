@@ -1,5 +1,8 @@
+import {
+  TabCount,
+  UnreadBadge,
+} from "@/common/components/CountBadge/CountBadge"
 import { Input } from "@/components/ui/input"
-import CounterpartAvatar from "@/features/connections/components/CounterpartAvatar/CounterpartAvatar"
 import { issueListPreview } from "@/features/connections/components/IssueThread/issueView"
 import type { ConnectionRequestItem } from "@/features/connections/services/connectionService"
 import type { ThreadListItem } from "@/features/connections/services/threadService"
@@ -8,6 +11,7 @@ import {
   formatRelativeTime,
 } from "@/features/connections/utils/format"
 import { cn } from "@/lib/utils"
+import type { ReactNode } from "react"
 
 export type ConnectionTab = "connected" | "requests"
 
@@ -27,15 +31,95 @@ interface ThreadListPanelProps {
 
   /** 아직 처리하지 않은 요청 */
   pendingRequests: Array<ConnectionRequestItem>
-  /** 이미 수락·거절한 요청 — 흐리게 이력으로만 보여준다 */
+  /** 이미 수락·거절한 요청 — 「처리함」 구역에 회색 이력으로만 보여준다 */
   resolvedRequests: Array<ConnectionRequestItem>
 }
 
+/** 이름 앞 작은 태그 — 운영팀 「운영」(회색) · 정산 조정 이슈 「이슈」(노랑) · 시안 04 `.optg` */
+function NameTag(props: { tone: "neutral" | "warning"; children: string }) {
+  return (
+    <span
+      className={cn(
+        "mr-1.5 inline-flex h-[18px] items-center rounded-[4px] px-1.5 align-[1px] text-[10px] font-semibold",
+        props.tone === "warning"
+          ? "bg-sz-warning-bg text-sz-warning-text"
+          : "bg-sz-n-100 text-sz-n-600"
+      )}
+    >
+      {props.children}
+    </span>
+  )
+}
+
+/** 구역 제목 — 「브랜드 N」 · 「대기 N」 · 「처리함」(시안 `.cs-sl`) */
+function SectionLabel(props: { children: ReactNode }) {
+  return (
+    <div className="px-3.5 pt-2.5 pb-1 text-[11px] font-semibold text-sz-n-500">
+      {props.children}
+    </div>
+  )
+}
+
+interface RowProps {
+  name: ReactNode
+  time: string
+  preview: ReactNode
+  unread?: number
+  isActive?: boolean
+  onClick?: () => void
+}
+
+/** 목록 한 줄(시안 `.cs-item`) — 아바타 없이 이름 · 시각 / 미리보기 · 안 읽음 */
+function Row(props: RowProps) {
+  const { name, time, preview, unread = 0, isActive = false, onClick } = props
+  const content = (
+    <div className="min-w-0 flex-1">
+      <div className="flex items-center justify-between gap-1.5">
+        <span className="truncate text-[13px] font-semibold text-sz-n-900">
+          {name}
+        </span>
+        <span className="shrink-0 text-[11px] text-sz-n-400">{time}</span>
+      </div>
+      <div className="mt-[3px] flex items-center justify-between gap-2">
+        <span className="min-w-0 flex-1 truncate text-[12px] text-sz-n-500">
+          {preview}
+        </span>
+        <UnreadBadge count={unread} />
+      </div>
+    </div>
+  )
+
+  if (!onClick) {
+    return <div className="flex px-3.5 py-2.5">{content}</div>
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={isActive || undefined}
+      className={cn(
+        "flex w-full cursor-pointer px-3.5 py-2.5 text-left",
+        isActive ? "bg-sz-accent-50" : "hover:bg-sz-n-50"
+      )}
+    >
+      {content}
+    </button>
+  )
+}
+
+const REQUEST_STATUS_TEXT: Record<ConnectionRequestItem["status"], string> = {
+  REQUESTED: "연결 요청이 왔어요",
+  CONNECTED: "수락함",
+  REJECTED: "거절함",
+  DISCONNECTED: "연결 해제됨",
+}
+
 /**
- * 좌측 목록 (시안 `.cs-list`).
+ * 좌측 목록 (시안 04 A1 `.cs-list`).
  *
- * 파트너센터와 달리 **연결 요청 발신 버튼이 없다** — 연결은 항상 브랜드가
- * 발신하고 인플루언서는 수락/거절만 한다(§14-2). 대신 연결됨/요청함 2탭이다.
+ * 파트너센터와 달리 **연결 요청 발신 버튼이 없다** — 연결은 항상 브랜드가 발신하고 인플루언서는 수락/거절만 한다(§14-2).
+ * 세그먼트 탭(연결됨 · 요청함 + 파란 숫자) · 운영팀 「운영」 맨 위 · 「브랜드 N」 구역 · 선택 행은 옅은 인디고 바탕만(왼쪽 막대 없음).
+ * 브랜드는 프로필 이미지가 없어 아바타 자리를 두지 않는다(DS v1.4).
  */
 export default function ThreadListPanel(props: ThreadListPanelProps) {
   const {
@@ -53,7 +137,48 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
   } = props
 
   const isConnected = activeTab === "connected"
+  const operatorThreads = threads.filter(thread => thread.operatorChannel)
+  const brandThreads = threads.filter(thread => !thread.operatorChannel)
+  const brandCount = new Set(
+    brandThreads
+      .filter(thread => thread.kind === "CONNECTION")
+      .map(thread => thread.counterpartName)
+  ).size
   const hasRequests = pendingRequests.length + resolvedRequests.length > 0
+
+  const renderThread = (thread: ThreadListItem) => {
+    const isIssue = thread.kind === "SETTLEMENT_ADJUSTMENT"
+    return (
+      <Row
+        key={thread.threadId}
+        name={
+          <>
+            {thread.operatorChannel && <NameTag tone="neutral">운영</NameTag>}
+            {isIssue && <NameTag tone="warning">이슈</NameTag>}
+            {thread.counterpartName}
+          </>
+        }
+        time={formatRelativeTime(thread.lastMessageAt)}
+        preview={
+          isIssue
+            ? issueListPreview(thread.adjustment)
+            : (thread.lastMessagePreview ?? "")
+        }
+        unread={thread.unreadCount}
+        isActive={thread.threadId === selectedThreadId}
+        onClick={() => onSelectThread(thread.threadId)}
+      />
+    )
+  }
+
+  const renderRequest = (request: ConnectionRequestItem) => (
+    <Row
+      key={request.connectionId}
+      name={request.marketName}
+      time={formatElapsedDays(request.requestedAt)}
+      preview={REQUEST_STATUS_TEXT[request.status]}
+    />
+  )
 
   return (
     <div className="flex w-[320px] shrink-0 flex-col border-r border-sz-n-200 bg-white">
@@ -64,15 +189,18 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
           placeholder="브랜드명 검색"
         />
 
-        {/* 2단 탭 — 디자인 시스템 v1.3 `.subtabs` 필형(세 웹 앱 공통 · 11-21) */}
-        <div className="mt-2.5 flex gap-1.5">
+        {/* 세그먼트 탭(시안 04 A1 ② `.cs-tabs`) — 요청함 옆은 파란 숫자만(③) */}
+        <div
+          role="tablist"
+          className="mt-2.5 flex rounded-[6px] bg-sz-n-100 p-[3px]"
+        >
           {(
             [
-              { value: "connected", label: "연결됨", badge: 0 },
+              { value: "connected", label: "연결됨", count: 0 },
               {
                 value: "requests",
                 label: "요청함",
-                badge: pendingRequestCount,
+                count: pendingRequestCount,
               },
             ] as const
           ).map(tab => {
@@ -82,20 +210,20 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
               <button
                 key={tab.value}
                 type="button"
+                role="tab"
+                aria-selected={isOn}
                 onClick={() => onChangeTab(tab.value)}
                 className={cn(
-                  "inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[15px] border px-[13px] text-[12px]",
+                  "flex-1 cursor-pointer rounded-[4px] px-1 py-[5px] text-center text-[12px] font-medium",
                   isOn
-                    ? "border-sz-accent-500 bg-sz-accent-500 font-medium text-white"
-                    : "border-sz-n-300 bg-white text-sz-n-600 hover:bg-sz-n-100"
+                    ? "bg-white text-sz-n-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                    : "text-sz-n-600 hover:text-sz-n-900"
                 )}
               >
-                {tab.label}
-                {tab.badge > 0 && (
-                  <span className="text-[11px] font-normal tabular-nums opacity-75">
-                    {tab.badge}
-                  </span>
-                )}
+                <span className="relative">
+                  {tab.label}
+                  <TabCount count={tab.count} />
+                </span>
               </button>
             )
           })}
@@ -109,109 +237,51 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
           </div>
         )}
 
-        {isConnected
-          ? threads.map(thread => (
-              <button
-                key={thread.threadId}
-                type="button"
-                onClick={() => onSelectThread(thread.threadId)}
-                className={cn(
-                  "flex w-full gap-2.5 border-b px-3.5 py-[13px] text-left",
-                  thread.operatorChannel
-                    ? "border-sz-n-200"
-                    : "border-sz-n-100",
-                  thread.threadId === selectedThreadId
-                    ? "bg-sz-accent-50 shadow-[inset_3px_0_0_var(--color-sz-accent-500)]"
-                    : "hover:bg-sz-n-50"
-                )}
-              >
-                {/* 정산 조정 이슈 스레드(시안 ui-studio-11 `.cs-item.iss`) — 같은 상대의 1:1 줄과 따로 선다 */}
-                {thread.kind === "SETTLEMENT_ADJUSTMENT" ? (
-                  <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-sz-warning-bg text-[10px] font-bold text-sz-warning-text">
-                    이슈
-                  </span>
+        {!isLoading && isConnected && (
+          <>
+            {operatorThreads.map(renderThread)}
+            {brandThreads.length > 0 ? (
+              <>
+                <SectionLabel>브랜드 {brandCount}</SectionLabel>
+                {brandThreads.map(renderThread)}
+              </>
+            ) : (
+              <div className="mt-1.5 border-t border-sz-n-100 p-3.5 text-center text-[12px] leading-[1.7] text-sz-n-400">
+                {keyword.trim() ? (
+                  "검색한 브랜드가 없어요"
                 ) : (
-                  <CounterpartAvatar
-                    name={thread.counterpartName}
-                    imageUrl={thread.counterpartImageUrl}
-                    isOperator={thread.operatorChannel}
-                  />
+                  <>
+                    연결된 브랜드가 없어요
+                    <br />
+                    브랜드가 요청하면 요청함에 표시돼요
+                  </>
                 )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="truncate text-[13px] font-semibold text-sz-n-900">
-                      {thread.counterpartName}
-                    </span>
-                    <span className="shrink-0 text-[11px] text-sz-n-400">
-                      {formatRelativeTime(thread.lastMessageAt)}
-                    </span>
-                  </div>
-                  <div className="mt-[3px] flex items-center justify-between gap-2">
-                    <span className="min-w-0 flex-1 truncate text-[12px] text-sz-n-500">
-                      {thread.kind === "SETTLEMENT_ADJUSTMENT"
-                        ? issueListPreview(thread.adjustment)
-                        : (thread.lastMessagePreview ?? "")}
-                    </span>
-                    {thread.unreadCount > 0 && (
-                      <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[9px] bg-sz-accent-500 px-[5px] text-[11px] font-semibold text-white">
-                        {thread.unreadCount}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </button>
-            ))
-          : /*
-              요청함 탭은 대기중 항목과 처리 이력을 함께 보여준다. 이력은 흐리게
-              깔아 두고 우측 카드 패널에는 띄우지 않는다 — 중복 표기 방지(§14-4).
-            */
-            [...pendingRequests, ...resolvedRequests].map(request => {
-              const isPending = request.status === "REQUESTED"
+              </div>
+            )}
+          </>
+        )}
 
-              return (
-                <div
-                  key={request.connectionId}
-                  className={cn(
-                    "flex gap-2.5 border-b border-sz-n-100 px-3.5 py-[13px]",
-                    !isPending && "opacity-70"
-                  )}
-                >
-                  <CounterpartAvatar
-                    name={request.marketName}
-                    imageUrl={request.marketImageUrl}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="truncate text-[13px] font-semibold text-sz-n-900">
-                        {request.marketName}
-                      </span>
-                      <span className="shrink-0 text-[11px] text-sz-n-400">
-                        {formatElapsedDays(request.requestedAt)}
-                      </span>
-                    </div>
-                    <div
-                      className={cn(
-                        "mt-[3px] truncate text-[12px]",
-                        request.status === "CONNECTED" &&
-                          "text-sz-success-text",
-                        request.status === "REJECTED" && "text-sz-danger-text",
-                        isPending && "text-sz-n-500"
-                      )}
-                    >
-                      {request.status === "CONNECTED"
-                        ? "수락함"
-                        : request.status === "REJECTED"
-                          ? "거절함"
-                          : "요청 도착"}
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
+        {/* 요청함 — 대기 건과 처리 이력을 구역으로 나눈다. 이력은 좌측에만 두고 우측 패널에는 띄우지 않는다(§14-4) */}
+        {!isLoading && !isConnected && hasRequests && (
+          <>
+            {pendingRequests.length > 0 && (
+              <>
+                <SectionLabel>대기 {pendingRequests.length}</SectionLabel>
+                {pendingRequests.map(renderRequest)}
+              </>
+            )}
+            {resolvedRequests.length > 0 && (
+              <>
+                <SectionLabel>처리함</SectionLabel>
+                {resolvedRequests.map(renderRequest)}
+              </>
+            )}
+          </>
+        )}
 
         {!isLoading && !isConnected && !hasRequests && (
           <div className="px-5 py-10 text-center text-[12px] text-sz-n-400">
-            받은 요청이 없습니다
+            받은 요청이 없어요
           </div>
         )}
       </div>

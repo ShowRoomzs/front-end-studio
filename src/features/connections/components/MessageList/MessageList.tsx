@@ -20,6 +20,8 @@ interface MessageListProps {
   messages: Array<MessageItem>
   outgoing: Array<OutgoingMessage>
   counterpartName: string
+  /** 대화 맨 위 회색 한 줄(시안 04 A1 ⑤ `.th-sys`) — 운영팀 채널은 없다 */
+  notice?: string | null
   hasOlderMessages: boolean
   isFetchingOlder: boolean
   onLoadOlder: () => void
@@ -57,6 +59,7 @@ export default function MessageList(props: MessageListProps) {
     messages,
     outgoing,
     counterpartName,
+    notice = null,
     hasOlderMessages,
     isFetchingOlder,
     onLoadOlder,
@@ -162,6 +165,12 @@ export default function MessageList(props: MessageListProps) {
       className="flex flex-1 flex-col overflow-y-auto"
     >
       <div ref={contentRef} className="flex flex-col items-start gap-4 p-5">
+        {notice && (
+          <div className="self-center text-center text-[11px] text-sz-n-500">
+            {notice}
+          </div>
+        )}
+
         {isFetchingOlder && (
           <div className="self-center text-[11px] text-sz-n-400">
             이전 메시지를 불러오는 중…

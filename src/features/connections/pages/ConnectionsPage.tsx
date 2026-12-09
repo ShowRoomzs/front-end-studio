@@ -40,41 +40,49 @@ export default function ConnectionsPage() {
     threads.find(thread => thread.threadId === threadIdParam) ?? threads[0]
 
   return (
-    <div className="flex min-h-0 flex-1 border-t border-sz-n-200">
-      <ThreadListPanel
-        activeTab={activeTab}
-        onChangeTab={tab =>
-          setSearchParams(tab === "requests" ? { tab } : {}, { replace: true })
-        }
-        pendingRequestCount={summary?.pendingRequestCount ?? 0}
-        keyword={keyword}
-        onKeywordChange={setKeyword}
-        isLoading={
-          activeTab === "connected" ? isThreadsLoading : isRequestsLoading
-        }
-        threads={threads}
-        selectedThreadId={selectedThread?.threadId ?? null}
-        onSelectThread={threadId =>
-          setSearchParams({ threadId: String(threadId) })
-        }
-        pendingRequests={pending}
-        resolvedRequests={resolved}
-      />
+    <>
+      {/* 꽉 찬 화면이라 셸이 H1을 그리지 않는다 — 시안 04 `.page-h`(20/600 · 24 24 16) */}
+      <h1 className="shrink-0 px-6 pt-6 pb-4 text-[20px] font-semibold text-sz-n-900">
+        연결·소통
+      </h1>
+      <div className="flex min-h-0 flex-1 border-t border-sz-n-200">
+        <ThreadListPanel
+          activeTab={activeTab}
+          onChangeTab={tab =>
+            setSearchParams(tab === "requests" ? { tab } : {}, {
+              replace: true,
+            })
+          }
+          pendingRequestCount={summary?.pendingRequestCount ?? 0}
+          keyword={keyword}
+          onKeywordChange={setKeyword}
+          isLoading={
+            activeTab === "connected" ? isThreadsLoading : isRequestsLoading
+          }
+          threads={threads}
+          selectedThreadId={selectedThread?.threadId ?? null}
+          onSelectThread={threadId =>
+            setSearchParams({ threadId: String(threadId) })
+          }
+          pendingRequests={pending}
+          resolvedRequests={resolved}
+        />
 
-      {activeTab === "requests" ? (
-        <RequestInboxPanel requests={pending} />
-      ) : selectedThread ? (
-        <ThreadPanel key={selectedThread.threadId} thread={selectedThread} />
-      ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 bg-sz-n-50 p-10 text-center">
-          <div className="text-[13px] font-semibold text-sz-n-600">
-            대화를 선택해 주세요
+        {activeTab === "requests" ? (
+          <RequestInboxPanel requests={pending} />
+        ) : selectedThread ? (
+          <ThreadPanel key={selectedThread.threadId} thread={selectedThread} />
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-1.5 bg-sz-n-50 p-10 text-center">
+            <div className="text-[13px] font-semibold text-sz-n-900">
+              대화를 선택해 주세요
+            </div>
+            <div className="max-w-[280px] text-[12px] leading-[1.7] text-sz-n-500">
+              왼쪽 목록에서 브랜드를 고르면 대화가 열려요
+            </div>
           </div>
-          <div className="max-w-[280px] text-[12px] leading-relaxed text-sz-n-500">
-            좌측 목록에서 상대를 선택하면 대화 내용이 표시됩니다.
-          </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </>
   )
 }

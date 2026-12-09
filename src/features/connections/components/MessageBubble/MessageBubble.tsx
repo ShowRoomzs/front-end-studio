@@ -11,9 +11,9 @@ interface MessageBubbleProps {
   attachments?: Array<AttachmentSummary>
   /** "14:02" 또는 "전송 중…" */
   timestamp: string
-  /** 전송 실패 — 타임스탬프 자리에 빨간 느낌표가 대신 들어간다(§13-10) */
+  /** 전송 실패 — 시각 자리는 비우고 말풍선 아래 빨간 「전송 실패」 + [재전송] [취소](시안 04 A1 ⑥ · 「!」 삭제) */
   isFailed?: boolean
-  /** 실패 사유 — 화면 문구는 시안대로 "전송 실패" 고정이고, 이건 tooltip으로만 */
+  /** 실패 사유 — 화면 문구는 시안대로 "전송 실패" 고정이고, 이건 「전송 실패」 글자의 tooltip으로만 */
   failureReason?: string
   onRetry?: () => void
   onCancel?: () => void
@@ -74,14 +74,7 @@ export default function MessageBubble(props: MessageBubbleProps) {
               {content}
             </div>
           </div>
-          {isFailed ? (
-            <span
-              title={failureReason ?? "전송 실패"}
-              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sz-danger-text text-[10px] leading-none font-bold text-white"
-            >
-              !
-            </span>
-          ) : (
+          {!isFailed && (
             <span className="shrink-0 text-[11px] whitespace-nowrap text-sz-n-400">
               {timestamp}
             </span>
@@ -101,7 +94,6 @@ export default function MessageBubble(props: MessageBubbleProps) {
 
       {isFailed && (
         <div className="mt-1 flex items-center justify-end gap-[7px] text-[11px] font-medium text-sz-danger-text">
-          {/* 첨부만 보낸 메시지는 말풍선이 없어 위쪽 느낌표가 안 뜬다 — 사유를 여기에도 건다 */}
           <span title={failureReason ?? "전송 실패"}>전송 실패</span>
           <button
             type="button"

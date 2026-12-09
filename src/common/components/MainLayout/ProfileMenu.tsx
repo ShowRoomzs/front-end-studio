@@ -1,5 +1,5 @@
 import { QUERY_KEYS } from "@/common/constants/queryKeys"
-import { notify } from "@/common/lib/notify"
+import { copyText } from "@/common/utils/copyText"
 import { openGuide } from "@/common/utils/guide"
 import { logout } from "@/common/utils/logout"
 import { showroomService } from "@/features/showroom/services/showroomService"
@@ -32,18 +32,6 @@ function Avatar(props: { src?: string | null; name: string; large?: boolean }) {
       {name.trim().charAt(0) || "S"}
     </span>
   )
-}
-
-async function copyText(text: string, done: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    notify.info(done)
-  } catch {
-    notify.warning("복사하지 못했어요", {
-      message:
-        "브라우저가 클립보드 사용을 막았어요. 직접 선택해 복사해 주세요.",
-    })
-  }
 }
 
 /**
