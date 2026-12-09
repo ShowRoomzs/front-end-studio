@@ -78,18 +78,36 @@ function Row(props: {
 }
 
 /**
- * 탑바 알림 종 + 드롭다운 — 시안 ui-studio-14 H1a(모든 페이지 공통 · 인플루언서명 옆).
+ * 탑바 알림 종 + 드롭다운 — 시안 ui-studio-16 rev.2 · DS v1.4(모든 페이지 공통 · 프로필 칩 왼쪽).
  *
- * - 배지 = 안 읽은 수(인디고 · 숫자만 · 60초 폴링) · 0이면 배지 없음
+ * - 테두리 없는 34px 버튼 · 안 읽은 알림이 있으면 숫자 없이 8px 빨간 점(흰 테두리 2px) · 60초 폴링
+ * - 프로필 메뉴와 동시에 열리지 않는다 — 셸 Header가 `open` · `onOpenChange`로 둘 중 하나만 연다
  * - 목록은 열 때 부른다 — 최근 30일(서버 보관 기간) · 전체 목록 화면 없음(MVP)
  * - 항목을 누르면 읽음 처리하고 그 건의 상세로 이동한다(알림 안에 버튼 없음)
  * - [모두 읽음]은 배지만 지운다(목록은 남는다)
  *
- * 혼자 동작한다(props 없음) — 셸 Header 의 계정 칩 왼쪽에 `<NotificationBell />`로 꽂는다.
+ * `open`을 주지 않으면 혼자 열고 닫는다.
  */
-export default function NotificationBell(props: { className?: string }) {
-  const { className } = props
-  const [isOpen, setIsOpen] = useState(false)
+export default function NotificationBell(props: {
+  className?: string
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}) {
+  const { className, open, onOpenChange } = props
+  const [ownOpen, setOwnOpen] = useState(false)
+  const isOpen = open ?? ownOpen
+  const setIsOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    const value = typeof next === "function" ? next(isOpen) : next
+    if (open === undefined) {
+      setOwnOpen(value)
+    }
+    onOpenChange?.(value)
+  }
+  // 바깥 클릭 · Esc 처리는 열릴 때 한 번만 건다 — 최신 setIsOpen은 ref로 읽는다
+  const setIsOpenRef = useRef(setIsOpen)
+  useEffect(() => {
+    setIsOpenRef.current = setIsOpen
+  })
   const rootRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const now = useNow()
@@ -109,12 +127,12 @@ export default function NotificationBell(props: { className?: string }) {
     }
     const handlePointerDown = (event: MouseEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {
-        setIsOpen(false)
+        setIsOpenRef.current(false)
       }
     }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setIsOpen(false)
+        setIsOpenRef.current(false)
       }
     }
     document.addEventListener("mousedown", handlePointerDown)
@@ -151,16 +169,20 @@ export default function NotificationBell(props: { className?: string }) {
       <button
         type="button"
         onClick={toggle}
-        aria-label={unreadCount > 0 ? `알림 ${unreadCount}건` : "알림"}
+        aria-label={unreadCount > 0 ? "새 알림 있음" : "알림"}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        className="relative flex size-8 cursor-pointer items-center justify-center rounded-[6px] border border-sz-n-200 bg-white text-sz-n-600 hover:bg-sz-n-50"
+        className={cn(
+          "relative flex size-[34px] cursor-pointer items-center justify-center rounded-[6px] text-sz-n-600 hover:bg-sz-n-100 hover:text-sz-n-900",
+          isOpen && "bg-sz-n-100 text-sz-n-900"
+        )}
       >
-        <Bell className="size-4" aria-hidden />
+        <Bell className="size-[18px]" strokeWidth={1.8} aria-hidden />
         {unreadCount > 0 && (
-          <span className="absolute -right-1.5 -top-[5px] flex h-4 min-w-4 items-center justify-center rounded-[8px] bg-sz-accent-500 px-1 text-[10px] font-semibold tabular-nums text-white">
-            {unreadCount > 99 ? "99+" : unreadCount}
-          </span>
+          <span
+            aria-hidden
+            className="absolute right-[7px] top-1.5 size-2 rounded-full bg-sz-danger-text shadow-[0_0_0_2px_#fff]"
+          />
         )}
       </button>
 

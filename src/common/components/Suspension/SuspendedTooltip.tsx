@@ -8,6 +8,9 @@ import type { ReactNode } from "react"
  * 버튼은 숨기지 않고 비활성으로 둔다(숨기면 「요청이 사라졌다」로 읽힌다 · S2). 비활성 버튼은 마우스 이벤트를
  * 받지 않으므로 감싼 칸이 hover · focus 를 받아 툴팁을 띄운다. `active`가 false면 감싸지 않고 그대로 돌려준다.
  *
+ * DS v1.4 「비활성 버튼(정지)」 — 버튼은 원래 색 그대로 opacity .45 · not-allowed · title 툴팁.
+ * 공용 `Button`은 `data-suspended` 안에서 회색 비활성 모양을 쓰지 않는다(button.tsx).
+ *
  * ```tsx
  * <SuspendedTooltip active={isSuspended}>
  *   <Button disabled={isSuspended}>수락</Button>
@@ -42,8 +45,10 @@ export default function SuspendedTooltip(props: {
     <span
       tabIndex={0}
       aria-label={message}
+      title={message}
+      data-suspended=""
       className={cn(
-        "group/sztip relative inline-flex outline-none [&_:disabled]:pointer-events-none",
+        "group/sztip relative inline-flex cursor-not-allowed outline-none [&_:disabled]:pointer-events-none [&_:disabled]:opacity-45",
         className
       )}
     >

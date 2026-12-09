@@ -77,7 +77,9 @@ apiInstance.interceptors.response.use(
     // 여기서 옵셔널 체이닝 없이 접근하면 원래 에러가 TypeError로 덮여
     // 호출부가 실제 원인을 알 수 없게 된다.
     if (error.config?.suppressErrorToast !== true) {
-      toast.error(error.response?.data?.message ?? SERVER_ERROR_MESSAGE)
+      // 위험 토스트는 자동으로 닫히지 않는다(시안 14) — 같은 문구는 id로 묶어 쌓지 않는다(폴링 실패 반복)
+      const message = error.response?.data?.message ?? SERVER_ERROR_MESSAGE
+      toast.error(message, { id: message })
     }
     /*
       정지로 막힌 행위(409 CREATOR_SUSPENDED · 시안 13) — 화면이 아직 정지를 모르고 버튼을 열어 둔 경우다.
