@@ -26,7 +26,7 @@ import type {
   PostDetailResponse,
   PostSaveAction,
 } from "@/features/posts/services/postService"
-import { describeRatio } from "@/features/posts/utils/aspectRatio"
+import RatioSegment from "@/features/posts/components/RatioSegment"
 import { formatDateTime } from "@/features/posts/utils/format"
 import {
   countPhotos,
@@ -66,6 +66,10 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
     cells,
     photos,
     targetRatio,
+    ratioChoice,
+    originalRatio,
+    originalClampNote,
+    changeRatio,
     addFiles,
     removeCell,
     movePhoto,
@@ -154,14 +158,7 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
             <div className="mb-2 flex items-center justify-between gap-2 text-[12px] font-semibold text-sz-n-900">
               사진
               <div className="flex items-center gap-[9px]">
-                <span className="inline-flex items-center rounded-[10px] bg-sz-n-100 px-[9px] py-0.5 text-[11px] font-normal text-sz-n-600 tabular-nums">
-                  {photos[0]
-                    ? describeRatio(
-                        photos[0].naturalWidth,
-                        photos[0].naturalHeight
-                      )
-                    : "원본 맞춤"}
-                </span>
+                <RatioSegment value={ratioChoice} onChange={changeRatio} />
                 <span className="text-[11px] font-normal text-sz-n-500 tabular-nums">
                   {photoCount} / {POST_IMAGE_MAX}
                 </span>
@@ -361,14 +358,17 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
         </div>
       </div>
 
-      {cropTargetId && targetRatio !== null && (
+      {cropTargetId && originalRatio !== null && (
         <CropModal
           photos={cells.filter(isPhoto)}
           initialPhotoId={cropTargetId}
-          targetRatio={targetRatio}
-          onApply={crops =>
+          ratioChoice={ratioChoice}
+          originalRatio={originalRatio}
+          originalClampNote={originalClampNote}
+          onApply={(crops, choice) => {
+            changeRatio(choice)
             crops.forEach(({ id, crop }) => applyCrop(id, crop))
-          }
+          }}
           onClose={() => setCropTargetId(null)}
         />
       )}

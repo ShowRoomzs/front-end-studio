@@ -2,9 +2,13 @@ import { imageService } from "@/common/services/imageService"
 import { POST_IMAGE_MAX } from "@/features/posts/constants/params"
 import type { PostImageResponse } from "@/features/posts/services/postService"
 import {
+  choiceFromRatio,
   clampAspectRatio,
   DEFAULT_CROP,
+  describeOriginalClamp,
   isWithinAspectRange,
+  resolveChoiceRatio,
+  type AspectChoice,
   type CropState,
 } from "@/features/posts/utils/aspectRatio"
 import {
@@ -82,6 +86,10 @@ export function usePhotoCells(options: UsePhotoCellsOptions = {}) {
   const [ratioLock, setRatioLock] = useState<number | null>(
     initialRatio ?? null
   )
+  /** 비율 버튼(원본 · 1:1 · 4:5 · 16:9) — 저장된 비율이 고정 비율과 같으면 그 버튼에서 시작한다 */
+  const [ratioChoice, setRatioChoice] = useState<AspectChoice>(() =>
+    choiceFromRatio(initialRatio)
+  )
 
   /** 진행 중인 칸 — 자기 치유 루프가 같은 칸을 두 번 집지 않게 한다 */
   const processingIds = useRef(new Set<string>())
@@ -117,15 +125,32 @@ export function usePhotoCells(options: UsePhotoCellsOptions = {}) {
   const photos = useMemo(() => cells.filter(isPhoto), [cells])
 
   /**
-   * 게시물 비율 — 잠겨 있으면 그 값, 아니면 **첫 장의 원본 비율**을 범위 안으로 클램프한 값.
+   * 「원본」 비율 — 잠겨 있으면 그 값, 아니면 **첫 장의 원본 비율**을 범위 안으로 클램프한 값.
    */
-  const targetRatio = useMemo(() => {
+  const originalRatio = useMemo(() => {
     if (ratioLock !== null) {
       return ratioLock
     }
     const first = photos[0]
     return first
       ? clampAspectRatio(first.naturalWidth / first.naturalHeight)
+      : null
+  }, [photos, ratioLock])
+
+  /** 게시물 비율 — 고른 버튼의 비율, 원본이면 위 값. 게시물 전체 사진에 적용된다 */
+  const targetRatio = useMemo(
+    () => resolveChoiceRatio(ratioChoice, originalRatio),
+    [ratioChoice, originalRatio]
+  )
+
+  /**
+   * 「원본」이 범위 밖이라 잘리는지 — 크롭 모달 버튼 아래 한 줄.
+   * 잠긴(이미 저장된) 게시물은 첫 장이 이미 잘린 결과라 원본 비율을 알 수 없어 띄우지 않는다.
+   */
+  const originalClampNote = useMemo(() => {
+    const first = photos[0]
+    return ratioLock === null && first
+      ? describeOriginalClamp(first.naturalWidth, first.naturalHeight)
       : null
   }, [photos, ratioLock])
 
@@ -434,6 +459,11 @@ export function usePhotoCells(options: UsePhotoCellsOptions = {}) {
     cells,
     photos,
     targetRatio,
+    ratioChoice,
+    originalRatio,
+    originalClampNote,
+    /** 비율을 바꾸면 자기 치유 루프가 모든 칸을 새 비율로 다시 자른다 */
+    changeRatio: setRatioChoice,
     addFiles,
     removeCell,
     movePhoto,
