@@ -24,13 +24,14 @@ import { useSearchParams } from "react-router-dom"
  * 가르는 유일한 기준이다.
  *
  * 탭·기간·정렬을 쿼리스트링에 둔다. 지표를 보다가 새로고침하거나 링크를 공유해도
- * 같은 화면이 열려야 한다 — 로컬 state로 두면 매번 30일 프로필 탭으로 되돌아간다.
+ * 같은 화면이 열려야 한다 — 로컬 state로 두면 매번 30일 현황 탭으로 되돌아간다.
  */
 export default function ShowroomManagementPage() {
   const [searchParams, setSearchParams] = useSearchParams()
 
+  // 기본 = 쇼룸 현황(시안 11 · 2026.12.08) — 프로필은 ?tab=profile
   const tab = (
-    searchParams.get("tab") === "stats" ? "stats" : "profile"
+    searchParams.get("tab") === "profile" ? "profile" : "stats"
   ) as ShowroomTab
   const period = (searchParams.get("period") ??
     DEFAULT_STATS_PERIOD) as StatsPeriod

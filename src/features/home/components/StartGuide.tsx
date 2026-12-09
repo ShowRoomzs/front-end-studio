@@ -115,7 +115,10 @@ export default function StartGuide(props: { guide: HomeGuide }) {
           onAction: () => navigate(HOME_PATHS.basicInfo("settlement")),
         }
       case "PROFILE":
-        return { label: "보기", onAction: () => navigate(HOME_PATHS.SHOWROOM) }
+        return {
+          label: "보기",
+          onAction: () => navigate(HOME_PATHS.SHOWROOM_PROFILE),
+        }
       case "FIRST_POST":
         return done
           ? { label: "보기", onAction: () => navigate(HOME_PATHS.POST_LIST) }
