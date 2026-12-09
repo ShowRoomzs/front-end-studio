@@ -24,6 +24,7 @@ import type {
 } from "@/features/groupBuy/types"
 import { type Detail, dt, md, num, won } from "@/features/groupBuy/utils/view"
 import { cn } from "@/lib/utils"
+import { Lock } from "lucide-react"
 import { useState } from "react"
 
 /*
@@ -86,7 +87,8 @@ export function AcceptExtensionModal(
           <B className="text-sz-n-900">
             {extension.days === 7 ? "일주일" : `${extension.days}일`} 더 노출
           </B>
-          되고 그동안의 판매도 <B className="text-sz-n-900">내 리워드에 포함</B>
+          되고 그동안의 판매도{" "}
+          <B className="text-sz-n-900">예상 리워드에 포함</B>
           됩니다
           <br />· 계약의{" "}
           <B className="text-sz-n-900">고정 지급비와 리워드율은 그대로</B>입니다
@@ -97,7 +99,7 @@ export function AcceptExtensionModal(
       </Notice>
       <MHint>
         연장 조건을 바꾸고 싶다면 수락하지 말고{" "}
-        <B className="text-sz-n-700">스레드에서 먼저 협의</B>하세요.
+        <B className="text-sz-n-700">스레드에서 먼저 이야기</B>하세요.
       </MHint>
     </GbModal>
   )
@@ -299,9 +301,8 @@ export function PostEditorModal(
               <span className="tabular-nums text-sz-n-700">
                 {won(item.groupBuyPrice)}
               </span>
-              <span className="text-[10px] text-sz-n-400" aria-label="잠김">
-                🔒
-              </span>
+              {/* DS v1.4 — 이모지 아이콘 금지 · 선 아이콘으로 */}
+              <Lock className="size-3 text-sz-n-400" aria-label="잠김" />
             </div>
           ))}
         </div>
@@ -429,7 +430,7 @@ export function SuspensionModal(
         <MSumRow label="브랜드">{detail.brand.name}</MSumRow>
         <MSumRow label="현재 실적">
           {detail.sales
-            ? `주문 ${num(detail.sales.orderCount)}건 · 내 리워드 ${won(detail.sales.myReward)}`
+            ? `주문 ${num(detail.sales.orderCount)}건 · 예상 리워드 ${won(detail.sales.myReward)}`
             : "—"}
         </MSumRow>
       </MSum>
