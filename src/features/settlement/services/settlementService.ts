@@ -22,7 +22,7 @@ import axios from "axios"
   쇼룸 스튜디오 정산 관리 — back-end `CreatorSettlementController`(`/v1/creator/settlements`)
   · `CreatorSettlementAdjustmentController`(`/v1/creator`).
 
-  조회 전용 화면이다. 쓰기는 [정산 조정 요청](POST adjustment)과 사업자 승인번호 [제출](POST tax-invoice)
+  조회 전용 화면이다. 쓰기는 [정산 조정 요청](POST adjustment)과 사업자 세금계산서 파일 [제출](POST tax-invoice)
   둘뿐이고, 협의 응답(proposals · accept · reject)은 이슈 스레드 화면의 몫이라 여기서 부르지 않는다.
 */
 
@@ -115,14 +115,9 @@ function saveBlob(blob: Blob, filename: string) {
 }
 
 /** 파일 다운로드 — 실패는 화면이 코드별 문구를 띄우므로 전역 토스트를 끈다 */
-async function download(
-  url: string,
-  fallbackName: string,
-  params?: Record<string, unknown>
-) {
+async function download(url: string, fallbackName: string) {
   try {
     const response = await apiInstance.get<Blob>(url, {
-      params,
       responseType: "blob",
       suppressErrorToast: true,
     })
@@ -190,24 +185,22 @@ export const settlementService = {
       `원천징수영수증_${settlementNumber}.pdf`
     ),
 
-  /** 제출한 세금계산서 PDF — 서버 파일명은 업로드한 원래 이름(`taxInvoice.attachmentName`) */
+  /** 제출한 세금계산서 파일(D5c) — 서버 파일명은 업로드한 원래 이름(`taxInvoice.attachmentName`) */
   downloadTaxInvoiceAttachment: (settlementId: number, fileName: string) =>
     download(`${BASE_URL}/${settlementId}/tax-invoice/attachment`, fileName),
 
-  /** 그 해 지급 완료분이 없으면 404 SETTLEMENT_NOT_FOUND(빈 파일 대신) · 서버 파일명 `연간지급내역_{연도}.xlsx` */
-  downloadAnnualStatement: (year: number) =>
-    download(`${BASE_URL}/annual-statement`, `연간지급내역_${year}.xlsx`, {
-      year,
-    }),
-
-  /** 사업자 승인번호(+ PDF) 제출 — 에러 문구는 화면이 코드별로 그린다 */
+  /**
+   * 사업자 세금계산서 파일 제출(시안 D5 · rev.5) — multipart `attachment` 파트 + `approvalNumber`.
+   * 시안은 승인번호를 지웠지만 서버가 아직 필수로 받아 함께 보낸다(서버가 바뀌면 뺀다).
+   * 에러 문구는 화면이 그린다.
+   */
   submitTaxInvoice: async (
     settlementId: number,
     body: TaxInvoiceSubmitBody
   ) => {
     const formData = new FormData()
+    formData.append("attachment", body.attachment)
     formData.append("approvalNumber", body.approvalNumber)
-    if (body.attachment) formData.append("attachment", body.attachment)
     try {
       const { data } = await apiInstance.post<TaxInvoiceSubmitResponse>(
         `${BASE_URL}/${settlementId}/tax-invoice`,

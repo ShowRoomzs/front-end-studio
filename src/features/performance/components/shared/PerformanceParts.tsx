@@ -6,7 +6,7 @@ import type { ReactNode } from "react"
 import { LIST_TD_CLASS, LIST_TH_CLASS } from "@/common/styles/table"
 
 /*
-  ui-studio-10 공용 원자 — 시안 `.page-h` · `.kpi .k` · `.card` · `.grp` · `.mini .m` · `.sum` · `.tip` · `.est`.
+  ui-studio-09 목록 공용 원자 — 시안 `.page-h` · `.kpi .k` · 표 칸. 상세(P3)는 공용 K3(DetailLayout)를 쓴다.
   값(크기 · 색 · 간격)은 시안 CSS 그대로다.
 */
 
@@ -55,15 +55,6 @@ export function ToneBadge(props: {
   )
 }
 
-/** 시안 `.est` — 줄어들 수 있는 값에만 붙는 회색 「예정」 태그 */
-export function EstTag() {
-  return (
-    <span className="ml-1.5 inline-block whitespace-nowrap rounded-[4px] bg-sz-n-100 px-1.5 py-px align-[1px] text-[10px] font-medium leading-[1.6] tracking-normal text-sz-n-600">
-      예정
-    </span>
-  )
-}
-
 /** KPI 숫자 옆 단위 — 시안 `<span style="font-size:12px;font-weight:400"> 원</span>` */
 export function Unit({ children }: { children: ReactNode }) {
   return <span className="text-[12px] font-normal"> {children}</span>
@@ -108,162 +99,7 @@ export function KpiTile(props: {
   )
 }
 
-/** 시안 `.card` — 머리(`.card-h`)의 자식은 양 끝으로 벌어진다(제목 · 보조 · 태그) */
-export function Card(props: {
-  title?: ReactNode
-  note?: ReactNode
-  tag?: ReactNode
-  className?: string
-  children: ReactNode
-}) {
-  const { title, note, tag, className, children } = props
-  return (
-    <section
-      className={cn(
-        "mb-4 rounded-[8px] border border-sz-n-200 bg-white last:mb-0",
-        className
-      )}
-    >
-      {title !== undefined && (
-        <div className="flex items-center justify-between gap-2 rounded-t-[8px] border-b border-sz-n-200 bg-sz-n-50 px-4 py-3 text-[13px] font-semibold text-sz-n-900">
-          <span>{title}</span>
-          {note !== undefined && (
-            <span className="text-[11px] font-normal text-sz-n-500">
-              {note}
-            </span>
-          )}
-          {tag}
-        </div>
-      )}
-      {children}
-    </section>
-  )
-}
-
-/** 시안 `.card-b` */
-export function CardBody(props: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cn("px-4 py-3", props.className)}>{props.children}</div>
-  )
-}
-
-/** 시안 `.grp` — 유입 · 판매 · 소비자 · 팔로워 · 리워드 묶음 제목(질문 한 줄) */
-export function Grp(props: { title: string; sub: string }) {
-  return (
-    <div className="mb-3 mt-5 flex items-baseline gap-[9px]">
-      <span className="text-[13px] font-semibold text-sz-n-900">
-        {props.title}
-      </span>
-      <span className="text-[11px] text-sz-n-500">{props.sub}</span>
-    </div>
-  )
-}
-
-/** 시안 `.mini .m` */
-export function MiniStat(props: {
-  label: string
-  value: ReactNode
-  sub: ReactNode
-  dim?: boolean
-}) {
-  return (
-    <div className="min-w-0 rounded-[8px] border border-sz-n-200 bg-white px-4 py-3">
-      <div className="text-[12px] text-sz-n-600">{props.label}</div>
-      <div
-        className={cn(
-          "mt-0.5 text-[17px] font-semibold leading-[1.3] tabular-nums",
-          props.dim ? "text-sz-n-500" : "text-sz-n-900"
-        )}
-      >
-        {props.value}
-      </div>
-      <div className="mt-[5px] text-[11px] text-sz-n-500">{props.sub}</div>
-    </div>
-  )
-}
-
-/** 시안 `.tip` */
-export function Tip(props: { children: ReactNode; className?: string }) {
-  return (
-    <div
-      className={cn(
-        "mt-3 text-[11px] leading-[1.7] text-sz-n-500",
-        props.className
-      )}
-    >
-      {props.children}
-    </div>
-  )
-}
-
 /** 시안 `.tip b` 등 본문 강조 */
 export function B({ children }: { children: ReactNode }) {
   return <b className="font-semibold">{children}</b>
-}
-
-/** 시안 `.sumrow` · `.sumrow.tot` */
-export function SumRow(props: {
-  label: ReactNode
-  sub?: ReactNode
-  value: ReactNode
-  total?: boolean
-  valueClassName?: string
-}) {
-  const { label, sub, value, total = false, valueClassName } = props
-  return (
-    <div
-      className={cn(
-        "flex justify-between gap-3 py-[5px] text-[12px]",
-        total && "mt-1.5 border-t border-sz-n-200 pt-2.5 font-semibold"
-      )}
-    >
-      <span className={total ? "text-sz-n-900" : "text-sz-n-600"}>
-        {label}
-        {sub !== undefined && (
-          <>
-            {" "}
-            <span
-              className={cn(
-                "text-[11px] text-sz-n-500",
-                total && "font-normal"
-              )}
-            >
-              {sub}
-            </span>
-          </>
-        )}
-      </span>
-      <span
-        className={cn(
-          "shrink-0 text-right tabular-nums text-sz-n-900",
-          valueClassName
-        )}
-      >
-        {value}
-      </span>
-    </div>
-  )
-}
-
-/** 불러오기 실패 · 찾을 수 없음 · 빈 상태 상자(시안 `.empty`) */
-export function EmptyBox(props: {
-  title: string
-  children?: ReactNode
-  action?: ReactNode
-}) {
-  return (
-    <div className="px-6 py-[72px] text-center">
-      <div className="mb-1 text-[13px] font-semibold text-sz-n-700">
-        {props.title}
-      </div>
-      {props.children !== undefined && (
-        <div className="text-[12px] leading-[1.6] text-sz-n-500">
-          {props.children}
-        </div>
-      )}
-      {props.action !== undefined && (
-        <div className="mt-4 flex justify-center gap-1.5">{props.action}</div>
-      )}
-    </div>
-  )
 }

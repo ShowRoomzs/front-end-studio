@@ -68,6 +68,11 @@ const LABEL: Record<
     statusTone: "SUCCESS",
     rewardStage: "CONFIRMED",
   },
+  PAYOUT_FAILED: {
+    statusLabel: "지급 실패",
+    statusTone: "DANGER",
+    rewardStage: "CONFIRMED",
+  },
 }
 
 const row = (value: Row): CreatorPerformanceListItem => ({

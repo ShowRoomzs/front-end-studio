@@ -2,7 +2,6 @@ import { DS_SELECT_CLASS } from "@/common/styles/formControls"
 import Pagination from "@/common/components/Pagination/Pagination"
 import { usePaginationInfo } from "@/common/hooks/usePaginationInfo"
 import { useParams } from "@/common/hooks/useParams"
-import Btn from "@/features/contracts/components/shared/Btn"
 import { SELECT_CHEVRON_STYLE } from "@/features/contracts/constants/params"
 import {
   SETTLEMENT_DESCRIPTION,
@@ -20,27 +19,25 @@ import {
   SETTLEMENT_PAGE_SIZES,
   SETTLEMENT_SORT_OPTIONS,
 } from "@/features/settlement/constants/params"
-import { useSettlementDownload } from "@/features/settlement/hooks/useSettlementDownload"
 import {
   useGetProfileTaxInfo,
   useGetSettlementList,
   useGetSettlementSummary,
 } from "@/features/settlement/hooks/useSettlementQueries"
-import { settlementService } from "@/features/settlement/services/settlementService"
 import type {
   SettlementListParams,
   SettlementPartySort,
 } from "@/features/settlement/types"
-import dayjs from "dayjs"
 import { Loader2 } from "lucide-react"
-import { useState } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 
 /** 시안 `.sel-sm` — 목록 툴바 셀렉트(채운 삼각형) */
 const SELECT_SM_CLASS = DS_SELECT_CLASS
 
 /**
- * 정산 관리 목록(ui-studio-12 L1 · L2).
+ * 정산 관리 목록(ui-studio-10 L1 · L2).
+ *
+ * [연간 지급 내역](연도 선택 + 다운로드)은 2026-12-09 삭제됐다(시안 rev.5).
  *
  * 인플루언서가 묻는 것은 「내가 얼마를 언제 받나」 하나다. 이 화면이 금액의 단일 소스이고(성과는 해석,
  * 정산은 돈의 사실) 조회 전용이라 체크박스 · 관리 열 · 일괄 액션이 없다.
@@ -86,11 +83,6 @@ export default function SettlementListPage() {
       <SettlementPageHeader
         title="정산 관리"
         description={SETTLEMENT_DESCRIPTION}
-        right={
-          summary && summary.totalPaid.count > 0 ? (
-            <AnnualStatement />
-          ) : undefined
-        }
       />
 
       <SettlementKpis summary={summary} businessType={businessType} />
@@ -163,7 +155,6 @@ export default function SettlementListPage() {
         ) : (
           <SettlementTable
             rows={rows}
-            business={businessType === "BUSINESS"}
             onRowClick={row =>
               // 목록 조건을 들고 간다 — [목록]이 같은 자리로 돌아온다
               navigate({
@@ -181,47 +172,6 @@ export default function SettlementListPage() {
           </div>
         )}
       </div>
-    </div>
-  )
-}
-
-/**
- * 목록 상단 [연간 지급 내역] — 내 몫 지급일이 그 해에 속한 정산(xlsx · 비사업자는 종합소득세 신고용).
- * 서버가 지급 연도 목록을 내리지 않아 올해 · 지난해를 고르게 하고, 그 해 지급이 없으면 서버 404를
- * 「지급 내역 없음」으로 알린다(빈 엑셀은 「소득 0」으로 읽혀 서버가 파일을 만들지 않는다).
- */
-function AnnualStatement() {
-  const thisYear = dayjs().year()
-  const years = [thisYear, thisYear - 1]
-  const [year, setYear] = useState(thisYear)
-  const { run, pendingKey } = useSettlementDownload()
-
-  return (
-    <div className="flex shrink-0 items-center gap-1.5">
-      <select
-        aria-label="연도"
-        value={year}
-        onChange={event => setYear(Number(event.target.value))}
-        style={SELECT_CHEVRON_STYLE}
-        className={SELECT_SM_CLASS}
-      >
-        {years.map(item => (
-          <option key={item} value={item}>
-            {item}년
-          </option>
-        ))}
-      </select>
-      <Btn
-        variant="secondary"
-        isLoading={pendingKey === "annual"}
-        onClick={() =>
-          run("annual", () => settlementService.downloadAnnualStatement(year), {
-            notFoundText: `${year}년에 지급 완료된 정산이 없습니다.`,
-          })
-        }
-      >
-        연간 지급 내역
-      </Btn>
     </div>
   )
 }

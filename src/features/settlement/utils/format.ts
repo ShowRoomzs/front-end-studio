@@ -84,15 +84,24 @@ export function parseAmountInput(text: string): number | null {
   return digits ? Number(digits) : null
 }
 
-/**
- * 국세청 승인번호 — 서버 형식은 `^\d{8}-\d{8}-\d{8}$`다. 하이픈 없이 24자리를 붙여 넣어도 받아서
- * 서버 형식으로 바꿔 보낸다. 형식이 아니면 null.
- */
-export function normalizeApprovalNumber(value: string): string | null {
-  const compact = value.replace(/\s/g, "")
-  if (/^\d{8}-\d{8}-\d{8}$/.test(compact)) return compact
-  if (/^\d{24}$/.test(compact)) {
-    return `${compact.slice(0, 8)}-${compact.slice(8, 16)}-${compact.slice(16)}`
-  }
-  return null
+/** 증감 숫자 — 조정 내역의 「+29,472」(원 없이) · 0은 부호 없이 */
+export function formatSignedNumber(value: number) {
+  if (value === 0) return "0"
+  const text = Math.abs(value).toLocaleString("ko-KR")
+  return value > 0 ? `+${text}` : `−${text}`
+}
+
+/** 오늘부터 그 날까지 남은 날(달력 기준) — 지났으면 음수 */
+export function daysUntil(date: string) {
+  return toDay(date).startOf("day").diff(dayjs().startOf("day"), "day")
+}
+
+/** 그 날 다음 날 — 「요청이 없으면 다음 날 자동 확정」(시안 D1 「09.25 확정」) */
+export function nextDay(date: string) {
+  return toDay(date).add(1, "day").format("YYYY-MM-DD")
+}
+
+/** 시각 순 정렬용 */
+export function toTime(date: string) {
+  return toDay(date).valueOf()
 }
