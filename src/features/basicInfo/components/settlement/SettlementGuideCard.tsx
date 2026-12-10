@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"
 import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import {
   InfoCard,
@@ -63,8 +64,14 @@ export default function SettlementGuideCard(props: {
         </KvRow>
       </KvList>
       <NoteBox>
-        확정 금액 · 지급일 · 명세는 <b>정산 관리(#7)</b>에서 확인합니다. 이
-        화면은 <b>지급받을 정보</b>만 관리합니다.
+        확정 금액 · 지급일 · 명세는{" "}
+        <Link
+          to="/settlement"
+          className="font-semibold text-sz-accent-600 hover:underline"
+        >
+          정산 관리
+        </Link>
+        에서 확인합니다. 이 화면은 <b>지급받을 정보</b>만 관리합니다.
       </NoteBox>
     </InfoCard>
   )

@@ -5,7 +5,7 @@ import {
   PROFILE_IMAGE_MIN_SIZE,
 } from "@/features/showroom/constants/params"
 
-function readDimensions(file: File) {
+export function readDimensions(file: File) {
   return new Promise<{ width: number; height: number } | null>(resolve => {
     const objectUrl = URL.createObjectURL(file)
     const image = new Image()
@@ -24,7 +24,8 @@ function readDimensions(file: File) {
 }
 
 /**
- * 프로필 이미지 사전 검증 — 형식 · 용량 · 최소 크기 · 정비율.
+ * 프로필 이미지 사전 검증 — 형식 · 용량 · 최소 크기.
+ * 비율은 묻지 않는다(2026.12.08) — 올린 뒤 원형 크롭 모달에서 원 영역을 맞춘다.
  *
  * 서버도 검증하지만 업로드를 태우기 전에 걸러 준다. 20MB 파일을 다 올리고 나서
  * 거절당하면 사용자는 그동안 기다린 이유를 알 수 없다.
@@ -45,9 +46,7 @@ export async function validateProfileImage(file: File): Promise<string | null> {
     return null
   }
 
-  // 정비율 = 정사각형. 아바타는 원형으로 잘려 나가므로 가로세로가 어긋나면 잘린다
   if (
-    size.width !== size.height ||
     size.width < PROFILE_IMAGE_MIN_SIZE ||
     size.height < PROFILE_IMAGE_MIN_SIZE
   ) {

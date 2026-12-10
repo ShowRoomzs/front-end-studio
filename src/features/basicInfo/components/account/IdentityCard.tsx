@@ -7,9 +7,14 @@ import {
 } from "@/features/basicInfo/components/parts"
 import type { CreatorIdentity } from "@/features/basicInfo/types"
 import { formatPlainDate } from "@/features/basicInfo/utils/format"
+import { Link } from "react-router-dom"
+
+/** 운영팀 채널 — 연결·소통 목록 맨 위에 고정된 「운영」 대화 */
+const OPERATOR_CHANNEL_PATH = "/connections"
 
 /**
- * 「본인 인증 정보」(S1) — 마스킹 + 셀프 수정 불가. 재인증 절차가 미확정이라 안내 문구까지만.
+ * 「본인 인증 정보」(S1) — 마스킹 + 셀프 수정 불가. 재인증 버튼은 두지 않는다(2026.12.08 · 베타 운영) —
+ * 휴대폰 · 이름이 바뀌면 운영팀 채널로 알리고, 운영팀 확인 후 서버 데이터를 고친다.
  * 생년월일은 서버 저장 형식(2003-07-19)을 시안 표기(2003.07.19)로만 바꾼다.
  */
 export default function IdentityCard(props: { identity: CreatorIdentity }) {
@@ -37,8 +42,15 @@ export default function IdentityCard(props: { identity: CreatorIdentity }) {
         <ReadonlyInput value={identity.phoneNumber} lock="🔒 인증값" />
       </Field>
       <NoteBox>
-        가입 시 본인 인증한 값입니다. 정산 대상자 실명 기준이라 직접 수정할 수
-        없고, 변경이 필요하면 <b>운영팀 확인 후 재인증</b>이 필요합니다.
+        가입 때 본인 인증한 값이라 직접 고칠 수 없어요. 휴대폰 번호나 이름이
+        바뀌었다면{" "}
+        <Link
+          to={OPERATOR_CHANNEL_PATH}
+          className="font-semibold text-sz-accent-600 hover:underline"
+        >
+          운영팀 채널
+        </Link>
+        로 알려주세요. 전자서명 안내 문자가 이 번호로 가요.
       </NoteBox>
     </InfoCard>
   )

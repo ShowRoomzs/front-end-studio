@@ -83,7 +83,8 @@ export function NoteBox(props: { children: ReactNode; className?: string }) {
 
 /** 시안 `.reqbox` — 요청 상태 상자. `warn`은 경고 테두리(반려) · `accent`는 승인 배너(T5) · `success`(T10) */
 export function RequestBox(props: {
-  badge: ReactNode
+  /** 반려(warn)는 칩 없이 노란 상자만(시안 12 · 2026.12.09) */
+  badge?: ReactNode
   title: ReactNode
   children?: ReactNode
   action?: ReactNode
@@ -96,19 +97,29 @@ export function RequestBox(props: {
     <div
       className={cn(
         "rounded-[6px] border px-3.5 py-3",
-        tone === "warn" && "border-sz-warning-text bg-white",
+        tone === "warn" && "border-transparent bg-sz-warning-bg",
         tone === "accent" && "border-sz-accent-100 bg-sz-accent-50",
         tone === "success" && "border-sz-success-text bg-sz-success-bg",
         tone === "default" && "border-sz-n-200 bg-sz-n-50",
         className
       )}
     >
-      <div className="flex flex-wrap items-center gap-[7px] text-[12px] font-semibold text-sz-n-900">
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-[7px] text-[12px] font-semibold",
+          tone === "warn" ? "text-sz-warning-text" : "text-sz-n-900"
+        )}
+      >
         {badge}
         {title}
       </div>
       {children && (
-        <div className="mt-[5px] text-[11px] leading-[1.7] text-sz-n-600 [&_b]:font-semibold [&_b]:text-sz-n-900">
+        <div
+          className={cn(
+            "mt-[5px] text-[11px] leading-[1.7] [&_b]:font-semibold [&_b]:text-sz-n-900",
+            tone === "warn" ? "text-sz-n-700" : "text-sz-n-600"
+          )}
+        >
           {children}
         </div>
       )}

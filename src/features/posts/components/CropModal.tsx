@@ -1,6 +1,8 @@
 import { Button } from "@/components/ui/button"
+import RatioSegment from "@/features/posts/components/RatioSegment"
 import {
-  describeRatio,
+  resolveChoiceRatio,
+  type AspectChoice,
   type CropState,
 } from "@/features/posts/utils/aspectRatio"
 import type { PhotoDraft } from "@/features/posts/utils/photoDraft"
@@ -14,21 +16,38 @@ const STAGE_WIDTH = 512
 const ZOOM_MAX = 3
 
 /**
- * 비율 · 크롭 조정 (§24-2 · 시안 S9).
+ * 비율 · 크롭 조정 (§24-2 · 시안 S9 · 2026.12.08 확정).
  *
  * 폭이 확인 모달(440px)이 아니라 **560px**인 이유는 조작이 들어가는 편집 모달이기 때문이다.
- * 컨트롤은 **드래그 + 확대뿐**이고 비율 수치는 표시만 한다 — 비율 선택도, 정사각 강제 옵션도
- * 두지 않는다. 사용자가 비율을 고르면 게시물 단위 통일 규칙과 충돌한다.
+ * 비율 버튼(원본 · 1:1 · 4:5 · 16:9) + 드래그 + 확대. 고른 비율은 게시물 **전체 사진**에 적용되고,
+ * 비율 · 영역 모두 [적용]을 눌러야 화면 상태로 넘어간다.
  */
 export default function CropModal(props: {
   photos: Array<PhotoDraft>
   initialPhotoId: string
-  targetRatio: number
-  onApply: (crops: Array<{ id: string; crop: CropState }>) => void
+  ratioChoice: AspectChoice
+  /** 「원본」 비율 — 첫 사진 클램프값(또는 저장된 비율) */
+  originalRatio: number
+  /** 「원본」이 범위 밖이라 잘릴 때 버튼 아래 한 줄 */
+  originalClampNote: string | null
+  onApply: (
+    crops: Array<{ id: string; crop: CropState }>,
+    ratioChoice: AspectChoice
+  ) => void
   onClose: () => void
 }) {
-  const { photos, initialPhotoId, targetRatio, onApply, onClose } = props
+  const {
+    photos,
+    initialPhotoId,
+    ratioChoice,
+    originalRatio,
+    originalClampNote,
+    onApply,
+    onClose,
+  } = props
 
+  const [choice, setChoice] = useState(ratioChoice)
+  const targetRatio = resolveChoiceRatio(choice, originalRatio) ?? originalRatio
   const [currentId, setCurrentId] = useState(initialPhotoId)
   /** 확정 전 편집분 — [적용]을 눌러야 화면 상태로 넘어간다 */
   const [drafts, setDrafts] = useState<Record<string, CropState>>({})
@@ -113,7 +132,10 @@ export default function CropModal(props: {
   }
 
   const handleApply = () => {
-    onApply(Object.entries(drafts).map(([id, value]) => ({ id, crop: value })))
+    onApply(
+      Object.entries(drafts).map(([id, value]) => ({ id, crop: value })),
+      choice
+    )
     onClose()
   }
 
@@ -141,15 +163,17 @@ export default function CropModal(props: {
 
         <div className="px-5 py-[18px]">
           <div className="mb-3 flex items-center justify-between gap-2">
-            {/* 비율은 표시만 한다 — 고르는 컨트롤이 아니다 */}
-            <span className="inline-flex items-center gap-[5px] rounded-[10px] bg-sz-n-100 px-[9px] py-0.5 text-[11px] text-sz-n-600 tabular-nums">
-              {describeRatio(current.naturalWidth, current.naturalHeight)}
-            </span>
+            <RatioSegment value={choice} onChange={setChoice} />
             <span className="truncate text-[11px] text-sz-n-500">
               사진 {photos.indexOf(current) + 1} / {photos.length} ·{" "}
               {current.fileName}
             </span>
           </div>
+          {choice === "ORIGINAL" && originalClampNote && (
+            <p className="-mt-1 mb-2.5 text-[11px] text-sz-n-500">
+              {originalClampNote}
+            </p>
+          )}
 
           <div
             className="relative flex touch-none items-center justify-center overflow-hidden rounded-[6px] bg-sz-n-900 select-none"
@@ -234,8 +258,10 @@ export default function CropModal(props: {
           )}
 
           <p className="mt-3 rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-[9px] text-[11px] leading-[1.7] text-sz-n-600">
-            이 게시물의 비율은 <b className="text-sz-n-900">첫 번째 사진</b>이
-            정합니다. 첫 번째를 바꾸면 이미 조정한 영역이 다시 계산됩니다.
+            고른 비율은 이 게시물의{" "}
+            <b className="text-sz-n-900">모든 사진에 똑같이</b> 적용됩니다.
+            「원본」은 첫 번째 사진 비율을 따르며, 첫 번째를 바꾸면 이미 조정한
+            영역이 다시 계산됩니다.
           </p>
         </div>
 

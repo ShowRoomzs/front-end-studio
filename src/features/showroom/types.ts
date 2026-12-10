@@ -155,3 +155,26 @@ export interface ShowroomStats {
   topContents: Array<TopContentItem>
   sources: Array<TrafficSourceItem>
 }
+
+/*
+  아래 두 값은 서버 `ShowroomStatsResponse`에 아직 없다(시안 11 R4 · 2026.12.08 추가) —
+  개발 서버에서만 목업으로 그리고, 배포본은 「준비 중」으로 둔다(showroomStatsExtras.ts).
+*/
+
+/** 팔로워 구매 경험 — 비율만(금액은 성과 관리 소관) */
+export interface PurchaseExperience {
+  /** 공구에서 한 번이라도 구매한 팔로워 ÷ 총 팔로워(%) */
+  followerBuyerRate: number | null
+  /** 공구 주문 중 팔로워 주문 비중(%) */
+  followerOrderShare: number | null
+}
+
+/** 방문 많은 시간대 — 요일 7 × 시간대 7, 쇼룸 방문 시각 기준 */
+export interface VisitHeatmap {
+  /** 「월」~「일」 */
+  days: Array<string>
+  /** 「0–6」 「6–9」 … 「21–24」 */
+  slots: Array<string>
+  /** values[시간대][요일] — 방문 수(상대값이면 충분하다) */
+  values: Array<Array<number>>
+}
