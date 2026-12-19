@@ -217,7 +217,8 @@ export default function ThreadPanel(props: ThreadPanelProps) {
           onSend={send}
           locked={
             canSend ? undefined : (
-              <>
+              // 한 덩어리로 감싼다 — 부모가 flex라 글자 조각 끝의 띄어쓰기가 사라졌다(「대화는수정테스트」 · 12-19 운영)
+              <span>
                 {ISSUE_CLOSED_INPUT_TEXT}
                 {pairThread && (
                   <>
@@ -231,7 +232,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
                     </button>
                   </>
                 )}
-              </>
+              </span>
             )
           }
         />

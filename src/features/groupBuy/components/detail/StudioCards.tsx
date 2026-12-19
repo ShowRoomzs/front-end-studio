@@ -10,8 +10,9 @@ import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import { formatPercent } from "@/features/contracts/utils/format"
 import type {
   CreatorContractContent,
-  WithholdingType,
+  EvidenceType,
 } from "@/features/contracts/types"
+import { EVIDENCE_ROW } from "@/features/contracts/utils/evidence"
 import { GbBadge } from "@/features/groupBuy/components/shared/GbParts"
 import {
   EMERGENCY_REASON_LABEL,
@@ -586,8 +587,8 @@ export function SalesSummaryCard(props: { detail: Detail; basis: SalesBasis }) {
 
 /** 계약 상세에서 가져온 값 — 공구 응답에는 세금 · 콘텐츠 의무가 없다 */
 export interface ContractTerms {
-  withholdingType: WithholdingType | null
-  withholdingLabel: string | null
+  /** 증빙 유형 — 06 세금 행과 같은 말(비사업자 3.3% / 세금계산서 발행 / 현금영수증 발급) */
+  evidence: EvidenceType | null
   content: CreatorContractContent
 }
 
@@ -626,15 +627,13 @@ export function TermsCard(props: {
         </K3Row>
         <K3Row
           label="세금"
-          tip={
-            terms?.withholdingType === "TAX_INVOICE"
-              ? "세금계산서 발행 · 정산 관리에서 올려요"
-              : terms?.withholdingType
-                ? "사업소득 원천징수 · 영수증은 정산 관리에서"
-                : undefined
-          }
+          tip={terms?.evidence ? EVIDENCE_ROW[terms.evidence].tip : undefined}
         >
-          {terms ? (terms.withholdingLabel ?? "—") : pending}
+          {terms
+            ? terms.evidence
+              ? EVIDENCE_ROW[terms.evidence].value
+              : "—"
+            : pending}
         </K3Row>
         <K3Row
           label="정산"

@@ -8,6 +8,7 @@ import { notify } from "@/common/lib/notify"
 import { Button } from "@/components/ui/button"
 import { useGetCreatorContractDetail } from "@/features/contracts/hooks/useCreatorContractQueries"
 import type { CreatorContractNavigationParams } from "@/features/contracts/types"
+import { evidenceOf } from "@/features/contracts/utils/evidence"
 import {
   type ContractTerms,
   ExtensionCard,
@@ -192,8 +193,7 @@ export default function GroupBuyDetailPage() {
   const contractData = contractQuery.data
   const terms: ContractTerms | null | undefined = contractData
     ? {
-        withholdingType: contractData.settlement.withholdingType,
-        withholdingLabel: contractData.settlement.withholdingLabel,
+        evidence: evidenceOf(contractData.settlement),
         content: contractData.content,
       }
     : contractQuery.isError
