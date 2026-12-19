@@ -1,5 +1,6 @@
 import { apiInstance } from "@/common/lib/apiInstance"
 import { authInstance } from "@/common/lib/authInstance"
+import type { TaxType } from "@/common/constants/taxType"
 
 // 앱(front-end)의 SocialType과 같은 이름·같은 값.
 export type SocialType = "KAKAO" | "NAVER" | "APPLE" | "GOOGLE"
@@ -105,6 +106,11 @@ export type CompleteRegistrationRequest = {
   businessRegistrationNumber?: string
   /** BUSINESS일 때만 */
   businessLicenseImageUrl?: string
+  /**
+   * 과세유형 — BUSINESS일 때만(12.10 · 1210 백엔드용 `tax_type`). 서버 미구현이라
+   * `TAX_TYPE_AVAILABLE`(DEV)일 때만 보낸다.
+   */
+  taxType?: TaxType
   /**
    * 주민등록번호 13자리(숫자만) — INDIVIDUAL 필수 · BUSINESS는 보내지 않는다.
    * 원천징수 신고용. 서버가 암호화해 저장하고 원문은 어떤 응답에도 내리지 않는다.
