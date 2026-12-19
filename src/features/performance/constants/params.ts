@@ -34,9 +34,10 @@ export const PERFORMANCE_STATUS_LABEL: Record<
   COLLECTING: "집계 중",
   ADJUSTING: "조정 협의",
   SETTLED: "정산 완료",
+  PAYOUT_FAILED: "지급 실패",
 }
 
-/** 서버 톤 → 배지 색(집계 중 중립 · 조정 협의 경고 · 정산 완료 성공 — 위험 · 정보색 없음) */
+/** 서버 톤 → 배지 색(집계 중 중립 · 조정 협의 경고 · 정산 완료 성공 · 지급 실패 위험 — 정보색 없음) */
 export const PERFORMANCE_TONE_VARIANT: Record<
   PerformanceTone,
   StatusBadgeVariant
@@ -44,6 +45,7 @@ export const PERFORMANCE_TONE_VARIANT: Record<
   NEUTRAL: "neutral",
   WARNING: "warning",
   SUCCESS: "success",
+  DANGER: "danger",
 }
 
 /** 서버 `RewardStage.label` — 금액 대신 그리는 말 */
@@ -76,20 +78,9 @@ export const PERFORMANCE_DEFAULT_MONTHS: PerformanceMonths = 6
 
 export const PERFORMANCE_INITIAL_PARAMS: PerformanceListParams = {
   months: PERFORMANCE_DEFAULT_MONTHS,
-  status: ["COLLECTING", "ADJUSTING", "SETTLED"],
+  status: ["COLLECTING", "ADJUSTING", "SETTLED", "PAYOUT_FAILED"],
   keyword: "",
   sort: "ENDED_DESC",
   page: 1,
   size: 20,
 }
-
-/** 유입 경로 도넛 · 게시물 막대 — 인디고 한 색의 명도 4단(시안 #3B5BDB → #CED5F9) */
-export const INDIGO_STEPS = [
-  "#3B5BDB",
-  "#6C84E5",
-  "#9DACEF",
-  "#CED5F9",
-] as const
-
-/** 성별 2색 — 여성은 위험색(#B23434)과 일부러 다른 값이다(시안 rule) */
-export const GENDER_COLOR = { female: "#D9455F", male: "#3B5BDB" } as const

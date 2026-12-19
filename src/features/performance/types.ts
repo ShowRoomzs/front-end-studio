@@ -1,7 +1,7 @@
 import type { BaseParams, PageResponse } from "@/common/types/page"
 
 /*
-  쇼룸 스튜디오 성과 관리(ui-studio-10 rev.2) — 서버 DTO 그대로.
+  쇼룸 스튜디오 성과 관리(ui-studio-09 rev.3 · P3) — 서버 DTO 그대로.
 
   원본: back-end origin/main `api/creator/performance/dto/CreatorPerformanceDto.java`
   · enum `api/creator/performance/type/*` · `domain/performance/type/PerformanceTone`
@@ -16,11 +16,15 @@ import type { BaseParams, PageResponse } from "@/common/types/page"
   - LocalDate(한국 날짜 그대로): 요약의 `periodFrom` · `periodTo`
 */
 
-/** 스튜디오 성과 상태 3종 — 공통 5종을 인플루언서 관점으로 접은 값(저장하지 않는다) */
+/**
+ * 스튜디오 성과 상태 — 공통 5종을 인플루언서 관점으로 접은 값(저장하지 않는다).
+ * `PAYOUT_FAILED`(지급 실패 · 2026-11-10 서버 추가)는 금액은 확정이고 지급만 다시 한다(RewardStage CONFIRMED).
+ */
 export const CREATOR_PERFORMANCE_STATUSES = [
   "COLLECTING",
   "ADJUSTING",
   "SETTLED",
+  "PAYOUT_FAILED",
 ] as const
 
 export type CreatorPerformanceStatus =
@@ -39,8 +43,8 @@ export const PERFORMANCE_MONTHS = [3, 6, 12] as const
 
 export type PerformanceMonths = (typeof PERFORMANCE_MONTHS)[number]
 
-/** 성과 화면은 조치 화면이 아니라 위험 · 정보색이 없다 */
-export type PerformanceTone = "NEUTRAL" | "WARNING" | "SUCCESS"
+/** 성과 화면은 조치 화면이 아니라 정보색이 없다 · DANGER는 지급 실패(PAYOUT_FAILED)에만 */
+export type PerformanceTone = "NEUTRAL" | "WARNING" | "SUCCESS" | "DANGER"
 
 /** 돈의 세 상태 — 숫자를 단정하는 것은 CONFIRMED뿐이다 */
 export type RewardStage = "AFTER_SETTLEMENT" | "AFTER_AGREEMENT" | "CONFIRMED"
@@ -101,8 +105,8 @@ export interface CreatorPerformanceSummary {
   periodTo: string
   periodLabel: string
   kpi: CreatorPerformanceKpi
-  /** 세 키가 항상 있다(0 포함) */
-  statusCounts: Record<CreatorPerformanceStatus, number>
+  /** 서버는 모든 키를 준다(0 포함) — 옛 서버 · 목업은 PAYOUT_FAILED가 없다 */
+  statusCounts: Partial<Record<CreatorPerformanceStatus, number>>
   /** false면 빈 상태(L2) */
   hasAnyEnded: boolean
 }
@@ -180,6 +184,7 @@ export interface CreatorPerformanceDetailKpi {
   genderEstimated: boolean
 }
 
+/** 유입 경로 — 09 개편(2026-12-09)에서 화면에서 뺐다(서버는 그대로 준다) */
 export type TrafficSource =
   "INTERNAL" | "PROFILE_LINK" | "POST_LINK" | "PRODUCT_LINK"
 
@@ -279,6 +284,12 @@ export interface AgeGroup {
   /** 구간 안 여성 — 전체 대비 % */
   female: number | null
   male: number | null
+  /**
+   * 구간 안 여성 · 남성 인원(명) — **서버에 아직 없다**(2026-12-09 · 09 개편 「값은 인원」 요청 대상).
+   * 오면 그대로 쓰고, 없으면 개발 서버만 목업 인원 · 배포본은 「준비 중」(`utils/devFill.ts`).
+   */
+  femaleCount?: number
+  maleCount?: number
 }
 
 export interface Distribution {

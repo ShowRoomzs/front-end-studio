@@ -16,8 +16,7 @@ import type { BaseParams } from "@/common/types/page"
 */
 
 /**
- * 정산 상태 — 수취자 화면은 4종이다. 「분배 실패」(PAYOUT_FAILED)는 어드민 전용이라 서버가 PAID로 접어
- * 내린다(목록 필터로도 받지 않는다).
+ * 정산 상태 칩 4종(시안 L1 · 정산 확인 중 · 조정 협의 · 지급 예정 · 지급 완료).
  */
 export const SETTLEMENT_STATUSES = [
   "REVIEWING",
@@ -26,7 +25,12 @@ export const SETTLEMENT_STATUSES = [
   "PAID",
 ] as const
 
-export type SettlementStatus = (typeof SETTLEMENT_STATUSES)[number]
+/**
+ * 서버 `SettlementStatus` 5종 — 「분배 실패」(PAYOUT_FAILED)는 2026-11-10부터 수취자 화면에도 그대로 온다
+ * (예전에는 지급 완료로 접었다). 칩은 4종이라 칩에는 없고, 배지 · 상세는 서버 라벨 · 톤 그대로 그린다.
+ */
+export type SettlementStatus =
+  (typeof SETTLEMENT_STATUSES)[number] | "PAYOUT_FAILED"
 
 /** 배지 색 — 서버 enum이 든다(FE 매핑표 없음) */
 export type SettlementTone =
@@ -337,13 +341,17 @@ export type TaxInvoiceCardStatus =
 export type TaxInvoiceRejectReason =
   "AMOUNT_MISMATCH" | "RECIPIENT_MISMATCH" | "NOT_FOUND"
 
-/** 공급받는자 = SHOWROOMZ(서버 `company.*` 설정 · 기-35) */
+/**
+ * 공급받는자 — 서버는 아직 운영사(`company.*` 설정 · 기-35)를 내린다. 시안 rev.5(2026-12-08 세무 처리 구조
+ * v1.0)는 공구를 진행한 브랜드다 — 서버가 바꾸면 값만 바뀐다. 업태 필드는 응답에 없다.
+ */
 export interface TaxInvoiceSupplier {
-  name: string
-  representative: string
-  registrationNumber: string
-  address: string
-  /** 세금계산서 수신 — 설정 전이면 빈 문자열 · 화면은 「[확인 필요]」 */
+  /** 빈 값은 서버가 null로 내린다(`blankToNull`) */
+  name: string | null
+  representative: string | null
+  registrationNumber: string | null
+  address: string | null
+  /** 세금계산서 수신 — 설정 전이면 null · 화면은 「—」 */
   taxEmail: string | null
 }
 
@@ -396,6 +404,10 @@ export interface SettlementItems {
   downloadAvailable: boolean
 }
 
+/**
+ * 응답의 `clawbacks`(차감 반영 · D3)는 타입에 두지 않는다 — 지급 후 환불 리워드 차감이 폐지됐고(2026-12-04 ·
+ * 시안 rev.5 ⑥) 화면에 그리지 않는다.
+ */
 export interface SettlementDetail {
   settlement: SettlementHeader
   timeline: SettlementTimeline
@@ -414,11 +426,15 @@ export interface SettlementDetail {
 
 // ── 세금계산서 제출(3-1) ────────────────────────────
 
+/**
+ * 세금계산서 파일 제출(시안 D5 · rev.5) — 승인번호 입력은 폐기됐다. 운영팀이 파일의 승인번호 · 작성일자 ·
+ * 공급가액으로 홈택스에서 조회한다. multipart `attachment` 하나만 보낸다(`approvalNumber`는 보내지 않는다).
+ */
 export interface TaxInvoiceSubmitBody {
-  /** 서버 형식 `^\d{8}-\d{8}-\d{8}$` */
+  /** PDF · 10MB(서버가 JPG · PNG를 받으면 시안대로 넓힌다) */
+  attachment: File
+  /** 서버가 아직 필수로 받는다 — 24자리(8-8-8) */
   approvalNumber: string
-  /** PDF(선택 · 10MB) */
-  attachment: File | null
 }
 
 export interface TaxInvoiceSubmitResponse {

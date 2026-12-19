@@ -1,9 +1,9 @@
+import EmptyState from "@/common/components/EmptyState/EmptyState"
 import { DS_FIELD_CLASS, DS_SELECT_CLASS } from "@/common/styles/formControls"
 import Btn from "@/features/contracts/components/shared/Btn"
 import { SELECT_CHEVRON_STYLE } from "@/features/contracts/constants/params"
 import {
   B,
-  EmptyBox,
   KpiTile,
   TD_CLASS,
   TD_NUM,
@@ -165,11 +165,12 @@ export function PerformanceKpis(props: {
  * 시안 `.filt` — 상태(체크박스 다중선택 · 건수 병기) / 검색(공구명 · 브랜드명 한 칸).
  * 검색어는 [검색] · Enter로 적용하고 [초기화]가 두 축을 함께 되돌린다. 상태는 하나는 남긴다 —
  * 전부 끄면 「전체」와 같은데 화면은 아무것도 고르지 않은 것처럼 보인다(정산 관리 · 파트너센터 성과와 같은 규칙).
+ * 지급 실패(서버 상태 · 시안에 없음)는 건수가 있을 때만 칩을 보인다 — 숨은 동안은 켜진 채로 둔다.
  */
 export function PerformanceFilters(props: {
   status: Array<CreatorPerformanceStatus>
   keyword: string
-  statusCounts: Record<CreatorPerformanceStatus, number> | undefined
+  statusCounts: Partial<Record<CreatorPerformanceStatus, number>> | undefined
   onStatusChange: (status: Array<CreatorPerformanceStatus>) => void
   onKeywordChange: (keyword: string) => void
   onSearch: () => void
@@ -185,9 +186,14 @@ export function PerformanceFilters(props: {
     onReset,
   } = props
 
+  const visible = CREATOR_PERFORMANCE_STATUSES.filter(
+    item => item !== "PAYOUT_FAILED" || (statusCounts?.[item] ?? 0) > 0
+  )
+
   const toggle = (target: CreatorPerformanceStatus) => {
     const has = status.includes(target)
-    if (has && status.length === 1) return
+    const visibleOn = visible.filter(item => status.includes(item))
+    if (has && visibleOn.length === 1) return
     onStatusChange(
       has
         ? status.filter(item => item !== target)
@@ -201,7 +207,7 @@ export function PerformanceFilters(props: {
     <div className="mb-4 rounded-[8px] border border-sz-n-200 bg-white">
       <FilterRow label="상태">
         <div className="flex flex-wrap gap-4">
-          {CREATOR_PERFORMANCE_STATUSES.map(item => (
+          {visible.map(item => (
             <StatusCheck
               key={item}
               checked={status.includes(item)}
@@ -412,30 +418,33 @@ export function PerformanceTable(props: {
   )
 }
 
-/** 시안 L1 표 아래 `.tip` */
+/** 시안 L1 표 아래 `.tip` — 집계 중 공구도 열람할 수 있다(예정값 표시 · D2와 같다) */
 export function ListTip() {
   return (
     <div className="mt-3 text-[11px] leading-[1.7] text-sz-n-500">
-      집계 중인 공구는 <B>모든 주문 처리가 끝나면 열람할 수 있습니다</B>. 진행
-      중인 공구는 <B>공구 관리</B>에서 확인합니다.
+      집계 중인 공구는 수치가 <B>예정값</B>으로 보여요 — 주문 처리가 모두 끝나면
+      확정돼요. 진행 중인 공구는 <B>공구 관리</B>에서 확인합니다.
     </div>
   )
 }
 
-/** 시안 L2 — 표 · 필터 대신 갈 곳을 준다 */
+/** 시안 L2 — 표 · 필터 대신 갈 곳을 준다(제목 + 설명 + 행동 하나) */
 export function NoEndedGroupBuy(props: { onGoGroupBuy: () => void }) {
   return (
     <div className="rounded-[8px] border border-sz-n-200 bg-white p-4">
-      <EmptyBox
+      <EmptyState
         title="공구 종료 후 성과가 집계됩니다"
+        description={
+          <>
+            진행 중인 공구는 <B>공구 관리</B>에서 확인할 수 있습니다.
+          </>
+        }
         action={
           <Btn variant="secondary" onClick={props.onGoGroupBuy}>
             공구 관리로 이동
           </Btn>
         }
-      >
-        진행 중인 공구는 <B>공구 관리</B>에서 확인할 수 있습니다.
-      </EmptyBox>
+      />
     </div>
   )
 }
@@ -443,32 +452,32 @@ export function NoEndedGroupBuy(props: { onGoGroupBuy: () => void }) {
 /** 종료 공구는 있는데 검색 조건에 맞는 행이 없을 때(시안에 없는 상태 — 정산 관리와 같은 꼴) */
 export function NoMatch(props: { keyword: string; onReset: () => void }) {
   return (
-    <EmptyBox
+    <EmptyState
       title="검색 조건에 맞는 공구가 없습니다"
+      description={
+        props.keyword
+          ? `“${props.keyword}”에 해당하는 공구명 · 브랜드명이 없습니다. 상태 조건도 함께 확인해 주세요.`
+          : "선택한 상태에 해당하는 공구가 없습니다."
+      }
       action={
         <Btn variant="secondary" onClick={props.onReset}>
           검색 조건 초기화
         </Btn>
       }
-    >
-      {props.keyword
-        ? `“${props.keyword}”에 해당하는 공구명 · 브랜드명이 없습니다. 상태 조건도 함께 확인해 주세요.`
-        : "선택한 상태에 해당하는 공구가 없습니다."}
-    </EmptyBox>
+    />
   )
 }
 
 export function LoadFailed(props: { onRetry: () => void }) {
   return (
-    <EmptyBox
+    <EmptyState
       title="성과를 불러오지 못했습니다"
+      description="잠시 후 다시 시도해 주세요."
       action={
         <Btn variant="primary" onClick={props.onRetry}>
           다시 시도
         </Btn>
       }
-    >
-      잠시 후 다시 시도해 주세요.
-    </EmptyBox>
+    />
   )
 }

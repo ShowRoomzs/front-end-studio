@@ -1,21 +1,17 @@
-import Btn from "@/features/contracts/components/shared/Btn"
+import { DetailLayout } from "@/common/components/DetailLayout/DetailLayout"
+import EmptyState from "@/common/components/EmptyState/EmptyState"
+import { Button } from "@/components/ui/button"
 import {
-  ConsumersSection,
+  ConsumersCard,
+  ConversionCard,
   DetailHeader,
-  DetailKpis,
-  FollowersSection,
-  FunnelCard,
-  RewardBar,
-  RewardSection,
-  SalesSection,
-  TopNotice,
-  TrafficSection,
-} from "@/features/performance/components/detail/PerformanceSections"
-import {
-  EmptyBox,
-  Grp,
-  PERFORMANCE_PAGE_CLASS,
-} from "@/features/performance/components/shared/PerformanceParts"
+  FollowersCard,
+  GlanceCard,
+  PostCard,
+  ProductsCard,
+} from "@/features/performance/components/detail/PerformanceCards"
+import { PerformancePanel } from "@/features/performance/components/detail/PerformancePanel"
+import { PERFORMANCE_PAGE_CLASS } from "@/features/performance/components/shared/PerformanceParts"
 import {
   CONNECTIONS_PATH,
   CONTRACT_LIST_PATH,
@@ -34,10 +30,11 @@ import {
 } from "react-router-dom"
 
 /**
- * 성과 관리 상세(ui-studio-10 D1 ~ D4) — `/performance/:groupBuyId`(경로 키는 공구 ID).
+ * 성과 관리 상세(ui-studio-09 rev.3 · P3 · D1 ~ D4) — `/performance/:groupBuyId`(경로 키는 공구 ID).
  *
- * 공구 1개 리포트다(전체 대시보드가 아니다). 조회 전용 — 발신 액션은 [이 브랜드와 재협업 제안](연결·소통) 하나뿐이고
- * 금액 수정 · 정산 조작 · 조정 협의 응답 버튼이 없다. 블록은 서버가 상태에 따라 값 · estimated · null로 내린다.
+ * K3 틀: 왼쪽 성과 카드(한눈에 보기 · 전환 · 공구 게시물 · 상품별 성과 · 구매 소비자 · 팔로워) +
+ * 오른쪽 고정 패널(상태 문장 · 내 리워드 · 진행 3단계 · 버튼 · 이력). 행동 버튼은 패널에만 둔다.
+ * 조회 전용 — 금액 수정 · 정산 조작 · 조정 협의 응답 버튼이 없다. 블록은 서버가 상태에 따라 값 · estimated · null로 내린다.
  */
 export default function PerformanceDetailPage() {
   const navigate = useNavigate()
@@ -79,51 +76,36 @@ export default function PerformanceDetailPage() {
       <div className={PERFORMANCE_PAGE_CLASS}>
         <div className="overflow-hidden rounded-[8px] border border-sz-n-200 bg-white">
           {notReady ? (
-            <EmptyBox
+            <EmptyState
               title="아직 성과를 볼 수 없는 공구입니다"
-              action={
-                <>
-                  <Btn
-                    variant="primary"
-                    onClick={() => navigate(GROUP_BUY_LIST_PATH)}
-                  >
-                    공구 관리로 이동
-                  </Btn>
-                  <Btn variant="secondary" onClick={goList}>
-                    목록으로
-                  </Btn>
-                </>
+              description={
+                message ?? "공구가 종료되면 성과를 열람할 수 있습니다."
               }
-            >
-              {message ?? "공구가 종료되면 성과를 열람할 수 있습니다."}
-            </EmptyBox>
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => navigate(GROUP_BUY_LIST_PATH)}
+                >
+                  공구 관리로 이동
+                </Button>
+              }
+            />
           ) : notFound ? (
-            <EmptyBox
+            <EmptyState
               title="성과를 찾을 수 없습니다"
+              description="내 공구가 아니거나 판매 기록이 없는 공구입니다."
               action={
-                <Btn variant="secondary" onClick={goList}>
+                <Button variant="outline" onClick={goList}>
                   목록으로
-                </Btn>
+                </Button>
               }
-            >
-              내 공구가 아니거나 판매 기록이 없는 공구입니다.
-            </EmptyBox>
+            />
           ) : (
-            <EmptyBox
+            <EmptyState
               title="성과를 불러오지 못했습니다"
-              action={
-                <>
-                  <Btn variant="primary" onClick={() => refetch()}>
-                    다시 시도
-                  </Btn>
-                  <Btn variant="secondary" onClick={goList}>
-                    목록으로
-                  </Btn>
-                </>
-              }
-            >
-              잠시 후 다시 시도해 주세요.
-            </EmptyBox>
+              description="잠시 후 다시 시도해 주세요."
+              action={<Button onClick={() => refetch()}>다시 시도</Button>}
+            />
           )}
         </div>
       </div>
@@ -140,51 +122,37 @@ export default function PerformanceDetailPage() {
         onRecollaborate={() => openThread(detail.recollaboration.threadId)}
       />
 
-      {detail.notice && (
-        <TopNotice notice={detail.notice} onOpenThread={openThread} />
-      )}
-
-      <RewardBar
-        bar={detail.rewardBar}
-        onContract={() =>
-          navigate(`${CONTRACT_LIST_PATH}/${groupBuy.contractId}`)
+      <DetailLayout
+        panel={
+          <PerformancePanel
+            detail={detail}
+            onSettlement={settlementId =>
+              navigate(`${SETTLEMENT_LIST_PATH}/${settlementId}`)
+            }
+            onThread={openThread}
+            onContract={() =>
+              navigate(`${CONTRACT_LIST_PATH}/${groupBuy.contractId}`)
+            }
+          />
         }
-      />
-
-      <DetailKpis detail={detail} />
-
-      <Grp title="유입" sub="방문이 어디서 왔고 무엇을 보고 눌렀나" />
-      <TrafficSection traffic={detail.traffic} />
-      <FunnelCard funnel={detail.funnel} />
-
-      <Grp title="판매" sub="무엇이 얼마나 팔렸나" />
-      <SalesSection
-        sales={detail.sales}
-        reward={detail.reward}
-        adjusting={detail.reward.stage === "AFTER_AGREEMENT"}
-      />
-
-      <Grp title="소비자" sub="누가 샀나" />
-      <ConsumersSection
-        consumers={detail.consumers}
-        confirmedOrderCount={detail.funnel.confirmedOrderCount}
-      />
-
-      <Grp title="팔로워" sub="내 쇼룸이 얼마나 커졌나" />
-      <FollowersSection
-        followers={detail.followers}
-        groupBuy={groupBuy}
-        visitorCount={detail.traffic.visitorCount}
-        onShowroomStats={() => navigate(SHOWROOM_STATS_PATH)}
-      />
-
-      <Grp title="리워드" sub="내가 얼마 받나" />
-      <RewardSection
-        detail={detail}
-        onSettlement={settlementId =>
-          navigate(`${SETTLEMENT_LIST_PATH}/${settlementId}`)
-        }
-      />
+      >
+        <GlanceCard detail={detail} />
+        <ConversionCard funnel={detail.funnel} />
+        <PostCard post={detail.traffic.post} />
+        <ProductsCard
+          sales={detail.sales}
+          adjusting={groupBuy.status === "ADJUSTING"}
+        />
+        <ConsumersCard
+          consumers={detail.consumers}
+          confirmedOrderCount={detail.funnel.confirmedOrderCount}
+        />
+        <FollowersCard
+          followers={detail.followers}
+          followerBuyerRate={detail.consumers.followerBuyerRate}
+          onShowroomStats={() => navigate(SHOWROOM_STATS_PATH)}
+        />
+      </DetailLayout>
     </div>
   )
 }
