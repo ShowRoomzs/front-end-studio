@@ -35,10 +35,11 @@ import type {
   AttachmentSummary,
   ThreadListItem,
 } from "@/features/connections/services/threadService"
+import { withDevThreadEvents } from "@/features/connections/services/threadEventDevMock"
 import { downloadAttachment } from "@/features/connections/utils/download"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import { SETTLEMENT_LIST_PATH } from "@/features/settlement/constants/params"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 
 interface ThreadPanelProps {
@@ -74,6 +75,13 @@ export default function ThreadPanel(props: ThreadPanelProps) {
 
   const { messages, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useGetThreadMessages(thread.threadId)
+  // 04b 자동 안내 — 서버 이벤트가 생기기 전엔 DEV에서만 목업을 섞는다(배포본은 그대로)
+  const { operatorChannel, kind, counterpartName } = thread
+  const shownMessages = useMemo(
+    () =>
+      withDevThreadEvents(messages, { operatorChannel, kind, counterpartName }),
+    [messages, operatorChannel, kind, counterpartName]
+  )
   const { outgoing, send, retry, cancel } = useOutgoingMessages(thread.threadId)
   useMarkThreadRead(thread.threadId, thread.unreadCount)
 
@@ -183,7 +191,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
         </div>
 
         <MessageList
-          messages={messages}
+          messages={shownMessages}
           outgoing={outgoing}
           counterpartName={thread.counterpartName}
           notice={

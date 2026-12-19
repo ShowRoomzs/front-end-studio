@@ -214,6 +214,56 @@ export interface MessageCard {
   action: MessageCardAction | null
 }
 
+/**
+ * 자동 안내 이벤트(시안 04b W4 · 1210 백엔드용 2-4) — 계약 · 공구 · 정산에서 일이 생기면 그 브랜드와의 1:1 스레드에,
+ * 플랫폼 ↔ 나 사이의 일(사업자 여부 · 과세유형 · 계좌 변경 · 이용 정지 등)은 운영팀 채널에 들어간다.
+ * 브랜드 · 인플루언서가 같은 문장을 본다 · 금액 · 계좌 · 세금 수치는 넣지 않는다.
+ *
+ * 서버 미구현(2026-12-19 back-end 49247d3e) — 필드명은 1210 백엔드용 문서(`event_code` · `actionable` · 링크 대상)를 따른다.
+ */
+export type ThreadEventCode =
+  | "E1" // 연결 수락
+  | "E2" // 계약서 도착 (할 일)
+  | "E3" // 계약 체결
+  | "E4" // 계약 거절 · 취소 · 기한 만료
+  | "E5" // 계약 해지
+  | "E6" // 공구 오픈 확정
+  | "E7" // 공구 시작 · 종료
+  | "E8" // 공구 중단
+  | "E9" // 게시물 운영팀 반려 (할 일)
+  | "E10" // 정산 생성
+  | "E11" // 정산 조정 요청 — 이슈 스레드 (할 일)
+  | "E12" // 정산 확정 (+ 사업자 증빙 요청 · 할 일)
+  | "E13" // 증빙 제출 · 확인 · 반려 (반려 시 할 일)
+  | "E14" // 지급 완료
+  | "E15" // 고정 지급비 지급 기록
+
+/** [보기]가 여는 곳 — 운영팀 채널 안내는 ACCOUNT(12 기본정보) · SUSPENSION(13) */
+export type ThreadEventLinkType =
+  | "CONTRACT"
+  | "GROUP_BUY"
+  | "POST"
+  | "SETTLEMENT"
+  | "ISSUE_THREAD"
+  | "ACCOUNT"
+  | "SUSPENSION"
+
+export interface ThreadEvent {
+  /** E1 ~ E15 · 운영팀 채널 안내는 서버가 정할 코드(아직 없음)라 문자열로 받는다 */
+  eventCode: ThreadEventCode | (string & {})
+  /** 내 할 일이 생긴 안내 — 연한 인디고 카드 · 이것만 안 읽음 숫자 · 알림 벨에 들어간다 */
+  actionable: boolean
+  /** 안내 문장(W4 문장 틀로 서버가 만든다) — 대상 이름은 `targetName`으로 따로 내려 굵게 그린다 */
+  text: string
+  /** 계약명 · 공구명 · 브랜드명 — 문장 앞부분이 이 값이면 굵게 · 20자 말줄임 */
+  targetName: string | null
+  linkType: ThreadEventLinkType | null
+  /** 계약 · 공구 · 게시물 · 정산 · 이슈 스레드 id — ACCOUNT · SUSPENSION은 null */
+  linkId: number | null
+  /** [보기] 문구 — 없으면 FE가 링크 종류로 고른다(「계약 보기」 · 「정산 보기」 …) */
+  linkLabel: string | null
+}
+
 export interface MessageItem {
   messageId: number
   senderType: ParticipantType
@@ -226,6 +276,8 @@ export interface MessageItem {
   messageType: "TEXT" | "SYSTEM"
   /** messageType = SYSTEM일 때만 */
   card: MessageCard | null
+  /** 자동 안내(04b) — messageType = SYSTEM이고 `card` 대신 온다(서버 예정) */
+  event?: ThreadEvent | null
 }
 
 export interface MessageListResponse {
