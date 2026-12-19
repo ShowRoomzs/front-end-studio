@@ -3,6 +3,7 @@ import type { PageResponse } from "@/common/types/page"
 import { mockScenario } from "@/common/utils/devMock"
 import { paramsToSearchParams } from "@/common/utils/paramsToSearchParams"
 import {
+  SETTLEMENT_ALL_STATUSES,
   SETTLEMENT_STATUSES,
   type AdjustmentPreviewResponse,
   type AdjustmentRequestBody,
@@ -53,10 +54,12 @@ function toListSearchParams(params: SettlementListParams) {
   const selected = ([] as Array<string>)
     .concat(params.status)
     .filter((value): value is SettlementStatus =>
-      (SETTLEMENT_STATUSES as ReadonlyArray<string>).includes(value)
+      (SETTLEMENT_ALL_STATUSES as ReadonlyArray<string>).includes(value)
     )
+  // 시안 4종이 다 켜져 있으면 「전체」 — 분배 실패 칩은 건이 있을 때만 보여 주소에 없을 수 있다
+  const isAll = SETTLEMENT_STATUSES.every(status => selected.includes(status))
   return paramsToSearchParams({
-    status: selected.length === SETTLEMENT_STATUSES.length ? [] : selected,
+    status: isAll ? [] : selected,
     keyword: params.keyword.trim(),
     sort: SORTS.includes(params.sort) ? params.sort : null,
     page: params.page,

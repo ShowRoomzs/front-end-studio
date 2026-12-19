@@ -28,7 +28,7 @@ export default function IdentityCard(props: { identity: CreatorIdentity }) {
       }
     >
       <Field label="이름(본명)">
-        <ReadonlyInput value={identity.realName} lock="🔒 인증값" />
+        <ReadonlyInput value={identity.realName || "—"} lock="🔒 인증값" />
       </Field>
       <Field label="생년월일">
         <ReadonlyInput
@@ -37,7 +37,8 @@ export default function IdentityCard(props: { identity: CreatorIdentity }) {
         />
       </Field>
       <Field label="휴대폰 번호">
-        <ReadonlyInput value={identity.phoneNumber} lock="🔒 인증값" />
+        {/* 서버에 본인인증 휴대폰이 없는 계정은 빈 문자열이 온다 — 빈 칸 대신 「—」 */}
+        <ReadonlyInput value={identity.phoneNumber || "—"} lock="🔒 인증값" />
       </Field>
       <NoteBox>
         가입 때 본인 인증한 값이라 직접 고칠 수 없어요. 휴대폰 번호나 이름이

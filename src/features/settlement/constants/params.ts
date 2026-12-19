@@ -75,7 +75,13 @@ export const SETTLEMENT_SORT_OPTIONS: Array<{
 export const SETTLEMENT_PAGE_SIZES = [20, 50] as const
 
 export const SETTLEMENT_INITIAL_PARAMS: SettlementListParams = {
-  status: ["REVIEWING", "ADJUSTING", "PAYOUT_SCHEDULED", "PAID"],
+  status: [
+    "REVIEWING",
+    "ADJUSTING",
+    "PAYOUT_SCHEDULED",
+    "PAID",
+    "PAYOUT_FAILED",
+  ],
   keyword: "",
   sort: "CREATED_DESC",
   page: 1,
