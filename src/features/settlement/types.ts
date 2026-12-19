@@ -49,6 +49,14 @@ export interface SettlementListParams extends BaseParams {
 /** 세무 구분 — 스튜디오는 법인을 받지 않는다(개인 비사업자 · 개인사업자) */
 export type CreatorBusinessType = "INDIVIDUAL" | "BUSINESS"
 
+/**
+ * 정산 1건의 증빙 유형(12.10 백엔드용 2-2 `evidence_type`) — 정산 확정일에 승인된 사업자 여부 · 과세유형
+ * 스냅샷으로 서버가 정한다(화면에서 계산하지 않는다). **서버에 아직 없다**(origin/main 49247d3e) — 없으면
+ * 지금처럼 세무 구분으로 가른다(사업자 = 세금계산서 · 비사업자 = 원천징수 · `utils/detail.ts` `evidenceType`).
+ * WITHHOLDING = 비사업자 · TAX_INVOICE = 일반 · 간이(세금계산서 발급 가능) · CASH_RECEIPT = 간이(발급 불가)
+ */
+export type EvidenceType = "WITHHOLDING" | "TAX_INVOICE" | "CASH_RECEIPT"
+
 // ── 목록(2-2) ───────────────────────────────────────
 
 export interface SettlementListItem {
@@ -154,6 +162,8 @@ export interface SettlementHeader {
   /** 정산 생성 시점의 세무 구분 스냅샷 */
   creatorBusinessType: CreatorBusinessType
   taxInvoiceRequired: boolean
+  /** 12.10 증빙 유형 — 서버에 아직 없다(없으면 세무 구분으로 가른다) */
+  evidenceType?: EvidenceType | null
   /** 내 지급 행 보류 이유 — 지급 예정일 「정지 해제 다음 영업일 · 원래 09.09」 */
   payoutHold: PayoutHoldView | null
 }
@@ -216,7 +226,15 @@ export interface SettlementBreakdown {
   withholdingIncomeRate: number
   /** 소수(0.003) */
   withholdingLocalRate: number
+  /** 소득세 + 지방소득세(각각 원 단위 내림 후 합산) */
   withholdingAmount: number
+  /**
+   * 12.10 원천징수 분리(백엔드용 2-2 `income_tax` · `local_tax`) — **응답에 아직 없다**. 서버는 이미 따로
+   * 계산해 합만 내린다(`SettlementCalculator` — 각각 내림). 없으면 `utils/detail.ts` `withholdingSplit`이
+   * 같은 식으로 나눈다(소득세 = 내림(기준 × 소득세율) · 지방소득세 = 합 − 소득세).
+   */
+  incomeTax?: number
+  localTax?: number
   /** 소수(0.10) */
   creatorVatRate: number
   creatorVatAmount: number
@@ -371,6 +389,39 @@ export interface SettlementTaxInvoice {
   verifiedAt: string | null
 }
 
+// ── 현금영수증(12.10 · 간이과세자 세금계산서 발급 불가 · 시안 D6 ~ D6c) ──
+
+/** 12.10 백엔드용 2-2 — 제출 전 → 확인 대기 → 확인 / 반려(→ 다시 제출) */
+export type CashReceiptStatus =
+  "REQUIRED" | "SUBMITTED" | "CONFIRMED" | "REJECTED"
+
+/** 확인 주체(`confirmed_by`) — 브랜드가 확인 / 기한(제출 후 2영업일)이 지나 자동 확인 */
+export type CashReceiptConfirmedBy = "BRAND" | "AUTO"
+
+/**
+ * 현금영수증 블록 — **서버에 아직 없다**(origin/main 49247d3e · 이름은 12.10 백엔드용 문서 기준 camelCase).
+ * 개발 서버만 `?mock=d6 | d6a | d6b | d6c | d6c-auto` 목업으로 채운다(`services/settlement.mock.ts`).
+ * 공급받는자는 공구를 진행한 브랜드(사업자등록번호 · 상호)이고, 금액은 부가세 구분 없이 리워드 전액 한 값이다.
+ */
+export interface SettlementCashReceipt {
+  status: CashReceiptStatus
+  /** 공급받는자 상호(브랜드) */
+  recipientName: string | null
+  /** 공급받는자 사업자등록번호(브랜드) */
+  recipientRegistrationNumber: string | null
+  /** 발급 금액 = 리워드 전액(부가세 구분 없음) */
+  amount: number
+  attachmentName: string | null
+  submittedAt: string | null
+  /** 자동 확인 예정일(LocalDate) — 서버가 영업일(주말 · 공휴일 제외) 2일로 계산해 내린다 */
+  autoConfirmDueDate: string | null
+  confirmedBy: CashReceiptConfirmedBy | null
+  confirmedAt: string | null
+  /** 브랜드가 적은 반려 사유 */
+  rejectReason: string | null
+  rejectedAt: string | null
+}
+
 /** 명세 「상태」 열 */
 export type SettlementItemStatus =
   | "CONFIRMED"
@@ -421,6 +472,8 @@ export interface SettlementDetail {
   withholding: SettlementWithholding | null
   /** 사업자 ∧ 확정 후만 · 그 전 null */
   taxInvoice: SettlementTaxInvoice | null
+  /** 12.10 간이(발급 불가) ∧ 확정 후만 — 서버에 아직 없다 */
+  cashReceipt?: SettlementCashReceipt | null
   items: SettlementItems
 }
 
@@ -435,6 +488,11 @@ export interface TaxInvoiceSubmitBody {
   attachment: File
   /** 서버가 아직 필수로 받는다 — 24자리(8-8-8) */
   approvalNumber: string
+}
+
+/** 현금영수증 파일 제출(시안 D6 · D6b) — 승인번호 없이 파일 하나(PDF · JPG · PNG · 10MB) · 서버 API 없음 */
+export interface CashReceiptSubmitBody {
+  attachment: File
 }
 
 export interface TaxInvoiceSubmitResponse {
