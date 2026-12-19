@@ -26,6 +26,7 @@ import type {
 } from "@/features/groupBuy/types"
 import { useCallback, useMemo } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
+import GuideCard from "@/features/guide/components/GuideCard"
 
 const SELECT_SM_CLASS = DS_SELECT_CLASS
 
@@ -98,6 +99,8 @@ export default function GroupBuyListPage() {
           예상 리워드를 확인합니다.
         </p>
       </div>
+
+      <GuideCard menu="groupbuy" />
 
       <GroupBuyStatusTabs
         tab={params.tab}

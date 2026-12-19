@@ -1,6 +1,6 @@
 import { QUERY_KEYS } from "@/common/constants/queryKeys"
 import { copyText } from "@/common/utils/copyText"
-import { openGuide } from "@/common/utils/guide"
+import { openGuide, useHasGuide } from "@/common/utils/guide"
 import { logout } from "@/common/utils/logout"
 import { showroomService } from "@/features/showroom/services/showroomService"
 import { cn } from "@/lib/utils"
@@ -51,6 +51,8 @@ export default function ProfileMenu(props: {
   const { showroomName, isSuspended, open, onOpenChange } = props
   const rootRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  // 가이드가 없는 화면에선 「사용 가이드」를 숨긴다(시안 15 S표)
+  const hasGuide = useHasGuide()
   // 부모가 매 렌더 새 함수를 넘겨도 열릴 때 한 번만 포커스를 옮기도록 ref로 든다
   const onOpenChangeRef = useRef(onOpenChange)
   useEffect(() => {
@@ -220,14 +222,16 @@ export default function ProfileMenu(props: {
                 </small>
               )}
             </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={run(openGuide)}
-              className={itemClass}
-            >
-              사용 가이드
-            </button>
+            {hasGuide && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={run(openGuide)}
+                className={itemClass}
+              >
+                사용 가이드
+              </button>
+            )}
           </div>
           <div className="border-t border-sz-n-100 py-1">
             <button
