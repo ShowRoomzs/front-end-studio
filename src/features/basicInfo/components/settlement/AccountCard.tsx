@@ -1,3 +1,4 @@
+import RejectReasonBox from "@/common/components/RejectReasonBox/RejectReasonBox"
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
 import {
   BlockedReason,
@@ -6,7 +7,6 @@ import {
   KvRow,
   NoteBox,
   PolicyTbdTag,
-  RejectReasonBox,
   RequestBox,
 } from "@/features/basicInfo/components/parts"
 import { buttonClass } from "@/features/basicInfo/components/styles"

@@ -16,7 +16,7 @@ import {
   ReadBox,
   UploadIcon,
 } from "@/features/settlement/components/detail/K3Parts"
-import RejectReasonBox from "@/features/settlement/components/detail/RejectReasonBox"
+import RejectReasonBox from "@/common/components/RejectReasonBox/RejectReasonBox"
 import {
   CASH_RECEIPT_ACCEPT,
   CASH_RECEIPT_API_READY,
@@ -283,16 +283,25 @@ export default function SettlementPanel(props: {
             {cashReceipt.status === "REJECTED" && (
               <RejectReasonBox
                 className="mt-3.5"
-                reason={
-                  cashReceipt.rejectReason ?? `${withSubject(brand)} 반려했어요`
-                }
                 meta={`${brand} · ${formatMonthDayTime(cashReceipt.rejectedAt)}`}
-                actionLabel="다시 올리기"
-                actionDisabled={
-                  !CASH_RECEIPT_API_READY || props.isSubmittingCashReceipt
+                action={
+                  <Btn
+                    variant="secondary"
+                    className="w-full"
+                    disabled={
+                      !CASH_RECEIPT_API_READY || props.isSubmittingCashReceipt
+                    }
+                    onClick={() => cashPickerRef.current?.click()}
+                  >
+                    다시 올리기
+                  </Btn>
                 }
-                onAction={() => cashPickerRef.current?.click()}
-              />
+              >
+                <b>
+                  {cashReceipt.rejectReason ??
+                    `${withSubject(brand)} 반려했어요`}
+                </b>
+              </RejectReasonBox>
             )}
             <FileUpload
               key={cashReceipt.status}

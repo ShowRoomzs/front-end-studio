@@ -129,48 +129,6 @@ export function RequestBox(props: {
 }
 
 /**
- * 반려 사유 상자(12.10 공통 · T2c 계좌 변경 반려 · T12a 과세유형 반려 · 10 정산 D6b 현금영수증 반려가 같은 상자) —
- * 회색 바탕 + 「반려 사유」 라벨 + 사유 본문 + [다시 요청]. 값은 시안 12 `.wd-box`(S8 탈퇴 반려)와 같다.
- *
- * 공용 컴포넌트 후보다(정산 D6b도 같은 상자) — 공용 폴더는 다른 세션 담당이라 지금은 이 화면 안에 둔다.
- */
-export function RejectReasonBox(props: {
-  /** 무엇이 반려됐는지 — 「과세유형 변경 요청이 반려되었어요」 */
-  title: ReactNode
-  /** 라벨 뒤에 붙는 주체 · 시각 — 「운영팀 · 2027.07.06 15:10」 */
-  meta?: ReactNode
-  /** 사유 본문(운영자가 쓴 그대로) */
-  children: ReactNode
-  /** 사유 아래 한 줄 — 「정산은 지금 과세유형으로 계속돼요」 */
-  footnote?: ReactNode
-  action?: ReactNode
-  className?: string
-}) {
-  const { title, meta, children, footnote, action, className } = props
-
-  return (
-    <div
-      className={cn(
-        "rounded-[6px] bg-sz-n-50 px-3 py-2.5 text-[12px] leading-[1.6] text-sz-n-700 [&_b]:font-semibold [&_b]:text-sz-n-900",
-        className
-      )}
-    >
-      <p className="mb-1.5 font-semibold text-sz-n-900">{title}</p>
-      <span className="mb-0.5 block text-[11px] font-medium text-sz-n-500">
-        반려 사유{meta && <> · {meta}</>}
-      </span>
-      {children}
-      {footnote && (
-        <p className="mt-1.5 text-[11px] leading-[1.7] text-sz-n-500">
-          {footnote}
-        </p>
-      )}
-      {action && <div className="mt-2.5 flex justify-end">{action}</div>}
-    </div>
-  )
-}
-
-/**
  * 막힌 버튼 + 이유 한 줄(12.10 · T2b) — 버튼 바로 아래 오른쪽 정렬 회색 한 줄. 툴팁에 숨기지 않는다.
  * 에러가 아니라 대기라 경고색을 쓰지 않는다(시안 T2b 캡션 `--n-600`).
  */
