@@ -1,5 +1,6 @@
 import UploadingChip from "@/features/connections/components/Attachment/UploadingChip"
 import SystemCard from "@/features/connections/components/IssueThread/SystemCard"
+import EventCard from "@/features/connections/components/ThreadEvent/EventCard"
 import MessageBubble from "@/features/connections/components/MessageBubble/MessageBubble"
 import type { AdjustmentView } from "@/features/connections/services/adjustmentService"
 import type {
@@ -171,9 +172,16 @@ export default function MessageList(props: MessageListProps) {
 
         {messages.map((message, index) => {
           const dayMark = formatDayMark(message.createdAt)
+          const previous = index > 0 ? messages[index - 1] : null
           const showDayMark =
-            index === 0 ||
-            dayMark !== formatDayMark(messages[index - 1].createdAt)
+            !previous || dayMark !== formatDayMark(previous.createdAt)
+          // 같은 시각 자동 안내 여러 개는 붙여 쌓는다(시안 04b W4 「간격」 — gap 16 → 4)
+          const stacked =
+            !showDayMark &&
+            !!message.event &&
+            !!previous?.event &&
+            formatMessageTime(previous.createdAt) ===
+              formatMessageTime(message.createdAt)
 
           return (
             <div key={message.messageId} className="contents">
@@ -182,7 +190,13 @@ export default function MessageList(props: MessageListProps) {
                   {dayMark}
                 </div>
               )}
-              {message.messageType === "SYSTEM" ? (
+              {message.event ? (
+                <EventCard
+                  event={message.event}
+                  createdAt={message.createdAt}
+                  className={stacked ? "-mt-3" : undefined}
+                />
+              ) : message.messageType === "SYSTEM" ? (
                 <SystemCard message={message} view={issueView} />
               ) : (
                 <MessageBubble
