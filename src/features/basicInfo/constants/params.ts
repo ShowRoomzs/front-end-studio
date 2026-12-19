@@ -13,9 +13,10 @@ export const BASIC_INFO_QUERY_KEYS = {
 } as const
 
 /** 탭 — 시안 순서(계정 · 정산 정보). 기본 진입은 정산 정보(정산 상세 [계좌 확인]이 이곳으로 온다) */
+/** 탭 순서 정산 정보(기본) → 계정(시안 12 · 2026.12.09) */
 export const BASIC_INFO_TABS: Array<{ value: BasicInfoTab; label: string }> = [
-  { value: "account", label: "계정" },
   { value: "settlement", label: "정산 정보" },
+  { value: "account", label: "계정" },
 ]
 
 export const DEFAULT_BASIC_INFO_TAB: BasicInfoTab = "settlement"
@@ -78,14 +79,6 @@ export const WITHDRAWAL_CONDITION_VIEW: Record<
     linkLabel: "정산 관리 ›",
     linkTo: "/settlement",
   },
-}
-
-/**
- * 조건 내역 라벨 덮어쓰기 — 계약 `CONCLUSION_PENDING`은 기-05에서 「공구 생성 대기」가 됐다(기-04 상태명 정합).
- * 서버 라벨이 이미 바뀌었어도 같은 값이라 해가 없다.
- */
-export const CONDITION_BREAKDOWN_LABEL_OVERRIDE: Record<string, string> = {
-  CONCLUSION_PENDING: "공구 생성 대기",
 }
 
 /**

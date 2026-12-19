@@ -43,7 +43,7 @@ export const PROFILE_IMAGE_MIN_SIZE = 160
 
 /** 시안 `.hint` — 이미지 제약 안내. 상한값을 바꾸면 이 문구도 같이 고친다 */
 export const PROFILE_IMAGE_HINT =
-  "최소 160×160 · 정비율 · 최대 20MB · JPG · PNG · GIF"
+  "최소 160×160 · 비율 상관없음(올린 뒤 원 영역 조정) · 최대 20MB · JPG · PNG · GIF"
 
 /** 시안 `.err` 3종 — 이 화면에서 문구를 띄우는 건 중복·형식·파일뿐이다 */
 export const ERROR_MESSAGE = {
@@ -52,7 +52,7 @@ export const ERROR_MESSAGE = {
   IMAGE_TOO_LARGE:
     "20MB를 초과했습니다. 20MB 이하 JPG · PNG · GIF 파일을 올려주세요.",
   IMAGE_TYPE: "JPG · PNG · GIF 파일만 올릴 수 있습니다.",
-  IMAGE_TOO_SMALL: "최소 160×160 이상, 정비율 이미지를 올려주세요.",
+  IMAGE_TOO_SMALL: "최소 160×160 이상 이미지를 올려주세요.",
 } as const
 
 /** 시안 `.sel-sm` 갈매기표 — 셀렉트 배경 이미지 */

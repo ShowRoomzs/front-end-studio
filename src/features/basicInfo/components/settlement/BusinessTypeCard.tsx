@@ -256,7 +256,6 @@ function ChangeRequestPanel(props: {
       ) : (
         <RequestBox
           tone="warn"
-          badge={<StatusBadge variant="warning">반려</StatusBadge>}
           title={
             toBusiness
               ? "개인사업자 변경 요청이 반려되었습니다"

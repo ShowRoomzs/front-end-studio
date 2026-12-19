@@ -43,6 +43,7 @@ export const HOME_PATHS = {
   POST_LIST: "/posts",
   POST_NEW: "/posts/new",
   SHOWROOM: "/showroom",
+  SHOWROOM_PROFILE: "/showroom?tab=profile",
   SHOWROOM_STATS_7D: "/showroom?tab=stats&period=DAYS_7",
   basicInfo: (tab?: "settlement" | "account") =>
     tab ? `/basic-info?tab=${tab}` : "/basic-info",

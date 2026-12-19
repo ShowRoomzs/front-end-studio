@@ -37,7 +37,7 @@ function WithdrawalRequestForm(props: {
   return (
     <ModalShell
       isOpen
-      title="탈퇴 승인을 요청할까요?"
+      title="탈퇴를 요청할까요?"
       width={440}
       onClose={onClose}
       bodyClassName="max-h-[70vh] overflow-y-auto p-5"
@@ -56,7 +56,7 @@ function WithdrawalRequestForm(props: {
             onClick={() => onSubmit(reason)}
             className={buttonClass("danger")}
           >
-            승인 요청
+            탈퇴 요청
           </button>
         </>
       }

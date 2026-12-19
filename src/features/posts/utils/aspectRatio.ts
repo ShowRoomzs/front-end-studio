@@ -22,9 +22,7 @@ export interface CropWindow {
 }
 
 /**
- * 허용 범위 안이면 원본 비율 그대로, 벗어나면 가장 가까운 경계값 (§24-2).
- *
- * 사용자가 비율을 고르지 않는다 — 인스타와 같은 연속 범위 클램프다.
+ * 「원본」 비율 — 허용 범위 안이면 원본 비율 그대로, 벗어나면 가장 가까운 경계값 (§24-2).
  * 3:2 → 3:2 유지 / 16:9 → 1.91:1 / 9:16 → 4:5.
  */
 export function clampAspectRatio(ratio: number) {
@@ -113,14 +111,75 @@ export function resolveOutputSize(params: {
 }
 
 /**
- * 비율 칩 문구 — **표시만** 한다. 크롭 모달에도 비율 선택 컨트롤은 두지 않는다(§24-2).
+ * 사진 비율 버튼(시안 08 S3 · S9, 2026.12.08 확정) — 인스타와 같은 원본 · 1:1 · 4:5 · 16:9, 기본 = 원본.
+ * 고른 비율은 게시물 전체 사진에 적용된다. 넷 다 허용 범위(4:5 ~ 1.91:1) 안이다.
  */
-export function describeRatio(naturalWidth: number, naturalHeight: number) {
+export type AspectChoice = "ORIGINAL" | "SQUARE" | "PORTRAIT" | "LANDSCAPE"
+
+export const ASPECT_CHOICES: Array<{
+  value: AspectChoice
+  label: string
+  /** null = 원본(첫 번째 사진 비율을 범위 안으로 클램프) */
+  ratio: number | null
+}> = [
+  { value: "ORIGINAL", label: "원본", ratio: null },
+  { value: "SQUARE", label: "1:1", ratio: 1 },
+  { value: "PORTRAIT", label: "4:5", ratio: 4 / 5 },
+  { value: "LANDSCAPE", label: "16:9", ratio: 16 / 9 },
+]
+
+const CHOICE_TOLERANCE = 0.01
+
+/** 저장된 게시물 비율 → 버튼 — 고정 비율과 같으면 그 버튼, 아니면 원본 */
+export function choiceFromRatio(
+  ratio: number | null | undefined
+): AspectChoice {
+  if (!ratio || !Number.isFinite(ratio)) {
+    return "ORIGINAL"
+  }
+  const matched = ASPECT_CHOICES.find(
+    choice =>
+      choice.ratio !== null &&
+      Math.abs(choice.ratio - ratio) <= CHOICE_TOLERANCE
+  )
+  return matched?.value ?? "ORIGINAL"
+}
+
+/** 버튼이 정하는 게시물 비율 — 원본이면 originalRatio(첫 사진 클램프값 · 저장된 비율) */
+export function resolveChoiceRatio(
+  choice: AspectChoice,
+  originalRatio: number | null
+) {
+  return (
+    ASPECT_CHOICES.find(item => item.value === choice)?.ratio ?? originalRatio
+  )
+}
+
+function simplifiedRatio(width: number, height: number) {
+  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
+  const divisor = gcd(Math.round(width), Math.round(height)) || 1
+  const w = Math.round(width) / divisor
+  const h = Math.round(height) / divisor
+  // 약분해도 큰 수면(임의 해상도) 소수 한 자리로 — 「1.33:1」
+  return w <= 32 && h <= 32 ? `${w}:${h}` : `${(width / height).toFixed(2)}:1`
+}
+
+/**
+ * 「원본」이 범위 밖이라 잘릴 때 버튼 아래 한 줄(시안 S9) — 범위 안이면 null.
+ * 예: 「원본 3:4 → 세로 한도를 넘어 4:5로 맞췄어요」
+ */
+export function describeOriginalClamp(
+  naturalWidth: number,
+  naturalHeight: number
+) {
   const ratio = naturalWidth / naturalHeight
   if (isWithinAspectRange(ratio)) {
-    return "원본 맞춤"
+    return null
   }
-  return ratio > ASPECT_RATIO_MAX ? "1.91:1로 조정" : "4:5로 조정"
+  const source = simplifiedRatio(naturalWidth, naturalHeight)
+  return ratio > ASPECT_RATIO_MAX
+    ? `원본 ${source} → 가로 한도를 넘어 1.91:1로 맞췄어요`
+    : `원본 ${source} → 세로 한도를 넘어 4:5로 맞췄어요`
 }
 
 /** 소비자 피드 미리보기의 높이를 정하는 값 — 고정 높이 카드로 그리면 안 된다(§24-2) */

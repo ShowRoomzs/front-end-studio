@@ -18,6 +18,8 @@ import {
 } from "@/features/posts/hooks/usePostMutations"
 import type { StatsPeriod } from "@/features/posts/services/postInsightService"
 import type { PostDetailResponse } from "@/features/posts/services/postService"
+import RatioSegment from "@/features/posts/components/RatioSegment"
+import { choiceFromRatio } from "@/features/posts/utils/aspectRatio"
 import { formatDateTime } from "@/features/posts/utils/format"
 import { toPhotoDraft } from "@/features/posts/utils/photoDraft"
 import { useState } from "react"
@@ -85,9 +87,13 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
                   사진{" "}
                   <span className="font-normal text-sz-n-500">수정 불가</span>
                 </span>
-                <span className="text-[11px] font-normal text-sz-n-500 tabular-nums">
-                  {post.images.length} / {POST_IMAGE_MAX}
-                </span>
+                <div className="flex items-center gap-[9px]">
+                  {/* 노출 중지 중에는 사진을 고칠 수 없다 — 비율은 보여만 준다(시안 S8) */}
+                  <RatioSegment value={choiceFromRatio(ratio)} disabled />
+                  <span className="text-[11px] font-normal text-sz-n-500 tabular-nums">
+                    {post.images.length} / {POST_IMAGE_MAX}
+                  </span>
+                </div>
               </div>
               <PhotoGrid
                 cells={cells}

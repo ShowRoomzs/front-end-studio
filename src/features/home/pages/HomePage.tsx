@@ -11,6 +11,7 @@ import {
 import { useNow } from "@/features/home/hooks/useNow"
 import type { CreatorHome } from "@/features/home/types"
 import { formatTodayLine, kstDateKey } from "@/features/home/utils/date"
+import { cn } from "@/lib/utils"
 import { useState } from "react"
 
 /** 시안 `.fx-h` — 22px 제목 + 한 줄 */
@@ -57,18 +58,17 @@ function MainColumn(props: { home: CreatorHome; todayKey: string }) {
     )
   }
 
+  // 처리할 일은 카드 머리(「처리할 일 N」)가 제목을 대신한다(시안 03 · 2026.12.09)
   return (
-    <>
-      <Heading
-        title={`오늘 처리할 일 ${home.todos.length}건`}
-        description={
-          home.account.sanction
-            ? "정지 중에도 진행 중인 공구와 관련된 일은 처리할 수 있어요"
-            : `기한이 가까운 순이에요 · ${today}`
-        }
-      />
-      <TodoList todos={home.todos} todayKey={todayKey} />
-    </>
+    <TodoList
+      todos={home.todos}
+      todayKey={todayKey}
+      notice={
+        home.account.sanction
+          ? "정지 중에도 진행 중인 공구와 관련된 일은 처리할 수 있어요"
+          : null
+      }
+    />
   )
 }
 
@@ -125,6 +125,7 @@ export default function HomePage() {
   }
 
   const live = liveData !== undefined ? liveData : home.live
+  const hasTodoList = !home.guide.visible && home.todos.length > 0
 
   return (
     <div>
@@ -139,8 +140,13 @@ export default function HomePage() {
             isNewMember={home.guide.visible}
           />
         </div>
-        {/* 시안 `.side-c` padding-top 74px — 제목 줄 아래 첫 카드와 높이를 맞춘다 */}
-        <div className="flex flex-col gap-3 pt-[74px]">
+        {/* 시안 `.side-c` padding-top 74px — 제목 줄 아래 첫 카드와 높이를 맞춘다(할 일 카드는 제목이 카드 안이라 0) */}
+        <div
+          className={cn(
+            "flex flex-col gap-3",
+            hasTodoList ? "pt-0" : "pt-[74px]"
+          )}
+        >
           <RewardCard reward={home.reward} />
           <ShowroomCard showroom={home.showroom7d} />
         </div>

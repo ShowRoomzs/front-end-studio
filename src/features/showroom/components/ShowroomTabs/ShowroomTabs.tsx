@@ -8,9 +8,10 @@ import { cn } from "@/lib/utils"
 
 export type ShowroomTab = "profile" | "stats"
 
+/** 탭 순서 현황 → 프로필(시안 11 · 2026.12.08) — 사이드바 「쇼룸 관리」는 현황 탭이 기본으로 열린다 */
 const TABS: Array<{ value: ShowroomTab; label: string }> = [
-  { value: "profile", label: "쇼룸 프로필" },
   { value: "stats", label: "쇼룸 현황" },
+  { value: "profile", label: "쇼룸 프로필" },
 ]
 
 interface ShowroomTabsProps {
