@@ -1,0 +1,47 @@
+/*
+  과세유형(12.10 확정) — 사업자 인플루언서만 · 비사업자는 null. 면세사업자는 받지 않는다.
+  값 이름은 1210 백엔드용 문서 `influencer.tax_type` 그대로다(서버 미구현 · 2026-12-19 back-end 49247d3e 기준).
+  인플루언서가 직접 고르고 운영팀이 홈택스에서 확인한다(국세청 조회 API 안 씀).
+
+  쓰는 곳: 02 온보딩 · 12 기본정보 과세유형 변경 모달 — 같은 컴포넌트 `TaxTypeRadio`.
+*/
+
+export const TAX_TYPES = [
+  "GENERAL",
+  "SIMPLIFIED_INVOICE",
+  "SIMPLIFIED_RECEIPT",
+] as const
+
+export type TaxType = (typeof TAX_TYPES)[number]
+
+/** 운영팀 확인 상태 — `tax_type_status` */
+export type TaxTypeStatus = "PENDING" | "VERIFIED" | "REJECTED"
+
+/** 라디오 · 표시 라벨(시안 02 rev.4 · 12) */
+export const TAX_TYPE_LABEL: Record<TaxType, string> = {
+  GENERAL: "일반과세자",
+  SIMPLIFIED_INVOICE: "간이과세자 · 세금계산서 발급 가능",
+  SIMPLIFIED_RECEIPT: "간이과세자 · 세금계산서 발급 불가",
+}
+
+/** 증빙 한 줄(시안 12 `.radio-i .rs`) — 세금계산서 ↔ 현금영수증 */
+export const TAX_TYPE_EVIDENCE_NOTE: Record<TaxType, string> = {
+  GENERAL: "세금계산서를 발행해요",
+  SIMPLIFIED_INVOICE: "세금계산서를 발행해요",
+  SIMPLIFIED_RECEIPT: "세금계산서 대신 지출증빙용 현금영수증을 발급해요",
+}
+
+/** 라디오 아래 회색 한 줄(시안 02 `.help` · 12 `.hint`) */
+export const TAX_TYPE_HELP =
+  "홈택스 사업자 정보에서 확인할 수 있어요 · 고른 유형은 운영팀이 홈택스에서 확인해요"
+
+/** 세금계산서 대신 현금영수증을 내는 유형(간이 · 발급 불가) */
+export function issuesCashReceipt(taxType: TaxType | null | undefined) {
+  return taxType === "SIMPLIFIED_RECEIPT"
+}
+
+/**
+ * 서버가 과세유형을 받는지 — 아직 필드가 없어 DEV에서만 보이고 보낸다(배포본은 미노출).
+ * 백엔드가 `taxType`을 받으면 `true`로 바꾸면 된다.
+ */
+export const TAX_TYPE_AVAILABLE = import.meta.env.DEV

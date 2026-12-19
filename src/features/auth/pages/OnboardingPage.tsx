@@ -15,6 +15,12 @@ import {
 import { useCookie } from "@/common/hooks/useCookie"
 import { useGetBanks } from "@/common/hooks/useGetBanks"
 import { COOKIE_NAME } from "@/common/constants/cookie"
+import TaxTypeRadio from "@/common/components/TaxTypeRadio/TaxTypeRadio"
+import {
+  issuesCashReceipt,
+  TAX_TYPE_AVAILABLE,
+  type TaxType,
+} from "@/common/constants/taxType"
 import { QUERY_KEYS } from "@/common/constants/queryKeys"
 import { AcctNumberField } from "@/features/auth/components/AcctNumberField"
 import { NoticeBox } from "@/features/auth/components/NoticeBox"
@@ -54,6 +60,8 @@ type OnboardingForm = {
   businessType: CreatorBusinessType
   businessRegistrationNumber: string
   businessLicenseImageUrl: string
+  /** 사업자만 · 12.10 과세유형 3값 — 서버 미구현이라 DEV에서만 노출 · 필수(TAX_TYPE_AVAILABLE) */
+  taxType: TaxType | null
   /** 비사업자만 — 사업자로 바꾸면 등록 해제된다(shouldUnregister) */
   residentNumber: ResidentNumberValue
   bankCode: string
@@ -64,10 +72,10 @@ type OnboardingForm = {
 const EMPTY_RESIDENT_NUMBER: ResidentNumberValue = { front: "", back: "" }
 
 /**
- * ui-studio-03-onboarding (rev.3) — 승인 후 첫 로그인 시 강제 진입하는 활성화 게이트.
+ * ui-studio-02-onboarding (rev.4) — 승인 후 첫 로그인 시 강제 진입하는 활성화 게이트.
  *
  * 상태 4종은 별도 라우팅이 아니라 같은 화면의 유효성 결과 차이다:
- *   A 초기(개인·비사업자 기본값) · B 사업자 선택(필드 2개 조건부 노출)
+ *   A 초기(개인·비사업자 기본값) · B 사업자 선택(사업자등록번호 · 등록증 · 과세유형 조건부 노출)
  *   C 유효성 에러 · D 활성화(필수 전체 유효)
  *
  * ⚠️ rev.1(카드 520px·컨트롤 44px·자체 파일 컴포넌트)은 폐기됐다.
@@ -105,6 +113,7 @@ export default function OnboardingPage() {
       businessType: "INDIVIDUAL",
       businessRegistrationNumber: "",
       businessLicenseImageUrl: "",
+      taxType: null,
       residentNumber: EMPTY_RESIDENT_NUMBER,
       bankCode: BANK_PLACEHOLDER,
       accountNumber: "",
@@ -115,6 +124,7 @@ export default function OnboardingPage() {
   const businessType = useWatch({ control, name: "businessType" })
   const showroomName = useWatch({ control, name: "showroomName" })
   const isBusiness = businessType === "BUSINESS"
+  const taxType = useWatch({ control, name: "taxType" })
 
   const { data: banks, isLoading: banksLoading } = useGetBanks()
 
@@ -228,6 +238,9 @@ export default function OnboardingPage() {
           ? {
               businessRegistrationNumber: values.businessRegistrationNumber,
               businessLicenseImageUrl: values.businessLicenseImageUrl,
+              ...(TAX_TYPE_AVAILABLE && values.taxType
+                ? { taxType: values.taxType }
+                : {}),
             }
           : {
               // 숫자 13자리(서버는 하이픈도 받지만 정제된 값으로 보낸다)
@@ -375,8 +388,9 @@ export default function OnboardingPage() {
               />
               {!isBusiness && (
                 <p className="text-[11px] text-sz-n-500">
-                  리워드는 SHOWROOMZ가 지급하며, 비사업자는 3.3%(소득세 ·
-                  지방소득세)를 원천징수한 뒤 입금돼요.
+                  리워드는 브랜드가 지급하고 SHOWROOMZ가 위임받아 대신 입금해요.
+                  비사업자는 3.3%(사업소득 · 소득세 · 지방소득세)를 원천징수한
+                  뒤 입금돼요.
                 </p>
               )}
             </div>
@@ -447,12 +461,46 @@ export default function OnboardingPage() {
               )}
             />
 
-            {/* rev.3 ② — 사업자는 주민번호 대신 세금계산서 안내 1회 */}
-            <NoticeBox className="mb-4">
-              세금계산서는 <b>SHOWROOMZ 앞으로 발행</b>해요(리워드는{" "}
-              <b>부가세 포함</b> 금액 · 공급가 = 리워드 ÷ 1.1). 정산이 확정되면
-              홈택스에서 발행하고 승인번호를 입력하면 확인 후 지급돼요.
-            </NoticeBox>
+            {/* rev.4 — 과세유형 3값(12.10). 서버 필드가 생기기 전엔 DEV에서만 보인다 */}
+            {TAX_TYPE_AVAILABLE && (
+              <>
+                <label className="mb-1.5 block text-[12px] font-medium text-sz-n-600">
+                  과세유형
+                  <RequiredMark />
+                  <OptionalNote>(사업자 선택 시)</OptionalNote>
+                </label>
+                <Controller
+                  control={control}
+                  name="taxType"
+                  shouldUnregister
+                  defaultValue={null}
+                  rules={{ validate: value => value !== null }}
+                  render={({ field }) => (
+                    <TaxTypeRadio
+                      className="mb-4"
+                      value={field.value}
+                      onChange={field.onChange}
+                      disabled={isSubmitting}
+                    />
+                  )}
+                />
+              </>
+            )}
+
+            {/* rev.4 — 사업자는 주민번호 대신 증빙 안내 1회 · 간이(발급 불가)는 현금영수증 */}
+            {issuesCashReceipt(taxType) ? (
+              <NoticeBox className="mb-4">
+                세금계산서 대신 <b>지출증빙용 현금영수증</b>을 공구를 진행한
+                브랜드 사업자등록번호로 발급해요(부가세 구분 없음). 정산이
+                확정되면 발급하고 <b>파일을 올리면</b> 브랜드 확인 후 지급돼요.
+              </NoticeBox>
+            ) : (
+              <NoticeBox className="mb-4">
+                세금계산서는 <b>공구를 진행한 브랜드 앞으로 발행</b>
+                해요(리워드에 부가세 포함). 정산이 확정되면 홈택스에서 발행하고{" "}
+                <b>파일을 올리면</b> 확인 후 지급돼요.
+              </NoticeBox>
+            )}
           </>
         )}
 
@@ -614,9 +662,9 @@ export default function OnboardingPage() {
         />
 
         <NoticeBox className="mb-5">
-          {/* ui-studio-06 ②-B 정정 — 실제 위치는 기본정보 관리 › 정산 정보 */}
-          사업자 여부·정산 계좌는 입력 후에도 <b>기본정보 관리 › 정산 정보</b>
-          에서 계속 수정할 수 있어요.
+          {/* rev.4 — 「쇼룸 관리」 → 「기본정보 관리」 */}
+          사업자 여부·정산 계좌는 입력 후에도 <b>기본정보 관리</b>에서 계속
+          수정할 수 있어요.
         </NoticeBox>
 
         <button
