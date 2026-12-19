@@ -1,3 +1,4 @@
+import RejectReasonBox from "@/common/components/RejectReasonBox/RejectReasonBox"
 import { Link } from "react-router-dom"
 
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
@@ -16,7 +17,6 @@ import {
   KvRow,
   NoteBox,
   ReadonlyInput,
-  RejectReasonBox,
   RequestBox,
 } from "@/features/basicInfo/components/parts"
 import { buttonClass } from "@/features/basicInfo/components/styles"
