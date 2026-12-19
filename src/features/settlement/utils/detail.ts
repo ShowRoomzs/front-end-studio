@@ -1,5 +1,7 @@
 import type { PanelStepState } from "@/common/components/DetailLayout/DetailLayout"
+import { subjectJosa } from "@/features/performance/utils/format"
 import type {
+  EvidenceType,
   SettlementConfirmReason,
   SettlementDetail,
   SettlementPayoutRow,
@@ -13,11 +15,33 @@ import {
 } from "@/features/settlement/utils/format"
 
 /*
-  정산 상세(시안 10 D1 ~ D5c · rev.5 S1) 판정 — 카드 · 패널이 같은 규칙을 쓰도록 한곳에 둔다.
+  정산 상세(시안 10 D1 ~ D6c · rev.6) 판정 — 카드 · 패널이 같은 규칙을 쓰도록 한곳에 둔다.
 */
 
 export const isBusiness = (detail: SettlementDetail) =>
   detail.settlement.creatorBusinessType === "BUSINESS"
+
+/**
+ * 증빙 유형(12.10) — 서버 `evidenceType`이 오면 그 값. 아직 없어서(origin/main 49247d3e) 없으면 세무 구분으로
+ * 가른다(사업자 = 세금계산서 · 비사업자 = 원천징수). 현금영수증 갈래는 서버가 값을 줄 때만 열린다.
+ */
+export function evidenceType(detail: SettlementDetail): EvidenceType {
+  return (
+    detail.settlement.evidenceType ??
+    (isBusiness(detail) ? "TAX_INVOICE" : "WITHHOLDING")
+  )
+}
+
+/** 간이과세자(세금계산서 발급 불가) — 지출증빙용 현금영수증 갈래(시안 D6 ~ D6c) */
+export const isCashReceipt = (detail: SettlementDetail) =>
+  evidenceType(detail) === "CASH_RECEIPT"
+
+/** 현금영수증 공급받는자(브랜드) 상호 — 블록이 없으면 정산의 브랜드명 */
+export const cashReceiptRecipient = (detail: SettlementDetail) =>
+  detail.cashReceipt?.recipientName ?? detail.settlement.brandName
+
+/** 「데일리랩이」 · 「글로우랩이」 · 「뮤엘가」 — 브랜드명 + 주격 조사 */
+export const withSubject = (name: string) => `${name}${subjectJosa(name)}`
 
 /**
  * 리워드 = 부가세 포함(2026-11-10 · 서버가 정산마다 스냅샷) — 실지급액이 리워드 그대로면 부가세는 그 안에서 나뉜 것이다.
@@ -26,11 +50,32 @@ export const isBusiness = (detail: SettlementDetail) =>
  */
 export const isVatInclusive = (detail: SettlementDetail) =>
   isBusiness(detail) &&
+  !isCashReceipt(detail) &&
   detail.breakdown.creatorPayoutAmount === detail.breakdown.rewardAfterClawback
 
 /** 원천징수율 = 소득세 + 지방소득세(서버 소수 율) */
 export const withholdingRatio = (detail: SettlementDetail) =>
   detail.breakdown.withholdingIncomeRate + detail.breakdown.withholdingLocalRate
+
+/** 소수 율을 정수(10만 분율)로 — 0.03 × 금액을 부동소수로 곱하면 내림이 1원 어긋날 수 있다 */
+const toPer100k = (rate: number) => Math.round(rate * 100_000)
+
+/**
+ * 원천징수 두 줄(12.10 · 시안 D1 「918,000 → 27,540 + 2,754」) — 서버가 `incomeTax` · `localTax`를 주면 그 값.
+ * 아직 없어서 서버와 같은 식으로 나눈다: 소득세 = 내림(기준 × 소득세율) · 지방소득세 = 합계 − 소득세
+ * (서버 `SettlementCalculator`가 각각 내림해 더한 값이 `withholdingAmount`이고, 서버의 원천징수 명세
+ * `CreatorSettlementDocumentService`도 같은 식으로 나눈다). 기준 = 판매 리워드(차감 폐지 뒤 `rewardAfterClawback`).
+ */
+export function withholdingSplit(detail: SettlementDetail) {
+  const b = detail.breakdown
+  if (b.incomeTax !== undefined && b.localTax !== undefined) {
+    return { income: b.incomeTax, local: b.localTax }
+  }
+  const income = Math.floor(
+    (b.rewardAfterClawback * toPer100k(b.withholdingIncomeRate)) / 100_000
+  )
+  return { income, local: b.withholdingAmount - income }
+}
 
 /** 내 지급 행(서버가 첫 행으로 내린다) */
 export const myPayoutRow = (
@@ -114,6 +159,8 @@ export interface HistoryEntry {
  */
 export function buildHistory(detail: SettlementDetail) {
   const { timeline, adjustment, taxInvoice } = detail
+  const cash = isCashReceipt(detail)
+  const cashReceipt = cash ? (detail.cashReceipt ?? null) : null
   const entries: Array<HistoryEntry> = []
 
   if (
@@ -146,8 +193,38 @@ export function buildHistory(detail: SettlementDetail) {
   if (timeline.confirmedAt) {
     const base = CONFIRM_HISTORY_LABEL[timeline.confirmReason ?? "AUTO"]
     entries.push({
-      label: taxInvoice ? `${base} · 발행 요청` : base,
+      label: taxInvoice
+        ? `${base} · 발행 요청`
+        : cash
+          ? `${base} · 발급 요청`
+          : base,
       at: timeline.confirmedAt,
+    })
+  }
+
+  // 현금영수증(D6 ~ D6c) — 확인 주체가 브랜드라 반려 · 확인에 브랜드명을 붙인다
+  if (cashReceipt?.submittedAt) {
+    const resubmitted =
+      !!cashReceipt.rejectedAt &&
+      toTime(cashReceipt.submittedAt) > toTime(cashReceipt.rejectedAt)
+    entries.push({
+      label: resubmitted ? "현금영수증 파일 다시 제출" : "현금영수증 파일 제출",
+      at: cashReceipt.submittedAt,
+    })
+  }
+  if (cashReceipt?.rejectedAt) {
+    entries.push({
+      label: `현금영수증 반려 · ${cashReceiptRecipient(detail)}`,
+      at: cashReceipt.rejectedAt,
+    })
+  }
+  if (cashReceipt?.status === "CONFIRMED" && cashReceipt.confirmedAt) {
+    entries.push({
+      label:
+        cashReceipt.confirmedBy === "AUTO"
+          ? "현금영수증 자동 확인 · 확인 기한 경과"
+          : `현금영수증 확인 · ${cashReceiptRecipient(detail)}`,
+      at: cashReceipt.confirmedAt,
     })
   }
 
@@ -186,8 +263,9 @@ export interface StepEntry {
 }
 
 /**
- * 진행 단계(rev.5 ①) — 비사업자 = 정산 확인 → 지급 예정 → 지급 완료(조정 요청 시 「조정 협의」),
- * 사업자 = 정산 확인 → 세금계산서 제출 → 운영팀 확인 → 지급.
+ * 진행 단계(rev.5 ① · rev.6) — 비사업자 = 정산 확인 → 지급 예정 → 지급 완료(조정 요청 시 「조정 협의」),
+ * 사업자 = 정산 확인 → 세금계산서 제출 → 운영팀 확인 → 지급,
+ * 간이(발급 불가) = 정산 확인 → 현금영수증 제출 → 브랜드 확인 → 지급.
  */
 export function buildSteps(detail: SettlementDetail): Array<StepEntry> {
   const { status } = detail.settlement
@@ -235,6 +313,56 @@ export function buildSteps(detail: SettlementDetail): Array<StepEntry> {
             state: "done",
           }
     )
+  }
+
+  if (isCashReceipt(detail)) {
+    const receipt = detail.cashReceipt ?? null
+    const state = receipt?.status
+    const auto = receipt?.confirmedBy === "AUTO"
+    steps.push({
+      label: "현금영수증 제출",
+      meta:
+        state === "REQUIRED"
+          ? "지금"
+          : state === "REJECTED"
+            ? "다시 제출"
+            : receipt?.submittedAt
+              ? formatMonthDay(receipt.submittedAt)
+              : "—",
+      state:
+        state === "SUBMITTED" || state === "CONFIRMED"
+          ? "done"
+          : state === "REQUIRED" || state === "REJECTED"
+            ? "current"
+            : "todo",
+    })
+    steps.push({
+      label: "브랜드 확인",
+      meta:
+        state === "SUBMITTED"
+          ? receipt?.autoConfirmDueDate
+            ? `${formatMonthDay(receipt.autoConfirmDueDate)}까지 · 지나면 자동`
+            : "확인 중"
+          : state === "CONFIRMED"
+            ? `${formatMonthDay(receipt?.confirmedAt ?? null)}${auto ? " 자동" : ""}`
+            : "—",
+      state:
+        state === "CONFIRMED"
+          ? "done"
+          : state === "SUBMITTED"
+            ? "current"
+            : "todo",
+    })
+    steps.push({
+      label: "지급",
+      meta: paid
+        ? formatMonthDay(timeline.paidAt)
+        : state === "CONFIRMED" && timeline.payoutDueDate
+          ? `${formatMonthDay(timeline.payoutDueDate)} 예정`
+          : "—",
+      state: paid || state === "CONFIRMED" ? "current" : "todo",
+    })
+    return steps
   }
 
   if (business) {

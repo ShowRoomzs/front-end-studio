@@ -20,6 +20,7 @@ import {
 import {
   CONFIRM_REASON_TEXT,
   PAYOUT_HOLD_SANCTION_LABEL,
+  WITHHOLDING_FILING_TEXT,
 } from "@/features/settlement/constants/params"
 import { useGetSettlementItems } from "@/features/settlement/hooks/useSettlementQueries"
 import type {
@@ -29,13 +30,16 @@ import type {
 } from "@/features/settlement/types"
 import {
   isBusiness,
+  isCashReceipt,
   isVatInclusive,
   myPayoutRow,
   payoutDue,
   supplyAndVat,
   withholdingRatio,
+  withholdingSplit,
 } from "@/features/settlement/utils/detail"
 import {
+  filingMonthDay,
   formatFullDate,
   formatMinusWon,
   formatMonthDay,
@@ -50,8 +54,8 @@ import { cn } from "@/lib/utils"
 import { useState } from "react"
 
 /*
-  정산 상세 왼쪽 카드(시안 10 rev.5 S1) — 순서: (조정 내역 · 세금계산서 발행 정보) → 금액 → 지급 경로 → 명세 →
-  지급 정보. 카드마다 제목 · 결론 문장(핵심 값만 인디고) · 회색 한 줄. 행동 버튼은 오른쪽 패널에만 둔다.
+  정산 상세 왼쪽 카드(시안 10 rev.6) — 순서: (조정 내역 · 세금계산서 | 현금영수증 발급 정보) → 금액 → 지급 경로 →
+  명세 → 지급 정보. 카드마다 제목 · 결론 문장(핵심 값만 인디고) · 회색 한 줄. 행동 버튼은 오른쪽 패널에만 둔다.
 */
 
 type Props = { detail: SettlementDetail }
@@ -206,6 +210,7 @@ export function AmountCard({ detail }: Props) {
   const b = detail.breakdown
   const status = detail.settlement.status
   const business = isBusiness(detail)
+  const cash = isCashReceipt(detail)
   const inclusive = isVatInclusive(detail)
   const reviewing = status === "REVIEWING"
   const adjusting = status === "ADJUSTING"
@@ -213,6 +218,7 @@ export function AmountCard({ detail }: Props) {
   // 합의 확정이면 판매 리워드가 원래 금액과 다르다
   const changed = b.rewardAmount !== b.originalRewardAmount
   const { supply, vat } = supplyAndVat(detail)
+  const withholding = withholdingSplit(detail)
 
   const conclusion = reviewing ? (
     <>
@@ -223,6 +229,11 @@ export function AmountCard({ detail }: Props) {
     <>
       원래 금액은 <Em>{formatWon(b.rewardAmount)}</Em>이고, 합의하면 그 금액으로
       바뀌어요
+    </>
+  ) : cash ? (
+    <>
+      사업자라 원천징수 없이 <Em>{formatWon(b.creatorPayoutAmount)}</Em> 전액을
+      받아요
     </>
   ) : business ? (
     inclusive ? (
@@ -278,7 +289,15 @@ export function AmountCard({ detail }: Props) {
         <WfRow kind="sub" label="판매 리워드" note={rewardNote}>
           {formatWon(b.rewardAmount)}
         </WfRow>
-        {business ? (
+        {cash ? (
+          // 간이(발급 불가) — 공급가 · 부가세를 나누지 않는다(시안 D6 ~ D6c)
+          <WfRow
+            label="부가세"
+            note="간이과세(세금계산서 발급 불가) · 사업자는 원천징수 없음"
+          >
+            구분 없음
+          </WfRow>
+        ) : business ? (
           <WfRow
             label="부가세"
             note={
@@ -290,13 +309,23 @@ export function AmountCard({ detail }: Props) {
             {inclusive ? "포함" : `+${formatWon(b.creatorVatAmount)}`}
           </WfRow>
         ) : (
-          <WfRow
-            kind="minus"
-            label="원천징수"
-            note={`${withholdingRateText(detail)} · 비사업자`}
-          >
-            {formatMinusWon(b.withholdingAmount)}
-          </WfRow>
+          // 원천징수 두 줄(12.10) — 소득세 · 지방소득세 각각 원 단위 내림 후 합산(3.3% 한 줄 합계 행 삭제)
+          <>
+            <WfRow
+              kind="minus"
+              label="원천징수 · 소득세"
+              note={`${formatRatio(b.withholdingIncomeRate)} · 비사업자`}
+            >
+              {formatMinusWon(withholding.income)}
+            </WfRow>
+            <WfRow
+              kind="minus"
+              label="원천징수 · 지방소득세"
+              note={`${formatRatio(b.withholdingLocalRate)} · 소득세의 10%`}
+            >
+              {formatMinusWon(withholding.local)}
+            </WfRow>
+          </>
         )}
         <WfRow
           kind="tot"
@@ -304,11 +333,13 @@ export function AmountCard({ detail }: Props) {
           note={
             adjusting
               ? "원래 금액 기준"
-              : business
-                ? inclusive
-                  ? "판매 리워드 = 세금계산서 합계"
-                  : "판매 리워드 + 부가세 = 세금계산서 합계"
-                : undefined
+              : cash
+                ? "판매 리워드 = 현금영수증 금액"
+                : business
+                  ? inclusive
+                    ? "판매 리워드 = 세금계산서 합계"
+                    : "판매 리워드 + 부가세 = 세금계산서 합계"
+                  : undefined
           }
         >
           {formatWon(b.creatorPayoutAmount)}
@@ -316,11 +347,13 @@ export function AmountCard({ detail }: Props) {
       </WfTable>
       <K3Note>
         플랫폼 · 결제 수수료는 내 리워드에서 빠지지 않아요 ·{" "}
-        {business
-          ? inclusive
-            ? "사업자는 원천징수 없이 리워드 전액(부가세 포함)을 받아요"
-            : "사업자는 원천징수 없이 부가세를 더해 받아요"
-          : "교환 · 반려 재발송비는 리워드 계산에 넣지 않아요"}{" "}
+        {cash
+          ? "사업자는 원천징수 없이 리워드 전액을 받아요"
+          : business
+            ? inclusive
+              ? "사업자는 원천징수 없이 리워드 전액(부가세 포함)을 받아요"
+              : "사업자는 원천징수 없이 부가세를 더해 받아요"
+            : "교환 · 반려 재발송비는 리워드 계산에 넣지 않아요"}{" "}
         · {NO_CLAWBACK_TEXT}
       </K3Note>
     </K3Card>
@@ -347,9 +380,10 @@ function myRowToneClass(row: SettlementPayoutRow) {
  */
 export function PayoutRouteCard({ detail }: Props) {
   const business = isBusiness(detail)
+  const cash = isCashReceipt(detail)
   const inclusive = isVatInclusive(detail)
   const adjusting = detail.settlement.status === "ADJUSTING"
-  const paid = detail.settlement.status === "PAID"
+  const paidAt = detail.timeline.paidAt
   const mine = myPayoutRow(detail)
   const amount = mine?.amount ?? detail.breakdown.creatorPayoutAmount
 
@@ -378,11 +412,13 @@ export function PayoutRouteCard({ detail }: Props) {
               <TbEx>
                 {adjusting
                   ? "원래 금액 기준"
-                  : business
-                    ? inclusive
-                      ? "판매 리워드 · 부가세 포함"
-                      : "판매 리워드 + 부가세"
-                    : "판매 리워드 − 원천징수"}
+                  : cash
+                    ? "판매 리워드 · 전액"
+                    : business
+                      ? inclusive
+                        ? "판매 리워드 · 부가세 포함"
+                        : "판매 리워드 + 부가세"
+                      : "판매 리워드 − 원천징수"}
               </TbEx>
             </td>
             <td className={cn(TB_CELL, TB_NUM)}>
@@ -405,10 +441,11 @@ export function PayoutRouteCard({ detail }: Props) {
               <td className={cn(TB_CELL, TB_NUM)}>
                 {formatWon(detail.breakdown.withholdingAmount)}
               </td>
+              {/* 12.10 — 신고 주체는 세무 · 법률 회신 전까지 적지 않는다(「SHOWROOMZ가 신고 · 납부」 삭제) */}
               <td className={cn(TB_CELL, TB_NUM)}>
-                {paid
-                  ? `${detail.withholding?.receiptIssuer ?? "SHOWROOMZ"}가 신고 · 납부`
-                  : "지급 시 신고 · 납부"}
+                {paidAt
+                  ? `${filingMonthDay(paidAt)} 신고 · 납부`
+                  : WITHHOLDING_FILING_TEXT}
               </td>
             </tr>
           )}
@@ -550,6 +587,7 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
   const payment = detail.payment
   const timeline = detail.timeline
   const business = isBusiness(detail)
+  const cash = isCashReceipt(detail)
   const hold = detail.settlement.payoutHold
   const paidAt = payment?.paidAt ?? timeline.paidAt
   const reviewing = status === "REVIEWING"
@@ -567,9 +605,11 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
             ? hold.sanction
               ? PAYOUT_HOLD_SANCTION_LABEL
               : hold.label
-            : business
-              ? "세금계산서 확인 후 지급"
-              : undefined
+            : cash
+              ? "브랜드 확인 후 지급"
+              : business
+                ? "세금계산서 확인 후 지급"
+                : undefined
 
   const due = payoutDue(detail)
   const receipt = detail.withholding
@@ -647,14 +687,17 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
           </>
         )}
         <InfRow label="세금 처리">
-          {business
-            ? "사업자 · 세금계산서 발행"
-            : `원천징수 ${formatRatio(withholdingRatio(detail))} · 비사업자`}
+          {cash
+            ? "사업자 · 간이과세(세금계산서 발급 불가) · 지출증빙용 현금영수증"
+            : business
+              ? "사업자 · 세금계산서 발행"
+              : `원천징수 ${formatRatio(withholdingRatio(detail))} · 비사업자`}
         </InfRow>
         {!business && (
           <InfRow label="증빙">
+            {/* 12.10 — 원천징수의무자 = 브랜드(소득세법 제127조②) · 발급은 위임받은 SHOWROOMZ */}
             {status === "PAID" && receipt
-              ? `원천징수영수증 · 발행 ${receipt.receiptIssuer}${receipt.receiptAvailable ? "" : " · 만드는 중"}`
+              ? `원천징수영수증 · 원천징수의무자 ${detail.settlement.brandName} · SHOWROOMZ가 위임받아 발급${receipt.receiptAvailable ? "" : " · 만드는 중"}`
               : "원천징수영수증 · 지급 완료 시 발급"}
           </InfRow>
         )}

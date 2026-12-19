@@ -101,6 +101,11 @@ export function nextDay(date: string) {
   return toDay(date).add(1, "day").format("YYYY-MM-DD")
 }
 
+/** 원천징수 신고 · 납부일 — 지급 다음 달 10일(시안 D4 「09.02 지급 → 10.10 신고 · 납부」) */
+export function filingMonthDay(paidAt: string) {
+  return toDay(paidAt).add(1, "month").date(10).format("MM.DD")
+}
+
 /** 시각 순 정렬용 */
 export function toTime(date: string) {
   return toDay(date).valueOf()

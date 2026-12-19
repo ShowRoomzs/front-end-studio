@@ -6,6 +6,7 @@ import {
 import { settlementService } from "@/features/settlement/services/settlementService"
 import type {
   AdjustmentRequestBody,
+  CashReceiptSubmitBody,
   SettlementListParams,
   TaxInvoiceSubmitBody,
 } from "@/features/settlement/types"
@@ -112,6 +113,22 @@ export function useRequestAdjustment() {
       body: AdjustmentRequestBody
     }) =>
       settlementService.requestAdjustment(
+        variables.settlementId,
+        variables.body
+      ),
+    onSuccess: invalidate,
+  })
+}
+
+/** 현금영수증 파일 제출(D6 · D6b) — 서버 API가 없어 개발 서버 목업만 동작한다 */
+export function useSubmitCashReceipt() {
+  const invalidate = useInvalidateSettlement()
+  return useMutation({
+    mutationFn: (variables: {
+      settlementId: number
+      body: CashReceiptSubmitBody
+    }) =>
+      settlementService.submitCashReceipt(
         variables.settlementId,
         variables.body
       ),

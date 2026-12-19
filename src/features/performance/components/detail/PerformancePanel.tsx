@@ -31,6 +31,7 @@ import type { ReactNode } from "react"
 /*
   09 성과 관리 상세 오른쪽 고정 패널(K3) — 상태 문장 → 내 리워드(판매 리워드 + 고정 지급비 합산 · 세전 · 계약 기준)
   → 진행 3단계(집계 중 → 정산 확인 → 정산 완료) → 버튼 → 이력.
+  사업자 판매 리워드는 부가세 포함 금액이다(12.10 · 리워드 = 부가세 포함 2026-11-10~ · 서버 `Payout.businessType`).
   돈은 정산 행 그대로다(서버) — 확정 전에는 합계 대신 「정산 후 확정」 · 「합의 후 확정」을 그린다.
   성과 화면은 해석 화면이라 조정 응답 버튼이 없다 — [이슈 스레드 열기]로만 보낸다.
 
@@ -116,6 +117,31 @@ export function PerformancePanel(props: {
   const agreedOn = reward.adjustment
     ? formatEventMonthDay(reward.adjustment.agreedAt)
     : null
+  const business = reward.payout.businessType === "BUSINESS"
+  /**
+   * 리워드 = 부가세 포함(2026-11-10~) — 확정 뒤에는 실지급액이 확정 판매 리워드와 같은지로 가린다(그 전
+   * 정산은 리워드에 부가세를 더해 지급했다). 확정 전 공구는 지금 정책(포함)이다.
+   */
+  const vatInclusive =
+    business &&
+    (stage !== "CONFIRMED" ||
+      reward.payout.amount === null ||
+      reward.payout.amount === reward.finalRewardAmount)
+  /** 12.10 — 사업자 판매 리워드 줄에 「부가세 포함」을 붙인다 */
+  const vatTag = business
+    ? vatInclusive
+      ? " · 부가세 포함"
+      : " · 부가세 별도"
+    : ""
+  /**
+   * 실지급 줄 보조문 — 서버 문장(「비사업자 · 3.3% 원천징수는 SHOWROOMZ가 신고」)은 12.10에 폐기된 신고 주체
+   * 표기라 화면 문구로 바꾼다(시안 09 「원천징수 후 금액」 · 「리워드 전액 · 부가세 포함」).
+   */
+  const payoutNote = business
+    ? vatInclusive
+      ? "리워드 전액 · 부가세 포함"
+      : "판매 리워드 + 부가세"
+    : "원천징수(소득세 3% · 지방소득세 0.3%) 후 금액"
 
   // ---------------------------------------------------------------- 상태 문장
 
@@ -169,7 +195,7 @@ export function PerformancePanel(props: {
     <AmountRow
       label="실지급(판매 리워드)"
       value={formatWonOrDash(reward.payout.amount)}
-      sub={reward.payout.note}
+      sub={payoutNote}
     />
   )
 
@@ -178,7 +204,7 @@ export function PerformancePanel(props: {
     rows = (
       <>
         <AmountRow
-          label="판매 리워드 · 원래"
+          label={`판매 리워드 · 원래${vatTag}`}
           value={formatWonOrDash(reward.originalRewardAmount)}
         />
         <AmountRow
@@ -187,7 +213,7 @@ export function PerformancePanel(props: {
           tone={reward.adjustment.delta > 0 ? "plus" : undefined}
         />
         <AmountRow
-          label="확정 판매 리워드"
+          label={`확정 판매 리워드${vatTag}`}
           value={formatWonOrDash(reward.finalRewardAmount)}
         />
         {fixedFeeRow}
@@ -198,7 +224,7 @@ export function PerformancePanel(props: {
     rows = (
       <>
         <AmountRow
-          label="판매 리워드 · 원래"
+          label={`판매 리워드 · 원래${vatTag}`}
           value={formatWonOrDash(reward.originalRewardAmount)}
         />
         {reward.myRequest && (
@@ -220,7 +246,7 @@ export function PerformancePanel(props: {
     rows = (
       <>
         <AmountRow
-          label="판매 리워드(예정)"
+          label={`판매 리워드(예정)${vatTag}`}
           value={formatWonOrDash(reward.originalRewardAmount)}
         />
         {fixedFeeRow}
@@ -230,7 +256,7 @@ export function PerformancePanel(props: {
     rows = (
       <>
         <AmountRow
-          label="판매 리워드"
+          label={`판매 리워드${vatTag}`}
           value={formatWonOrDash(reward.finalRewardAmount)}
         />
         {fixedFeeRow}
@@ -372,7 +398,13 @@ export function PerformancePanel(props: {
     <>
       <PanelCard>
         <PanelStatus title={title} sub={sub} />
-        <PanelAmount label="내 리워드 · 세전 · 계약 기준" amount={total} />
+        <PanelAmount
+          // 사업자는 원천징수가 없어 「세전」이 아니라 판매 리워드 줄에 「부가세 포함」을 적는다
+          label={
+            business ? "내 리워드 · 계약 기준" : "내 리워드 · 세전 · 계약 기준"
+          }
+          amount={total}
+        />
         <div className="mt-2">{rows}</div>
         <PanelSteps steps={steps} />
         <PanelActions>

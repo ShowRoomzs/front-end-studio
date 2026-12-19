@@ -1,11 +1,13 @@
 import { apiInstance } from "@/common/lib/apiInstance"
 import type { PageResponse } from "@/common/types/page"
+import { mockScenario } from "@/common/utils/devMock"
 import { paramsToSearchParams } from "@/common/utils/paramsToSearchParams"
 import {
   SETTLEMENT_STATUSES,
   type AdjustmentPreviewResponse,
   type AdjustmentRequestBody,
   type AdjustmentRequestResponse,
+  type CashReceiptSubmitBody,
   type CreatorProfileTaxInfo,
   type SettlementDetail,
   type SettlementItem,
@@ -24,9 +26,25 @@ import axios from "axios"
 
   조회 전용 화면이다. 쓰기는 [정산 조정 요청](POST adjustment)과 사업자 세금계산서 파일 [제출](POST tax-invoice)
   둘뿐이고, 협의 응답(proposals · accept · reject)은 이슈 스레드 화면의 몫이라 여기서 부르지 않는다.
+
+  간이과세자(세금계산서 발급 불가) 현금영수증(시안 10 rev.6 D6 ~ D6c)은 서버에 증빙 유형 · 상태 · 제출 · 파일
+  API가 아직 없다(12.10 백엔드용 2-2 요청). **개발 서버에서만** 상세 주소에 `?mock=d6 | d6a | d6b | d6c | d6c-auto`를
+  붙이면 목업(`settlement.mock.ts` · 동적 import라 배포 번들에 없다)으로 그리고, 제출 · 파일도 목업으로 동작한다.
+  배포본은 실 API만 부르고 제출 · 파일은 「준비 중」으로 잠근다(`CASH_RECEIPT_API_READY`).
 */
 
 const BASE_URL = "/creator/settlements"
+
+/** 개발 서버 `?mock=` — 현금영수증 갈래(D6 ~ D6c) */
+const CASH_RECEIPT_MOCK = /^d6(a|b|c|c-auto)?$/
+
+/** 배포본에서 현금영수증 API를 부르면 — 서버에 아직 없다 */
+const cashReceiptNotReady = () =>
+  new SettlementApiError({
+    code: "CASH_RECEIPT_NOT_READY",
+    serverMessage: "현금영수증 제출은 준비 중이에요.",
+    fallback: "현금영수증 제출은 준비 중이에요.",
+  })
 
 const SORTS: ReadonlyArray<string> = ["CREATED_DESC", "PAYOUT_DESC"]
 
@@ -151,6 +169,14 @@ export const settlementService = {
   },
 
   getDetail: async (settlementId: number) => {
+    const scenario = mockScenario()
+    if (import.meta.env.DEV && scenario && CASH_RECEIPT_MOCK.test(scenario)) {
+      const mock =
+        await import("@/features/settlement/services/settlement.mock")
+      if (mock.isCashReceiptMockScenario(scenario)) {
+        return mock.mockCashReceiptDetail(settlementId, scenario)
+      }
+    }
     const { data } = await apiInstance.get<SettlementDetail>(
       `${BASE_URL}/${settlementId}`,
       // 남의 정산 · 없음은 404 — 화면이 「찾을 수 없음」을 그린다
@@ -211,6 +237,26 @@ export const settlementService = {
     } catch (error) {
       throw await toSettlementApiError(error)
     }
+  },
+
+  /**
+   * 현금영수증 파일 제출(시안 D6 · D6b) — 승인번호 없이 파일 하나(PDF · JPG · PNG · 10MB) · 확인은 브랜드.
+   * 서버 API가 없어 개발 서버만 목업으로 받는다(배포본은 화면이 [제출]을 잠근다).
+   */
+  submitCashReceipt: async (
+    settlementId: number,
+    body: CashReceiptSubmitBody
+  ) => {
+    if (!import.meta.env.DEV) throw cashReceiptNotReady()
+    const mock = await import("@/features/settlement/services/settlement.mock")
+    return mock.mockSubmitCashReceipt(settlementId, body)
+  },
+
+  /** 제출한 현금영수증 파일(D6c) — 서버 API가 없어 개발 서버만 목업 */
+  downloadCashReceiptAttachment: async (fileName: string) => {
+    if (!import.meta.env.DEV) throw cashReceiptNotReady()
+    const mock = await import("@/features/settlement/services/settlement.mock")
+    return mock.mockDownloadCashReceipt(fileName)
   },
 
   /**

@@ -5,6 +5,7 @@ import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
 import { notify } from "@/common/lib/notify"
 import Btn from "@/features/contracts/components/shared/Btn"
 import { SubBadge } from "@/features/settlement/components/detail/DetailParts"
+import CashReceiptInfoCard from "@/features/settlement/components/detail/CashReceiptInfoCard"
 import {
   AdjustmentCard,
   AmountCard,
@@ -33,10 +34,15 @@ import {
   useGetSettlementDetail,
   useInvalidateSettlement,
   useRequestAdjustment,
+  useSubmitCashReceipt,
   useSubmitTaxInvoice,
 } from "@/features/settlement/hooks/useSettlementQueries"
 import { settlementService } from "@/features/settlement/services/settlementService"
 import type { AdjustmentRequestBody } from "@/features/settlement/types"
+import {
+  cashReceiptRecipient,
+  withSubject,
+} from "@/features/settlement/utils/detail"
 import { formatPeriod } from "@/features/settlement/utils/format"
 import axios from "axios"
 import { Loader2 } from "lucide-react"
@@ -69,12 +75,13 @@ const TAX_INVOICE_STALE_CODES = new Set([
 ])
 
 /**
- * `/settlement/:settlementId` — 상세 D1 ~ D5c(시안 ui-studio-10 rev.5 S1)가 모두 이 한 화면이다.
+ * `/settlement/:settlementId` — 상세 D1 ~ D6c(시안 ui-studio-10 rev.6)가 모두 이 한 화면이다.
  *
- * K3 틀: 왼쪽 카드(조정 내역 · 세금계산서 발행 정보 → 금액 → 지급 경로 → 명세 → 지급 정보) + 오른쪽 고정
- * 패널 320(상태 문장 → 할 일 → 실지급액 → 진행 단계 → 버튼 → 이력). 행동 버튼은 패널에만 있다 —
- * [정산 조정 요청] · [협의 스레드 열기] · 세금계산서 파일 [제출] · [원천징수영수증] · [세금계산서 파일] ·
- * [성과 관리에서 보기]. 블록은 서버가 상태에 따라 null로 내리고, null인 블록은 그리지 않는다.
+ * K3 틀: 왼쪽 카드(조정 내역 · 세금계산서 | 현금영수증 발급 정보 → 금액 → 지급 경로 → 명세 → 지급 정보) +
+ * 오른쪽 고정 패널 320(상태 문장 → 할 일 → 실지급액 → 진행 단계 → 버튼 → 이력). 행동 버튼은 패널에만 있다 —
+ * [정산 조정 요청] · [협의 스레드 열기] · 세금계산서 · 현금영수증 파일 [제출] · [원천징수영수증] ·
+ * [세금계산서 파일] · [현금영수증 파일] · [성과 관리에서 보기]. 블록은 서버가 상태에 따라 null로 내리고,
+ * null인 블록은 그리지 않는다. 현금영수증 갈래(D6 ~ D6c)는 서버에 아직 없어 개발 서버 `?mock=d6…`로만 보인다.
  */
 export default function SettlementDetailPage() {
   const navigate = useNavigate()
@@ -121,6 +128,8 @@ function SettlementDetailView(props: {
     useRequestAdjustment()
   const { mutate: submitTaxInvoice, isPending: isSubmittingInvoice } =
     useSubmitTaxInvoice()
+  const { mutate: submitCashReceipt, isPending: isSubmittingCashReceipt } =
+    useSubmitCashReceipt()
   const invalidate = useInvalidateSettlement()
   const { run: runDownload, pendingKey } = useSettlementDownload()
 
@@ -240,6 +249,22 @@ function SettlementDetailView(props: {
     )
   }
 
+  const handleCashReceiptSubmit = (file: File) => {
+    submitCashReceipt(
+      { settlementId: settlement.settlementId, body: { attachment: file } },
+      {
+        onSuccess: () =>
+          notify.success("현금영수증을 제출했어요", {
+            message: `${withSubject(cashReceiptRecipient(detail))} 확인하면 알림으로 알려드려요.`,
+          }),
+        onError: error =>
+          notify.danger("현금영수증을 제출하지 못했어요", {
+            message: settlementErrorText(error, "잠시 후 다시 시도해 주세요."),
+          }),
+      }
+    )
+  }
+
   return (
     <div className={SETTLEMENT_PAGE_CLASS}>
       {/* 시안 `.ph` — 제목 + 목록과 같은 상태 배지 하나(사업자 세부 상태는 패널) */}
@@ -306,11 +331,21 @@ function SettlementDetailView(props: {
             isSubmittingInvoice={isSubmittingInvoice}
             invoiceError={invoiceError}
             onClearInvoiceError={() => setInvoiceError(null)}
+            onSubmitCashReceipt={handleCashReceiptSubmit}
+            isSubmittingCashReceipt={isSubmittingCashReceipt}
+            onDownloadCashReceiptFile={() =>
+              runDownload("cashReceipt", () =>
+                settlementService.downloadCashReceiptAttachment(
+                  detail.cashReceipt?.attachmentName ?? "현금영수증"
+                )
+              )
+            }
           />
         }
       >
         <AdjustmentCard detail={detail} />
         <TaxInvoiceInfoCard detail={detail} />
+        <CashReceiptInfoCard detail={detail} />
         <AmountCard detail={detail} />
         <PayoutRouteCard detail={detail} />
         <StatementCard
