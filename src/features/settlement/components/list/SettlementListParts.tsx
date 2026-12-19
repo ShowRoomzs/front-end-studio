@@ -4,6 +4,7 @@ import Btn from "@/features/contracts/components/shared/Btn"
 import { INPUT_CLASS } from "@/features/contracts/components/shared/styles"
 import { SETTLEMENT_STATUS_LABEL } from "@/features/settlement/constants/params"
 import {
+  SETTLEMENT_ALL_STATUSES,
   SETTLEMENT_STATUSES,
   type CreatorBusinessType,
   type SettlementListParams,
@@ -153,6 +154,11 @@ export function SettlementFilters(props: {
     onReset,
   } = props
   const selected = ([] as Array<SettlementStatus>).concat(params.status)
+  // 분배 실패는 시안 칩에 없지만 건이 있으면 개수와 함께 보인다(12-19 운영 점검)
+  const chipStatuses: ReadonlyArray<SettlementStatus> =
+    (statusCounts?.PAYOUT_FAILED ?? 0) > 0
+      ? SETTLEMENT_ALL_STATUSES
+      : SETTLEMENT_STATUSES
 
   const toggle = (status: SettlementStatus) => {
     const has = selected.includes(status)
@@ -160,7 +166,7 @@ export function SettlementFilters(props: {
     onChange({
       status: has
         ? selected.filter(item => item !== status)
-        : SETTLEMENT_STATUSES.filter(
+        : SETTLEMENT_ALL_STATUSES.filter(
             item => item === status || selected.includes(item)
           ),
       page: 1,
@@ -171,7 +177,7 @@ export function SettlementFilters(props: {
     <div className="mb-3 rounded-[8px] border border-sz-n-200 bg-white px-4 py-3">
       <div className="flex flex-wrap items-center gap-2.5">
         <FilterLabel>상태</FilterLabel>
-        {SETTLEMENT_STATUSES.map(status => (
+        {chipStatuses.map(status => (
           <StatusCheck
             key={status}
             checked={selected.includes(status)}

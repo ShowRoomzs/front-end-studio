@@ -1,3 +1,4 @@
+import { SETTLEMENT_STATUSES } from "@/features/settlement/types"
 import { DS_SELECT_CLASS } from "@/common/styles/formControls"
 import Pagination from "@/common/components/Pagination/Pagination"
 import { usePaginationInfo } from "@/common/hooks/usePaginationInfo"
@@ -70,14 +71,24 @@ export default function SettlementListPage() {
     onPageChange: page => updateParam("page", page),
   })
 
+  // 서버 statusCounts에 분배 실패가 없으면(옛 응답) 지금 쪽의 행에서 센다
+  const statusCounts = summary
+    ? {
+        ...summary.statusCounts,
+        PAYOUT_FAILED:
+          summary.statusCounts.PAYOUT_FAILED ??
+          rows.filter(row => row.status === "PAYOUT_FAILED").length,
+      }
+    : undefined
   const totalCount = summary
     ? Object.values(summary.statusCounts).reduce((sum, n) => sum + n, 0)
     : 0
   const neverHadSettlements = !!summary && totalCount === 0
   const hasCondition =
     params.keyword.trim() !== "" ||
-    ([] as Array<string>).concat(params.status).length <
-      SETTLEMENT_INITIAL_PARAMS.status.length
+    !SETTLEMENT_STATUSES.every(status =>
+      ([] as Array<string>).concat(params.status).includes(status)
+    )
 
   return (
     <div className={SETTLEMENT_PAGE_CLASS}>
@@ -93,7 +104,7 @@ export default function SettlementListPage() {
       <SettlementFilters
         params={params}
         keyword={localParams.keyword}
-        statusCounts={summary?.statusCounts}
+        statusCounts={statusCounts}
         onChange={updateParams}
         onKeywordChange={keyword => updateLocalParam("keyword", keyword)}
         onSearch={update}

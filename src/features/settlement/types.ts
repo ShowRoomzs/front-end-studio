@@ -26,6 +26,15 @@ export const SETTLEMENT_STATUSES = [
 ] as const
 
 /**
+ * 서버가 내리는 상태 전부 — 시안 칩 4종 + 분배 실패. 분배 실패는 건이 있을 때만 칩으로 보이고,
+ * 「전체」(파라미터 없음) 판정에 들어가야 칩을 하나 꺼도 목록에서 빠지지 않는다(12-19 운영 점검).
+ */
+export const SETTLEMENT_ALL_STATUSES = [
+  ...SETTLEMENT_STATUSES,
+  "PAYOUT_FAILED",
+] as const
+
+/**
  * 서버 `SettlementStatus` 5종 — 「분배 실패」(PAYOUT_FAILED)는 2026-11-10부터 수취자 화면에도 그대로 온다
  * (예전에는 지급 완료로 접었다). 칩은 4종이라 칩에는 없고, 배지 · 상세는 서버 라벨 · 톤 그대로 그린다.
  */
