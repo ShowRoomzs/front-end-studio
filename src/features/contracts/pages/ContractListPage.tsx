@@ -24,6 +24,7 @@ import type {
 } from "@/features/contracts/types"
 import { useCallback, useMemo } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
+import GuideCard from "@/features/guide/components/GuideCard"
 
 /**
  * S1·S2 — 계약 목록(쇼룸 스튜디오). 수신 측이라 작성중 탭도, 주 CTA도 없다(§27-1).
@@ -96,6 +97,8 @@ export default function ContractListPage() {
           브랜드가 보낸 공구 계약을 확인하고 서명하거나 거절합니다.
         </p>
       </div>
+
+      <GuideCard menu="contracts" />
 
       <ContractStatusTabs
         tab={params.tab}

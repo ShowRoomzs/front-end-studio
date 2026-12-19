@@ -7,6 +7,7 @@ import type { PostStatus } from "@/features/posts/services/postService"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import { Image as ImageIcon, Plus } from "lucide-react"
 import { useNavigate, useSearchParams } from "react-router-dom"
+import GuideCard from "@/features/guide/components/GuideCard"
 
 const TAB_PARAM_TO_STATUS: Record<string, PostStatus> = {
   published: "PUBLISHED",
@@ -57,6 +58,7 @@ export default function PostListPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <GuideCard menu="posts" />
       <div className="mb-4 flex items-end justify-between gap-4 border-b border-sz-n-200">
         <FilterTabs active={status} counts={counts} onChange={changeTab} />
         {/*
