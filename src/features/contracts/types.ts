@@ -55,6 +55,12 @@ export type SecondaryUsePeriodType = "FIXED" | "UNLIMITED"
 
 export type WithholdingType = "WITHHOLDING_3_3" | "TAX_INVOICE"
 
+/**
+ * 증빙 유형(1210 백엔드용 `evidence_type`) — 비사업자 원천징수 / 일반 · 간이(발급 가능) 세금계산서 /
+ * 간이(발급 불가) 지출증빙용 현금영수증. 서버 미구현(2026-12-19 49247d3e) — 오기 전엔 `withholdingType`으로 대신한다.
+ */
+export type EvidenceType = "WITHHOLDING" | "TAX_INVOICE" | "CASH_RECEIPT"
+
 export type ContractDocumentType =
   "GENERATED_DRAFT" | "SIGNED_PDF" | "AUDIT_TRAIL"
 
@@ -264,6 +270,8 @@ export interface CreatorContractSettlement {
   pgFeeRate: number | null
   withholdingType: WithholdingType | null
   withholdingLabel: string | null
+  /** 내 과세유형으로 정해지는 증빙(서버 예정 · 1210) — 없으면 `withholdingType`으로 가른다 */
+  evidenceType?: EvidenceType | null
   /** 리워드 지급자 — 「SHOWROOMZ」 */
   rewardPayer?: string
   netPreview?: CreatorContractNetPreview | null
