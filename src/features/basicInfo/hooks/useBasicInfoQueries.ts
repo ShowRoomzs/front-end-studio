@@ -5,6 +5,7 @@ import { basicInfoService } from "@/features/basicInfo/services/basicInfoService
 import type {
   BusinessTypeChangeRequest,
   ChangeSettlementAccountRequest,
+  TaxTypeChangeRequest,
 } from "@/features/basicInfo/types"
 
 /* ------------------------------------------------------------------ 계정 탭 */
@@ -155,6 +156,35 @@ export function useAcknowledgeBusinessTypeChange() {
   return useMutation({
     mutationFn: (params: { requestId: number; refetch: boolean }) =>
       basicInfoService.acknowledgeBusinessTypeChange(params.requestId),
+    onSettled: (_data, _error, params) => {
+      if (params.refetch) {
+        void queryClient.invalidateQueries({
+          queryKey: [BASIC_INFO_QUERY_KEYS.SETTLEMENT],
+        })
+      }
+    },
+  })
+}
+
+/* ------------------------------------------------------------------ 과세유형(1210 · DEV 목업만) */
+
+export function useRequestTaxTypeChange() {
+  return useBusinessTypeMutation((body: TaxTypeChangeRequest) =>
+    basicInfoService.requestTaxTypeChange(body)
+  )
+}
+
+export function useCancelTaxTypeChange() {
+  return useBusinessTypeMutation(basicInfoService.cancelTaxTypeChange)
+}
+
+/** 완료 배너(T12b)는 보여 준 직후 조용히(`refetch = false`) — 사업자 구분 승인 배너와 같은 방식 */
+export function useAcknowledgeTaxTypeChange() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (params: { requestId: number; refetch: boolean }) =>
+      basicInfoService.acknowledgeTaxTypeChange(params.requestId),
     onSettled: (_data, _error, params) => {
       if (params.refetch) {
         void queryClient.invalidateQueries({

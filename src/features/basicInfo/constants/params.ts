@@ -1,3 +1,4 @@
+import type { TaxType } from "@/common/constants/taxType"
 import type {
   AccountVerificationStatus,
   AccountVerificationTone,
@@ -108,3 +109,25 @@ export const VERIFICATION_TONE_VARIANT: Record<
 
 /** 사업자 구분 확인 SLA — 서버가 저장하지 않는 FE 문구(50 설계서 7-4 · 시안 「영업일 3일 이내」) */
 export const BUSINESS_TYPE_REVIEW_TEXT = "영업일 3일 이내"
+
+/** 운영팀 채널 — 연결·소통 목록 맨 위에 고정된 「운영」 대화(본인 인증값 · 사업자등록번호 · 상호 변경은 여기로) */
+export const OPERATOR_CHANNEL_PATH = "/connections"
+
+/** 과세유형 확인 SLA — 사업자 여부 변경과 같은 문구(시안 T11 「영업일 3일 이내」) */
+export const TAX_TYPE_REVIEW_TEXT = BUSINESS_TYPE_REVIEW_TEXT
+
+/** 과세유형 행 보조문 · 요청 상자의 증빙 짧은 이름(시안 T5 「세금계산서 발행」 · T12b 「지출증빙용 현금영수증」) */
+export const TAX_TYPE_EVIDENCE_SHORT: Record<TaxType, string> = {
+  GENERAL: "세금계산서 발행",
+  SIMPLIFIED_INVOICE: "세금계산서 발행",
+  SIMPLIFIED_RECEIPT: "지출증빙용 현금영수증",
+}
+
+/**
+ * 변경 요청은 한 번에 하나(12.10) — 사업자 여부 · 과세유형 중 하나가 확인 대기면 다른 쪽 버튼 아래에 붙는 이유 한 줄.
+ * 계좌 변경은 별개 절차라 막지 않는다.
+ */
+export const BLOCKED_BY_TAX_TYPE_REQUEST =
+  "과세유형 확인이 끝난 뒤 요청할 수 있어요"
+export const BLOCKED_BY_BUSINESS_TYPE_REQUEST =
+  "사업자 여부 확인이 끝난 뒤 요청할 수 있어요"

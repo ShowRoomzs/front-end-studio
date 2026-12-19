@@ -239,8 +239,8 @@ function taxInvoice(): HomeTodo {
     dueAt: null,
     dueLabel: "지급 대기",
     title: "세금계산서 발행 · 데일리 선크림 공구",
-    description: `${md(-3)} 정산 자동 확정 · 세금계산서를 발행하고 승인번호를 입력하면 지급돼요`,
-    actionLabel: "승인번호 입력",
+    description: `${md(-3)} 정산 자동 확정 · 세금계산서를 발행하고 파일을 올리면 지급돼요`,
+    actionLabel: "파일 올리기",
     target: { type: "SETTLEMENT", id: 41 },
     blocked: null,
     extra: {

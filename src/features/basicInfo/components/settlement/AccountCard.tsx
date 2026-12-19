@@ -1,11 +1,12 @@
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
 import {
-  Hint,
+  BlockedReason,
   InfoCard,
   KvList,
   KvRow,
   NoteBox,
   PolicyTbdTag,
+  RejectReasonBox,
   RequestBox,
 } from "@/features/basicInfo/components/parts"
 import { buttonClass } from "@/features/basicInfo/components/styles"
@@ -14,13 +15,17 @@ import {
   VERIFICATION_TONE_VARIANT,
 } from "@/features/basicInfo/constants/params"
 import type {
+  AccountChangeLock,
   AccountInfo,
   PendingAccountChange,
+  RejectedAccountChange,
   SettlementInfoResponse,
 } from "@/features/basicInfo/types"
 import {
   documentSubText,
   formatEventDate,
+  formatEventDateTime,
+  formatMonthDay,
   formatWon,
 } from "@/features/basicInfo/utils/format"
 
@@ -32,7 +37,8 @@ interface AccountCardProps {
 }
 
 /**
- * 「정산 계좌」 카드 — 읽기 전용 + [계좌 변경](T1 · T5 · T10), 변경 확인 중(T2a · 기-22).
+ * 「정산 계좌」 카드 — 읽기 전용 + [계좌 변경](T1 · T5 · T10), 변경 확인 중(T2a · 기-22),
+ * 12.10 계좌 변경 막힘(T2b · 지급 예정 금액 입금 전) · 계좌 변경 반려(T2c · 반려 사유 상자 + [다시 요청]).
  *
  * 확인이 끝난 값은 편집 필드가 아니다 — 바꾸려면 통장 사본을 다시 내고 운영자 확인을 거친다.
  * 확인 중에는 기존 계좌를 지우지 않고 새 계좌를 「확인 중」으로 따로 보인다(어느 계좌가 유효한지 헷갈리지 않게).
@@ -58,6 +64,7 @@ export default function AccountCard(props: AccountCardProps) {
   }
 
   const { verification } = account
+  const rejected = settlement.rejectedAccountChange
 
   return (
     <InfoCard
@@ -69,6 +76,39 @@ export default function AccountCard(props: AccountCardProps) {
         </StatusBadge>
       }
     >
+      {rejected ? (
+        <RejectedChangeView
+          account={account}
+          rejected={rejected}
+          lock={settlement.actions.accountChangeLock ?? null}
+          blockedReason={
+            settlement.actions.accountChange
+              ? null
+              : settlement.actions.accountChangeBlockedReason
+          }
+          onRequestAgain={onStartChange}
+        />
+      ) : (
+        <ConfirmedAccountView
+          settlement={settlement}
+          onStartChange={onStartChange}
+        />
+      )}
+    </InfoCard>
+  )
+}
+
+/** 확인된 계좌(T1 · T2b · T5 · T10) — 읽기 전용 줄 + 아래쪽 버튼 · 안내 */
+function ConfirmedAccountView(props: {
+  settlement: SettlementInfoResponse
+  onStartChange: () => void
+}) {
+  const { settlement, onStartChange } = props
+  const { account } = settlement
+  const { verification } = account
+
+  return (
+    <>
       <KvList>
         <KvRow label="은행">{account.bankName}</KvRow>
         <KvRow label="계좌번호" tabular>
@@ -102,7 +142,7 @@ export default function AccountCard(props: AccountCardProps) {
         )}
       </KvList>
       <AccountFooter settlement={settlement} onStartChange={onStartChange} />
-    </InfoCard>
+    </>
   )
 }
 
@@ -112,18 +152,31 @@ function holderSubText(account: AccountInfo) {
     return "상호 명의 · 비사업자는 본인 실명 계좌만 가능"
   }
   if (account.holderRule === "REAL_NAME_OR_COMPANY") {
-    return "본인 명의 · 사업자는 대표자명 또는 상호 명의"
+    // 12.10 — 사업자 전환 후 계좌 명의는 막지 않고 안내만
+    return "본인 명의 · 사업자는 대표자명 또는 상호(사업자 명의) 계좌를 권장해요"
   }
   return account.verification.status === "VERIFIED"
     ? "본인 명의 · 운영자 확인"
     : "본인 명의"
 }
 
+/** T2b 이유 한 줄 — 「지급 예정 1건(99,505원)이 09.09에 입금된 뒤 바꿀 수 있어요」 */
+function lockReasonText(lock: AccountChangeLock) {
+  const date = formatMonthDay(lock.expectedPayoutDate)
+  return (
+    <>
+      지급 예정 {lock.payoutCount}건({formatWon(lock.payoutAmount)})이{" "}
+      <b>{date ? `${date}에 ` : ""}입금된 뒤</b> 바꿀 수 있어요
+    </>
+  )
+}
+
 /**
- * 카드 아래쪽 — 상태별로 다르다.
- * - 개인사업자 변경 확인 대기 · 반려(T4 · T4a): 승인 후 예금주 규칙 안내만
+ * 카드 아래쪽 — [계좌 변경] + 막힌 이유 한 줄 + 상태별 안내.
+ * - 막힘: 서버 비활성 사유(사업자 구분 확인 중) 또는 12.10 지급 예정 잠금(T2b) — 버튼 비활성 + 바로 아래 회색 한 줄
+ * - 개인사업자 변경 확인 대기 · 반려(T4 · T4a): 사업자 명의 계좌 권장 안내만(12.10 — 막지 않는다) · 사업자는 예금주 보조문
  * - 비사업자 변경 확인 대기 · 반려(T9 · T9a): 서버가 「승인 후 계좌 변경 필요」를 알릴 때만 경고 안내
- * - 그 밖: [계좌 변경] + (비사업자면) 운영자 확인 안내. 변경 필요(T10)면 주 버튼으로 올린다
+ * - 변경 필요(T10)면 버튼을 주 버튼으로 올린다
  */
 function AccountFooter(props: {
   settlement: SettlementInfoResponse
@@ -134,54 +187,128 @@ function AccountFooter(props: {
   const change = settlement.businessTypeChange
   const isOpenOrRejected =
     change && (change.status === "PENDING" || change.status === "REJECTED")
-
-  if (isOpenOrRejected && change.type === "TO_BUSINESS") {
-    return (
-      <NoteBox>
-        사업자로 변경되면 예금주는 <b>대표자명 또는 상호</b>로 등록된 계좌여야
-        합니다 — 지금 계좌를 그대로 쓸 수 있는지 <b>승인 후 안내</b>드립니다.
-      </NoteBox>
-    )
-  }
-
-  if (
-    isOpenOrRejected &&
-    change.type === "TO_INDIVIDUAL" &&
-    change.accountChangeRequiredOnApproval
-  ) {
-    return (
-      <NoteBox>
-        비사업자는 <b>본인 실명 계좌</b>만 쓸 수 있습니다 — 승인되면 이
-        계좌(상호 명의)로는 지급되지 않으니{" "}
-        <b>승인 안내를 받은 뒤 계좌를 변경</b>해 주세요.
-      </NoteBox>
-    )
-  }
-
+  const lock = actions.accountChangeLock ?? null
   const changeRequired = account.verification.status === "CHANGE_REQUIRED"
 
   return (
     <>
-      <div className="mt-3.5 flex justify-end">
-        <button
-          type="button"
-          disabled={!actions.accountChange}
-          onClick={onStartChange}
-          className={buttonClass(changeRequired ? "primary" : "secondary")}
-        >
-          계좌 변경
-        </button>
-      </div>
-      {!actions.accountChange && actions.accountChangeBlockedReason && (
-        <Hint className="text-right">{actions.accountChangeBlockedReason}</Hint>
-      )}
-      {businessType.value === "INDIVIDUAL" && (
+      <AccountChangeButton
+        label="계좌 변경"
+        primary={changeRequired}
+        lock={lock}
+        blockedReason={
+          actions.accountChange ? null : actions.accountChangeBlockedReason
+        }
+        onClick={onStartChange}
+        className="mt-3.5"
+      />
+      {isOpenOrRejected && change.type === "TO_BUSINESS" ? (
+        <NoteBox>
+          사업자로 바뀌어도 <b>지금 계좌로 계속 지급</b>돼요 — 사업자는{" "}
+          <b>대표자명 또는 상호(사업자 명의) 계좌</b>를 권장해요.
+        </NoteBox>
+      ) : isOpenOrRejected &&
+        change.type === "TO_INDIVIDUAL" &&
+        change.accountChangeRequiredOnApproval ? (
+        <NoteBox>
+          비사업자는 <b>본인 실명 계좌</b>만 쓸 수 있습니다 — 승인되면 이
+          계좌(상호 명의)로는 지급되지 않으니{" "}
+          <b>승인 안내를 받은 뒤 계좌를 변경</b>해 주세요.
+        </NoteBox>
+      ) : businessType.value === "BUSINESS" ? null : (
         <NoteBox>
           계좌를 바꾸면 <b>통장 사본을 다시 제출</b>하고 <b>운영자 확인</b>을
-          거칩니다 — 확인이 끝나야 변경이 완료됩니다. 지급 예정 건이 있으면{" "}
-          <b>확인이 끝난 뒤에 입금</b>되므로 지급일이 늦어질 수 있습니다.
+          거칩니다 — 확인이 끝나야 변경이 완료됩니다.{" "}
+          <b>지급 예정 금액이 있으면 입금이 끝난 뒤에 바꿀 수 있습니다.</b>
         </NoteBox>
       )}
+    </>
+  )
+}
+
+/** [계좌 변경] · [다시 요청] — 막혔으면 비활성 + 바로 아래 이유 한 줄(툴팁에 숨기지 않는다) */
+function AccountChangeButton(props: {
+  label: string
+  primary?: boolean
+  lock: AccountChangeLock | null
+  blockedReason: string | null
+  onClick: () => void
+  className?: string
+}) {
+  const { label, primary, lock, blockedReason, onClick, className } = props
+  const reason = blockedReason ?? (lock ? lockReasonText(lock) : null)
+
+  return (
+    <div className={className}>
+      <div className="flex justify-end">
+        <button
+          type="button"
+          disabled={!!reason}
+          onClick={onClick}
+          className={buttonClass(primary ? "primary" : "secondary")}
+        >
+          {label}
+        </button>
+      </div>
+      {reason && <BlockedReason>{reason}</BlockedReason>}
+    </div>
+  )
+}
+
+/** T2c — 12.10 공통 반려 사유 상자 + [다시 요청] · 반려된 계좌 줄. 지급은 지금 계좌로 계속 */
+function RejectedChangeView(props: {
+  account: AccountInfo
+  rejected: RejectedAccountChange
+  lock: AccountChangeLock | null
+  blockedReason: string | null
+  onRequestAgain: () => void
+}) {
+  const { account, rejected, lock, blockedReason, onRequestAgain } = props
+  const requested = formatEventDate(rejected.requestedAt)
+
+  return (
+    <>
+      <RejectReasonBox
+        title="계좌 변경 요청이 반려되었어요"
+        meta={`운영자 · ${formatEventDateTime(rejected.rejectedAt) ?? "—"}`}
+        footnote={
+          <>
+            지급은 지금 계좌(<b>{account.bankName}</b>)로 계속돼요.
+          </>
+        }
+        action={
+          <AccountChangeButton
+            label="다시 요청"
+            lock={lock}
+            blockedReason={blockedReason}
+            onClick={onRequestAgain}
+          />
+        }
+      >
+        {rejected.rejectReason}
+      </RejectReasonBox>
+      <KvList className="mt-3.5">
+        <KvRow
+          label="반려된 계좌"
+          sub={[
+            rejected.bankbookFileName,
+            requested ? `${requested} 제출` : null,
+            "반려",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        >
+          {rejected.bankName} ·{" "}
+          <span className="tabular-nums">{rejected.maskedAccountNumber}</span>
+        </KvRow>
+        <KvRow label="현재 계좌" sub="지금 지급받는 계좌">
+          {account.bankName} ·{" "}
+          <span className="tabular-nums">{account.accountNumber}</span>
+        </KvRow>
+        <KvRow label="예금주" sub={holderSubText(account)}>
+          {account.holderName}
+        </KvRow>
+      </KvList>
     </>
   )
 }
@@ -228,17 +355,9 @@ function PendingChangeView(props: {
         </b>{" "}
         확인합니다 {pending.reviewBusinessDays == null && <PolicyTbdTag />}
         <br />
-        {pending.holdingPayoutCount > 0 && (
-          <>
-            확인이 끝날 때까지{" "}
-            <b>
-              지급 예정 {pending.holdingPayoutCount}건(
-              {formatWon(pending.holdingPayoutAmount)})
-            </b>
-            의 입금이 <b>보류</b>됩니다 ·{" "}
-          </>
-        )}
-        이미 지급이 끝난 건은 영향이 없습니다.
+        {/* 12.10 — 「지급이 보류돼요」 삭제(보류하지 않는다 · 지급 예정이 있으면 애초에 요청할 수 없다) */}
+        확인 중에 지급 예정 금액이 생기면 <b>확인이 끝난 뒤 새 계좌로</b>
+        입금됩니다 · 이미 지급이 끝난 건은 영향이 없습니다.
       </RequestBox>
       <KvList className="mt-3.5">
         <KvRow label="새 계좌" sub={newAccountSub}>
