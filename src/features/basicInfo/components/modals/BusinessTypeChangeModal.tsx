@@ -1,6 +1,8 @@
 import { useState } from "react"
 
 import { ModalShell } from "@/common/components/ModalShell/ModalShell"
+import TaxTypeRadio from "@/common/components/TaxTypeRadio/TaxTypeRadio"
+import { issuesCashReceipt, type TaxType } from "@/common/constants/taxType"
 import DocumentUpload from "@/features/basicInfo/components/DocumentUpload"
 import { CheckList, Field } from "@/features/basicInfo/components/parts"
 import { buttonClass, inputClass } from "@/features/basicInfo/components/styles"
@@ -8,6 +10,7 @@ import {
   BUSINESS_REGISTRATION_NUMBER_PATTERN,
   BUSINESS_TYPE_REVIEW_TEXT,
 } from "@/features/basicInfo/constants/params"
+import { isTaxTypeUiEnabled } from "@/features/basicInfo/services/basicInfoService"
 import type {
   BusinessTypeChangeRequest,
   CreatorBusinessType,
@@ -28,7 +31,7 @@ interface BusinessTypeChangeModalProps {
 
 /**
  * T7 개인사업자로 · T8 비사업자로 변경 요청 — 같은 규격, 받는 값만 다르다.
- * T7: 사업자등록번호(하이픈 포함) · 사업자등록증 / T8: 주민등록번호 · 폐업사실증명원.
+ * T7: 사업자등록번호(하이픈 포함) · 사업자등록증 · 과세유형(12.10 · 서버 미구현이라 DEV 목업일 때만) / T8: 주민등록번호 · 폐업사실증명원.
  * 미입력은 문구 없이 [변경 요청] 비활성만. 상호 · 대표자 · 업태는 등록증으로 확인해 받지 않는다.
  * 폼은 열 때마다 새로 그린다(닫았다 열면 빈 값).
  */
@@ -77,9 +80,13 @@ function ToBusinessForm(props: BusinessTypeChangeModalProps) {
   const { onClose, onSubmit, isSubmitting } = props
   const [registrationNumber, setRegistrationNumber] = useState("")
   const [license, setLicense] = useState<UploadedDocument | null>(null)
+  const [taxType, setTaxType] = useState<TaxType | null>(null)
+  const asksTaxType = isTaxTypeUiEnabled()
 
   const canSubmit =
-    BUSINESS_REGISTRATION_NUMBER_PATTERN.test(registrationNumber) && !!license
+    BUSINESS_REGISTRATION_NUMBER_PATTERN.test(registrationNumber) &&
+    !!license &&
+    (!asksTaxType || !!taxType)
 
   const submit = () => {
     if (!license) return
@@ -89,6 +96,8 @@ function ToBusinessForm(props: BusinessTypeChangeModalProps) {
       evidenceFileUrl: license.url,
       evidenceFileName: license.name,
       evidenceFileSize: license.size,
+      // 서버에 없는 필드라 목업으로 그릴 때만 싣는다
+      ...(asksTaxType && taxType ? { taxType } : {}),
     })
   }
 
@@ -136,6 +145,16 @@ function ToBusinessForm(props: BusinessTypeChangeModalProps) {
           onChange={setLicense}
         />
       </Field>
+      {asksTaxType && (
+        <Field label="과세유형" required>
+          <TaxTypeRadio
+            variant="card"
+            name="basicInfoBusinessTaxType"
+            value={taxType}
+            onChange={setTaxType}
+          />
+        </Field>
+      )}
       <CheckList>
         <li>
           바로 반영되지 않습니다 —{" "}
@@ -145,12 +164,23 @@ function ToBusinessForm(props: BusinessTypeChangeModalProps) {
           <b>확인 중에는 비사업자(3.3% 원천징수)로 정산이 계속</b>됩니다
         </li>
         <li>
-          승인되면 <b>다음 정산부터</b> 원천징수 없이 <b>부가세 포함 리워드</b>
-          를 그대로 지급받고, <b>SHOWROOMZ 앞으로 세금계산서를 발행</b>합니다
+          승인되면 <b>다음 정산부터</b> 원천징수 없이{" "}
+          <b>리워드 전액(부가세 포함)</b>을 지급받고,{" "}
+          {issuesCashReceipt(taxType) ? (
+            <>
+              <b>공구를 진행한 브랜드 앞으로 지출증빙용 현금영수증</b>을
+              발급합니다
+            </>
+          ) : (
+            <>
+              <b>공구를 진행한 브랜드 앞으로 세금계산서</b>(세금계산서 발급 불가
+              간이과세자는 <b>지출증빙용 현금영수증</b>)를 발행합니다
+            </>
+          )}
         </li>
         <li>
-          예금주가 <b>대표자명 또는 상호</b> 명의여야 해{" "}
-          <b>계좌를 바꿔야 할 수 있습니다</b>
+          지금 계좌로 <b>계속 지급</b>돼요 — 사업자는{" "}
+          <b>대표자명 또는 상호(사업자 명의) 계좌</b>를 권장해요
         </li>
       </CheckList>
       <p className="mt-3.5 text-[12px] leading-[1.7] text-sz-n-600 [&_b]:font-semibold [&_b]:text-sz-n-900">
@@ -243,7 +273,8 @@ function ToIndividualForm(props: BusinessTypeChangeModalProps) {
         </li>
         <li>
           <b>확인 중에는 개인사업자로 정산이 계속</b>됩니다 — 그 사이 확정된
-          정산은 <b>세금계산서를 발행</b>해야 지급됩니다
+          정산은 <b>세금계산서(간이과세자는 현금영수증)를 발행</b>해야
+          지급됩니다
         </li>
         <li>
           승인되면 <b>다음 정산부터</b> SHOWROOMZ가 <b>3.3%를 원천징수</b>한 뒤

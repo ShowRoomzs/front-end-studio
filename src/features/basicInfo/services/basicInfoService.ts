@@ -1,6 +1,7 @@
 import axios from "axios"
 import toast from "react-hot-toast"
 
+import { TAX_TYPE_AVAILABLE } from "@/common/constants/taxType"
 import { apiInstance } from "@/common/lib/apiInstance"
 import { mockScenario } from "@/common/utils/devMock"
 import { logout } from "@/common/utils/logout"
@@ -11,6 +12,7 @@ import type {
   BusinessTypeChangeRequest,
   ChangeSettlementAccountRequest,
   SettlementInfoResponse,
+  TaxTypeChangeRequest,
   WithdrawalRequestResponse,
 } from "@/features/basicInfo/types"
 
@@ -51,6 +53,26 @@ function isRouteMissing(error: unknown) {
 export function isBasicInfoMockActive() {
   if (!import.meta.env.DEV) return false
   return mockScenario() !== null || devRouteMissing
+}
+
+/**
+ * 과세유형 화면(행 · [과세유형 변경 요청] · T11 · T12 ~ T12b · T7 라디오)을 그리는가.
+ * 서버에 `tax_type`도 과세유형 변경 요청 API도 없어(49247d3e) DEV 목업으로 그릴 때만 켠다 — 배포본은 숨긴다.
+ * 서버가 생기면 `TAX_TYPE_AVAILABLE`(공용)과 함께 이 조건을 풀고 아래 `mockOnly` 호출을 실호출로 바꾼다.
+ */
+export function isTaxTypeUiEnabled() {
+  return TAX_TYPE_AVAILABLE && isBasicInfoMockActive()
+}
+
+/** 서버 API가 아직 없는 호출 — DEV 목업으로만 돈다. 배포본에서는 화면이 숨겨져 불리지 않지만, 불리면 「준비 중」으로 거절한다 */
+async function mockOnly<T>(mock: (devMock: DevMock) => Promise<T>) {
+  try {
+    if (!isBasicInfoMockActive()) throw new Error("준비 중인 기능이에요.")
+    return await mock(await loadMock())
+  } catch (error) {
+    toast.error(errorMessage(error))
+    throw error
+  }
 }
 
 function errorMessage(error: unknown) {
@@ -216,7 +238,7 @@ export const basicInfoService = {
       mock => mock.changeSettlementAccount(body, bankName)
     ),
 
-  /** 확인 중 [요청 취소] — 기존 계좌 그대로 · 보류 지급은 원래 예정일로 */
+  /** 확인 중 [요청 취소] — 기존 계좌 그대로 */
   cancelSettlementAccountChange: () =>
     withDevFallback(
       async suppressErrorToast => {
@@ -266,6 +288,20 @@ export const basicInfoService = {
       },
       mock => mock.acknowledgeBusinessTypeChange()
     ),
+
+  // ---------------------------------------------------------------- 과세유형(1210 · 서버 미구현 → DEV 목업만)
+
+  /** T11 과세유형 변경 요청 — 사업자 여부 변경 요청과 같은 규격(요청 type = `TAX_TYPE`) */
+  requestTaxTypeChange: (body: TaxTypeChangeRequest) =>
+    mockOnly(mock => mock.requestTaxTypeChange(body)),
+
+  /** T12 [요청 취소] */
+  cancelTaxTypeChange: (requestId: number) =>
+    mockOnly(mock => mock.cancelTaxTypeChange(requestId)),
+
+  /** T12b 완료 배너 「한 번만」 · T12a 반려 상자를 닫을 때 — 멱등 */
+  acknowledgeTaxTypeChange: (requestId: number) =>
+    mockOnly(mock => mock.acknowledgeTaxTypeChange(requestId)),
 
   // ---------------------------------------------------------------- 공용
 

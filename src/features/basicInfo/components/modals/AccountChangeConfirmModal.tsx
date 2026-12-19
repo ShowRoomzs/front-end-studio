@@ -2,11 +2,11 @@ import { ModalShell } from "@/common/components/ModalShell/ModalShell"
 import { CheckList } from "@/features/basicInfo/components/parts"
 import { buttonClass } from "@/features/basicInfo/components/styles"
 import { useGetAccountChangeImpact } from "@/features/basicInfo/hooks/useBasicInfoQueries"
-import { formatWon } from "@/features/basicInfo/utils/format"
 
 /**
  * T6 계좌 변경 확인 — 돈이 늦어질 수 있는 액션이라 확인을 받는다.
- * 보류 건수 · 금액은 열 때 서버가 센다(`change-impact`). 0건이면 보류 문장을 뺀다(서버 문서).
+ * 12.10 — 「지급이 보류돼요」 문장 삭제(보류하지 않는다 · 지급 예정 금액이 있으면 [계좌 변경]이 T2b로 막힌다).
+ * 이미 지급 요청이 나간 건수는 열 때 서버가 센다(`change-impact`).
  * 삭제가 아니므로 확정 버튼은 위험색이 아니라 주 액션이다.
  */
 export default function AccountChangeConfirmModal(props: {
@@ -50,16 +50,10 @@ export default function AccountChangeConfirmModal(props: {
           <b>통장 사본을 다시 제출</b>하면 <b>운영자가 확인한 뒤</b> 변경이
           완료됩니다
         </li>
-        {impact && impact.pendingPayoutCount > 0 && (
-          <li>
-            확인이 끝날 때까지{" "}
-            <b>
-              지급 예정 {impact.pendingPayoutCount}건(
-              {formatWon(impact.pendingPayoutAmount)})의 입금이 보류
-            </b>
-            됩니다
-          </li>
-        )}
+        <li>
+          지급 예정 금액이 <b>없을 때만</b> 바꿀 수 있습니다 — 확인 중에 새로
+          지급 예정이 생기면 <b>확인이 끝난 뒤 새 계좌로</b> 입금됩니다
+        </li>
         {impact && impact.inFlightPayoutCount > 0 && (
           <li>
             이미 지급 요청이 나간 <b>{impact.inFlightPayoutCount}건</b>은 이전
@@ -73,9 +67,6 @@ export default function AccountChangeConfirmModal(props: {
           <b>본인 명의 계좌</b>만 등록할 수 있습니다
         </li>
       </CheckList>
-      <p className="mt-3.5 text-[12px] leading-[1.7] text-sz-n-600 [&_b]:font-semibold [&_b]:text-sz-n-900">
-        지급 예정일이 가까우면 <b>입금 후에 변경</b>하는 것이 안전합니다.
-      </p>
     </ModalShell>
   )
 }

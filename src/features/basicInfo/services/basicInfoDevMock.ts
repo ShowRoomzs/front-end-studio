@@ -4,9 +4,10 @@
   동적 `import()`로만 불러 배포 번들에 들어가지 않는다.
 
   `?mock=<시나리오>` — 탭마다 자기 시나리오만 읽는다(다른 탭 값이면 기본 상태).
-  - 정산 정보: t1(기본) · t2a · t4 · t4a · t5 · business · t9 · t9a · t10
+  - 정산 정보: t1(기본) · t2a · t2b · t2c · t4 · t4a · t5 · business(= t11) · t9 · t9a · t10 · t12 · t12a · t12b
+    (12.10 — 과세유형 · 계좌 잠금 · 계좌 변경 반려는 서버에 없어 목업만 채운다)
   - 계정: s1(기본 · = s4) · s2 · s4 · s5 · s7 · s8 · suspended
-  T2 · T3 · T6 · T7 · T8 · S3 · S6은 입력 · 모달 상태라 화면에서 눌러 연다.
+  T2 · T3 · T6 · T7 · T8 · T11 · S3 · S6은 입력 · 모달 상태라 화면에서 눌러 연다.
   요청 · 취소 · 확인은 메모리 상태를 바꿔 다음 상태로 넘어간다(새로고침하면 처음으로).
 
   시각은 서버처럼 UTC 순간("…Z")으로 만든다 — 시안의 KST 값(「2026.09.08 14:20」)을 9시간 당겨 둔다.
@@ -22,6 +23,8 @@ import type {
   BusinessTypeChangeRequest,
   ChangeSettlementAccountRequest,
   SettlementInfoResponse,
+  TaxTypeChangeBanner,
+  TaxTypeChangeRequest,
   WithdrawalBlock,
   WithdrawalCondition,
   WithdrawalRequestResponse,
@@ -125,6 +128,9 @@ function businessBase(): SettlementInfoResponse {
         fileSize: 1258291,
         submittedAt: kst("2026-09-05T09:12:00"),
       },
+      taxType: "GENERAL",
+      taxTypeStatus: "VERIFIED",
+      taxTypeVerifiedAt: kst("2026-09-09T14:00:00"),
     },
     taxInvoiceRecipient: {
       businessName: "쇼룸즈",
@@ -173,8 +179,101 @@ const TO_INDIVIDUAL_EVIDENCE = {
   submittedAt: kst("2026-10-14T10:00:00"),
 }
 
+/** 시안 T12 — 일반과세자 → 간이과세자(세금계산서 발급 불가) */
+function taxTypeChange(
+  patch: Partial<TaxTypeChangeBanner>
+): TaxTypeChangeBanner {
+  return {
+    requestId: 61,
+    requestCode: "TAX-2027-0061",
+    status: "PENDING",
+    fromTaxType: "GENERAL",
+    taxType: "SIMPLIFIED_RECEIPT",
+    requestedAt: kst("2027-07-02T10:20:00"),
+    processedAt: null,
+    effectiveDate: null,
+    evidence: {
+      url: `${CDN}/tax-type.pdf`,
+      fileName: "사업자등록증명_간이과세.pdf",
+      fileSize: 312320,
+      submittedAt: kst("2027-07-02T10:20:00"),
+    },
+    rejectReason: null,
+    rejectReasonDetail: null,
+    ...patch,
+  }
+}
+
 function buildSettlement(scenario: string | null): SettlementInfoResponse {
   switch (scenario) {
+    case "t2b": {
+      // 시안 T2b — 지급 예정 1건(99,505원)이 09.09에 입금된 뒤 바꿀 수 있다
+      const base = individualBase()
+      return {
+        ...base,
+        actions: {
+          ...base.actions,
+          accountChangeLock: {
+            payoutCount: 1,
+            payoutAmount: 99505,
+            expectedPayoutDate: "2026-09-09",
+          },
+        },
+      }
+    }
+    case "t2c":
+      return {
+        ...individualBase(),
+        rejectedAccountChange: {
+          requestId: 7,
+          requestCode: "CR-2609-0007",
+          bankName: "신한은행",
+          maskedAccountNumber: "110-***-***567",
+          bankbookFileName: "통장사본_신한은행.jpg",
+          requestedAt: kst("2026-09-05T11:00:00"),
+          rejectedAt: kst("2026-09-07T11:30:00"),
+          rejectReason:
+            "통장 사본의 예금주(소*현)가 본인 인증 실명과 다릅니다. 본인 명의 계좌의 통장 사본으로 다시 요청해 주세요.",
+        },
+      }
+    case "t11":
+      return businessBase()
+    case "t12": {
+      const base = businessBase()
+      return {
+        ...base,
+        taxTypeChange: taxTypeChange({}),
+        actions: { ...base.actions, pendingChangeRequestType: "TAX_TYPE" },
+      }
+    }
+    case "t12a":
+      return {
+        ...businessBase(),
+        taxTypeChange: taxTypeChange({
+          status: "REJECTED",
+          processedAt: kst("2027-07-06T15:10:00"),
+          rejectReason: { code: "OTHER", label: "기타" },
+          rejectReasonDetail:
+            "홈택스 확인 결과 2027.07.01 기준 과세유형이 아직 일반과세자입니다. 유형이 바뀐 뒤 다시 요청해 주세요.",
+        }),
+      }
+    case "t12b": {
+      const base = businessBase()
+      return {
+        ...base,
+        business: base.business && {
+          ...base.business,
+          taxType: "SIMPLIFIED_RECEIPT",
+          taxTypeStatus: "VERIFIED",
+          taxTypeVerifiedAt: kst("2027-07-05T11:00:00"),
+        },
+        taxTypeChange: taxTypeChange({
+          status: "APPROVED",
+          processedAt: kst("2027-07-05T11:00:00"),
+          effectiveDate: "2027-07-05",
+        }),
+      }
+    }
     case "t2a": {
       const base = individualBase()
       return {
@@ -276,7 +375,10 @@ function buildSettlement(scenario: string | null): SettlementInfoResponse {
           // 서버 1차는 항상 false(상호 명의 계좌를 받지 않는다) — 시안 T9 경고를 보이려고 켠다
           accountChangeRequiredOnApproval: true,
         },
-        actions: { ...BUSINESS_TYPE_PENDING_ACTIONS },
+        actions: {
+          ...BUSINESS_TYPE_PENDING_ACTIONS,
+          pendingChangeRequestType: "BUSINESS_TYPE",
+        },
       }
     case "t9a":
       return {
@@ -511,7 +613,7 @@ export function getSettlement() {
 
 export function getAccountChangeImpact(): Promise<AccountChangeImpact> {
   const { settlement } = current()
-  // 시안 T6 — 「지급 예정 1건(99,505원)」. 사업자 시나리오는 보류할 건이 없는 경우를 보인다
+  // 서버 `change-impact` 모양 그대로(12.10부터 화면은 지급 예정 건수를 쓰지 않고 지급 요청이 나간 건만 쓴다)
   const hasPending = settlement.businessType.value === "INDIVIDUAL"
   return mockDelay({
     pendingPayoutCount: hasPending ? 1 : 0,
@@ -525,6 +627,11 @@ export function changeSettlementAccount(
   bankName: string
 ) {
   const s = current()
+  if (s.settlement.actions.accountChangeLock) {
+    return Promise.reject(
+      new MockApiError("지급 예정 금액이 입금된 뒤 바꿀 수 있어요.")
+    )
+  }
   const impactCount = s.settlement.businessType.value === "INDIVIDUAL" ? 1 : 0
   s.settlement = {
     ...s.settlement,
@@ -533,6 +640,7 @@ export function changeSettlementAccount(
       businessTypeChangeBlockedReason:
         "정산 계좌 확인이 끝난 뒤 요청할 수 있어요",
     },
+    rejectedAccountChange: null,
     pendingAccountChange: {
       requestId: 7,
       requestCode: "CR-2610-0007",
@@ -571,6 +679,11 @@ export function requestBusinessTypeChange(
       new MockApiError("이미 검토 중인 변경 요청이 있습니다.")
     )
   }
+  if (s.settlement.taxTypeChange?.status === "PENDING") {
+    return Promise.reject(
+      new MockApiError("과세유형 확인이 끝난 뒤 요청할 수 있어요.")
+    )
+  }
   const type = body.targetType === "BUSINESS" ? "TO_BUSINESS" : "TO_INDIVIDUAL"
   const requestedAt = nowUtc()
   s.settlement = {
@@ -595,8 +708,12 @@ export function requestBusinessTypeChange(
       rejectReason: null,
       rejectReasonDetail: null,
       accountChangeRequiredOnApproval: false,
+      taxType: body.taxType ?? null,
     },
-    actions: { ...BUSINESS_TYPE_PENDING_ACTIONS },
+    actions: {
+      ...BUSINESS_TYPE_PENDING_ACTIONS,
+      pendingChangeRequestType: "BUSINESS_TYPE",
+    },
   }
   return mockDelay({
     requestId: 51,
@@ -626,6 +743,68 @@ export function cancelBusinessTypeChange() {
 export function acknowledgeBusinessTypeChange() {
   const s = current()
   s.settlement = { ...s.settlement, businessTypeChange: null }
+  return mockDelay(undefined)
+}
+
+// ------------------------------------------------------------------ 과세유형(1210 · 서버 미구현)
+
+export function requestTaxTypeChange(body: TaxTypeChangeRequest) {
+  const s = current()
+  const fromTaxType = s.settlement.business?.taxType
+  if (s.settlement.businessType.value !== "BUSINESS" || !fromTaxType) {
+    return Promise.reject(new MockApiError("사업자만 요청할 수 있어요."))
+  }
+  if (s.settlement.businessTypeChange?.status === "PENDING") {
+    return Promise.reject(
+      new MockApiError("사업자 여부 확인이 끝난 뒤 요청할 수 있어요.")
+    )
+  }
+  if (s.settlement.taxTypeChange?.status === "PENDING") {
+    return Promise.reject(
+      new MockApiError("이미 확인 중인 과세유형 변경 요청이 있어요.")
+    )
+  }
+  if (body.taxType === fromTaxType) {
+    return Promise.reject(new MockApiError("지금과 같은 과세유형이에요."))
+  }
+  const requestedAt = nowUtc()
+  s.settlement = {
+    ...s.settlement,
+    taxTypeChange: taxTypeChange({
+      requestId: 62,
+      requestCode: "TAX-2027-0062",
+      fromTaxType,
+      taxType: body.taxType,
+      requestedAt,
+      evidence: {
+        url: body.evidenceFileUrl,
+        fileName: body.evidenceFileName,
+        fileSize: body.evidenceFileSize,
+        submittedAt: requestedAt,
+      },
+    }),
+    actions: { ...s.settlement.actions, pendingChangeRequestType: "TAX_TYPE" },
+  }
+  return mockDelay({ requestId: 62, status: "PENDING", requestedAt })
+}
+
+export function cancelTaxTypeChange(requestId: number) {
+  const s = current()
+  if (s.settlement.taxTypeChange?.requestId === requestId) {
+    s.settlement = {
+      ...s.settlement,
+      taxTypeChange: null,
+      actions: { ...s.settlement.actions, pendingChangeRequestType: null },
+    }
+  }
+  return mockDelay(undefined)
+}
+
+export function acknowledgeTaxTypeChange(requestId: number) {
+  const s = current()
+  if (s.settlement.taxTypeChange?.requestId === requestId) {
+    s.settlement = { ...s.settlement, taxTypeChange: null }
+  }
   return mockDelay(undefined)
 }
 

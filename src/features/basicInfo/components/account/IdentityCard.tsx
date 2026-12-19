@@ -5,12 +5,10 @@ import {
   NoteBox,
   ReadonlyInput,
 } from "@/features/basicInfo/components/parts"
+import { OPERATOR_CHANNEL_PATH } from "@/features/basicInfo/constants/params"
 import type { CreatorIdentity } from "@/features/basicInfo/types"
 import { formatPlainDate } from "@/features/basicInfo/utils/format"
 import { Link } from "react-router-dom"
-
-/** 운영팀 채널 — 연결·소통 목록 맨 위에 고정된 「운영」 대화 */
-const OPERATOR_CHANNEL_PATH = "/connections"
 
 /**
  * 「본인 인증 정보」(S1) — 마스킹 + 셀프 수정 불가. 재인증 버튼은 두지 않는다(2026.12.08 · 베타 운영) —
