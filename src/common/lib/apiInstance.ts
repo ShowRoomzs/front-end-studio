@@ -1,4 +1,4 @@
-import axios from "axios"
+import axios, { isAxiosError } from "axios"
 import toast from "react-hot-toast"
 import { COOKIE_NAME } from "@/common/constants/cookie"
 import { cookie } from "@/common/lib/cookie"
@@ -51,6 +51,26 @@ function refreshAccessToken(refreshToken: string) {
   return refreshing
 }
 
+/*
+  갱신 토큰도 만료 · 폐기(서버 4xx)면 로그인이 끝난 것이다 — 쿠키를 지우고 로그인 화면으로 보낸다.
+  그대로 두면 셸만 뜬 채 모든 화면이 「불러오지 못했어요」로 남고 30초 폴링마다 401이 쌓인다(12-19 운영 확인).
+  네트워크 단절(응답 없음)은 로그인을 지우지 않는다. 여러 요청이 동시에 실패해도 한 번만 이동한다.
+*/
+let sessionEnded = false
+
+function endSession() {
+  if (sessionEnded) return
+  sessionEnded = true
+  cookie.remove(COOKIE_NAME.ACCESS_TOKEN, { path: "/" })
+  cookie.remove(COOKIE_NAME.REFRESH_TOKEN, { path: "/" })
+  cookie.remove(COOKIE_NAME.ROLE, { path: "/" })
+  toast.error("로그인이 만료되었어요. 다시 로그인해 주세요.", {
+    id: "session-expired",
+  })
+  // role이 바뀌면 라우트 트리가 통째로 바뀌므로 같은 라우터 안 이동 대신 문서를 새로 띄운다(OnboardingPage 참고)
+  window.location.replace("/login")
+}
+
 apiInstance.interceptors.response.use(
   res => res,
   async error => {
@@ -68,9 +88,26 @@ apiInstance.interceptors.response.use(
         const accessToken = await refreshAccessToken(refreshToken)
         config.headers.Authorization = `Bearer ${accessToken}`
         return await apiInstance(config)
-      } catch {
-        // 갱신 실패는 원래 401로 돌려준다 — 아래 토스트 경로로 흘려 원인을 가리지 않는다
+      } catch (refreshError) {
+        const status = isAxiosError(refreshError)
+          ? refreshError.response?.status
+          : undefined
+        if (status !== undefined && status >= 400 && status < 500) {
+          endSession()
+          return Promise.reject(error)
+        }
+        // 그 밖의 갱신 실패(네트워크 · 5xx)는 원래 401로 돌려준다 — 아래 토스트 경로로 흘려 원인을 가리지 않는다
       }
+    }
+
+    // 갱신 토큰 없이 받은 401 — 갱신할 길이 없으니 로그인이 끝난 것이다
+    if (
+      error.response?.status === 401 &&
+      !refreshToken &&
+      cookie.get(COOKIE_NAME.ACCESS_TOKEN)
+    ) {
+      endSession()
+      return Promise.reject(error)
     }
 
     // error.response는 네트워크 단절·CORS·타임아웃에서 undefined다.
