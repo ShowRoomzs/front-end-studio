@@ -3,14 +3,11 @@ import { useEffect, useRef } from "react"
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
 import { issuesCashReceipt } from "@/common/constants/taxType"
 import { RequestBox } from "@/features/basicInfo/components/parts"
-import { isTaxTypeUiEnabled } from "@/features/basicInfo/services/basicInfoService"
 import type {
   BusinessTypeChangeBanner,
   SettlementInfoResponse,
-  TaxTypeChangeBanner,
 } from "@/features/basicInfo/types"
 import { formatMonthDay } from "@/features/basicInfo/utils/format"
-import { taxTypeEvidenceChange } from "@/features/basicInfo/utils/taxType"
 
 /** 보여 준 직후 한 번만 [닫기]를 부른다 — StrictMode 이중 실행 · 재조회에도 한 번(서버도 멱등이지만 요청을 아낀다) */
 function useSeenOnce(requestId: number, onSeen: (requestId: number) => void) {
@@ -39,10 +36,10 @@ export default function ResultBanner(props: {
   useSeenOnce(change.requestId, onSeen)
 
   if (change.type === "TO_BUSINESS") {
-    // 함께 낸 과세유형이 간이(발급 불가)면 증빙이 현금영수증이다(1210 · DEV 목업에서만 값이 있다)
-    const cashReceipt =
-      isTaxTypeUiEnabled() &&
-      issuesCashReceipt(settlement.business?.taxType ?? change.taxType)
+    // 함께 낸 과세유형이 간이(발급 불가)면 증빙이 현금영수증이다(12.10 · 승인되면 과세유형도 같이 반영된다)
+    const cashReceipt = issuesCashReceipt(
+      settlement.taxType?.value ?? change.requestedTaxType
+    )
 
     return (
       <RequestBox
@@ -90,21 +87,25 @@ export default function ResultBanner(props: {
 }
 
 /**
- * T12b 과세유형 변경 완료 배너 — T5와 같은 규격(악센트 · 한 번만).
- * 적용 기준 = 정산이 확정되는 날 승인되어 있는 과세유형(12.10) — 적용 시작일 이후 확정되는 정산부터, 이미 확정된 정산은 원래 증빙.
+ * T12b 과세유형 변경 완료 배너 — T5와 같은 규격(악센트 · 한 번만 · 닫기는 사업자 여부와 같은 API).
+ * 적용 기준 = 정산이 확정되는 날 승인되어 있는 과세유형(12.10) — 적용 시작일(`taxType.effectiveFrom`) 이후 확정되는 정산부터,
+ * 이미 확정된 정산은 원래 증빙.
+ *
+ * 서버 배너에는 요청 전 과세유형이 없어(승인 뒤엔 `taxType.value`가 새 값) 바뀐 갈래를 새 값으로만 가른다 —
+ * 새 값이 현금영수증이면 이전은 반드시 세금계산서(같은 값은 409)라 「세금계산서 → 현금영수증」이 확실하고,
+ * 새 값이 세금계산서면 이전이 간이(발급 불가)였는지 알 수 없어 중립 문장으로 둔다.
  */
 export function TaxTypeResultBanner(props: {
-  change: TaxTypeChangeBanner
+  change: BusinessTypeChangeBanner
+  /** 적용 시작일(`LocalDate` · KST) — `taxType.effectiveFrom` */
+  effectiveFrom: string | null
   onSeen: (requestId: number) => void
 }) {
-  const { change, onSeen } = props
+  const { change, effectiveFrom, onSeen } = props
   useSeenOnce(change.requestId, onSeen)
 
-  const effective = formatMonthDay(change.effectiveDate)
-  const evidenceChange = taxTypeEvidenceChange(
-    change.fromTaxType,
-    change.taxType
-  )
+  const effective = formatMonthDay(effectiveFrom)
+  const toReceipt = issuesCashReceipt(change.requestedTaxType)
 
   return (
     <RequestBox
@@ -112,21 +113,18 @@ export function TaxTypeResultBanner(props: {
       className="mb-3.5"
       badge={<StatusBadge variant="success">승인</StatusBadge>}
       title={
-        evidenceChange === "toReceipt"
+        toReceipt
           ? "과세유형이 바뀌었어요 · 앞으로는 세금계산서 대신 지출증빙용 현금영수증을 발급해요"
-          : evidenceChange === "toInvoice"
-            ? "과세유형이 바뀌었어요 · 앞으로는 현금영수증 대신 세금계산서를 발행해요"
-            : "과세유형이 바뀌었어요 · 세금계산서 발행은 그대로예요"
+          : "과세유형이 바뀌었어요 · 앞으로는 공구를 진행한 브랜드 앞으로 세금계산서를 발행해요"
       }
     >
       <b>
         {effective ? `${effective} 이후 확정되는 정산` : "다음 확정되는 정산"}
       </b>
       부터 적용돼요
-      {evidenceChange === "toReceipt" &&
-        " · 이미 확정된 정산은 원래대로 세금계산서를 발행해 주세요"}
-      {evidenceChange === "toInvoice" &&
-        " · 이미 확정된 정산은 원래대로 현금영수증을 발급해 주세요"}{" "}
+      {toReceipt
+        ? " · 이미 확정된 정산은 원래대로 세금계산서를 발행해 주세요"
+        : " · 이미 확정된 정산은 확정 당시 방식 그대로 증빙해 주세요"}{" "}
       · 이 안내는 <b>한 번만</b> 보입니다.
     </RequestBox>
   )

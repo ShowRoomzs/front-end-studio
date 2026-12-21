@@ -3,7 +3,8 @@ import { taxTypeEvidenceChange } from "@/features/basicInfo/utils/taxType"
 
 /** 「승인되면 다음 정산부터 …」 뒤 문장 */
 export default function TaxTypeEffectText(props: {
-  from: TaxType
+  /** 지금 과세유형 — 미등록(null)이면 세금계산서로 본다 */
+  from: TaxType | null
   to: TaxType
 }) {
   switch (taxTypeEvidenceChange(props.from, props.to)) {

@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom"
-import { issuesCashReceipt, type TaxType } from "@/common/constants/taxType"
 import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import {
   InfoCard,
@@ -16,8 +15,8 @@ import type { CreatorBusinessType } from "@/features/basicInfo/types"
  */
 export default function SettlementGuideCard(props: {
   businessType: CreatorBusinessType
-  /** 사업자 과세유형 — 간이(발급 불가)면 현금영수증 줄. 서버에 없어 DEV 목업에서만 넘어온다 */
-  taxType?: TaxType | null
+  /** 사업자 증빙이 현금영수증인가 — 서버 `taxType.evidenceType = CASH_RECEIPT`(간이 · 발급 불가) */
+  cashReceipt: boolean
 }) {
   const policy = usePolicyValues()
   return (
@@ -48,7 +47,7 @@ export default function SettlementGuideCard(props: {
           >
             비사업자 · <b>3.3% 원천징수(사업소득)</b>
           </KvRow>
-        ) : issuesCashReceipt(props.taxType) ? (
+        ) : props.cashReceipt ? (
           <KvRow
             label="세금"
             sub="브랜드가 확인하면 지급됩니다 — 제출 후 2영업일 안에 확인이 없으면 자동으로 확인됩니다."

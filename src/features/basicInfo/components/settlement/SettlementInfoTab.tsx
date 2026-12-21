@@ -18,31 +18,29 @@ import ResultBanner, {
 import SettlementGuideCard from "@/features/basicInfo/components/settlement/SettlementGuideCard"
 import {
   useAcknowledgeBusinessTypeChange,
-  useAcknowledgeTaxTypeChange,
   useCancelBusinessTypeChange,
   useCancelSettlementAccountChange,
-  useCancelTaxTypeChange,
   useChangeSettlementAccount,
   useGetBasicInfoSettlement,
   useRequestBusinessTypeChange,
   useRequestTaxTypeChange,
 } from "@/features/basicInfo/hooks/useBasicInfoQueries"
-import { isTaxTypeUiEnabled } from "@/features/basicInfo/services/basicInfoService"
 import type {
   BusinessTypeChangeRequest,
   CreatorBusinessType,
   TaxTypeChangeRequest,
 } from "@/features/basicInfo/types"
+import { splitProfileChange } from "@/features/basicInfo/utils/taxType"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 
 /**
- * 정산 정보 탭(T1 ~ T10 · T2a) — 「어디로 · 어떤 세무 형태로」 받을지만 관리한다. 금액은 정산 관리가 단일 소스다.
+ * 정산 정보 탭(T1 ~ T12b · T2a ~ T2c) — 「어디로 · 어떤 세무 형태로」 받을지만 관리한다. 금액은 정산 관리가 단일 소스다.
  *
  * 흐름(기-22): [계좌 변경] → 입력(T2 · T3) → [변경 요청] → 확인 모달(T6) → 요청 접수 → 운영자 확인 중(T2a).
  * 사업자 구분: [개인사업자로 · 비사업자로 변경 요청] → 모달(T7 · T8) → 확인 대기(T4 · T9) → 승인(T5 · T10) / 반려(T4a · T9a).
  * 과세유형(12.10): [과세유형 변경 요청] → 모달(T11) → 확인 대기(T12) → 반려(T12a · 사유 상자 + [다시 요청]) / 완료(T12b · 배너 한 번).
- *   서버에 아직 없어 DEV 목업으로 그릴 때만 보인다(`isTaxTypeUiEnabled`) — 배포본은 숨긴다.
- * 계좌 변경 막힘(T2b) · 반려(T2c)는 서버가 사유를 내려 줄 때만 그린다(지금은 DEV 목업만).
+ *   서버는 두 요청의 배너를 `businessTypeChange` 한 칸(최근 1건)에 싣는다 — `splitProfileChange`로 나눈다.
+ * 계좌 변경 막힘(T2b · `accountChangeLock`) · 반려(T2c · `accountChangeRejection`).
  *
  * 계정 이용 정지(시안 13 S7) — 계좌 변경 · 사업자 구분 변경 요청은 정지 중에도 그대로 연다(막는 곳이 없다).
  * 정산 정보 불일치로 정지된 경우에만 맨 위에 「정지 중에도 정산 계좌를 변경할 수 있어요」 안내를 붙인다.
@@ -66,34 +64,25 @@ export default function SettlementInfoTab() {
   const cancelBusinessType = useCancelBusinessTypeChange()
   const acknowledgeBusinessType = useAcknowledgeBusinessTypeChange()
   const requestTaxType = useRequestTaxTypeChange()
-  const cancelTaxType = useCancelTaxTypeChange()
-  const { mutate: acknowledgeTaxType } = useAcknowledgeTaxTypeChange()
 
   const { mutate: acknowledge } = acknowledgeBusinessType
   const markApprovalSeen = useCallback(
     (requestId: number) => acknowledge({ requestId, refetch: false }),
     [acknowledge]
   )
-  const markTaxTypeApprovalSeen = useCallback(
-    (requestId: number) => acknowledgeTaxType({ requestId, refetch: false }),
-    [acknowledgeTaxType]
-  )
 
   if (isLoading || !settlement) {
     return <LoadingBlock isLoading={isLoading} />
   }
 
-  const change = settlement.businessTypeChange
+  const { businessTypeChange: change, taxTypeChange } =
+    splitProfileChange(settlement)
   const approvedChange = change?.status === "APPROVED" ? change : null
-  // 과세유형(1210) — DEV 목업으로 그릴 때만 · 사업자만
-  const taxType =
-    isTaxTypeUiEnabled() && settlement.businessType.value === "BUSINESS"
-      ? (settlement.business?.taxType ?? null)
-      : null
+  // 과세유형(12.10) — 사업자만(비사업자는 응답 `taxType = null`) · 12.10 이전 가입 사업자는 값이 null
+  const isBusiness = settlement.businessType.value === "BUSINESS"
+  const taxType = isBusiness ? (settlement.taxType?.value ?? null) : null
   const approvedTaxTypeChange =
-    taxType && settlement.taxTypeChange?.status === "APPROVED"
-      ? settlement.taxTypeChange
-      : null
+    isBusiness && taxTypeChange?.status === "APPROVED" ? taxTypeChange : null
   // 시안 T4 · T4a는 개인사업자 변경 요청 상자가 주민등록번호 카드 자리를 대신한다
   const hidesResidentCard =
     change?.type === "TO_BUSINESS" &&
@@ -105,13 +94,10 @@ export default function SettlementInfoTab() {
     if (!accountDraft) return
     changeAccount.mutate(
       {
-        body: {
-          bankCode: accountDraft.bankCode,
-          accountNumber: accountDraft.accountNumber,
-          bankbookImageUrl: accountDraft.bankbook.url,
-          bankbookFileName: accountDraft.bankbook.name,
-        },
-        bankName: accountDraft.bankName,
+        bankCode: accountDraft.bankCode,
+        accountNumber: accountDraft.accountNumber,
+        bankbookImageUrl: accountDraft.bankbook.url,
+        bankbookFileName: accountDraft.bankbook.name,
       },
       {
         onSuccess: () => {
@@ -157,7 +143,8 @@ export default function SettlementInfoTab() {
       {approvedTaxTypeChange && (
         <TaxTypeResultBanner
           change={approvedTaxTypeChange}
-          onSeen={markTaxTypeApprovalSeen}
+          effectiveFrom={settlement.taxType?.effectiveFrom ?? null}
+          onSeen={markApprovalSeen}
         />
       )}
 
@@ -174,12 +161,8 @@ export default function SettlementInfoTab() {
                 acknowledgeBusinessType.mutate({ requestId, refetch: true })
               }
               onRequestTaxTypeChange={() => setIsTaxTypeModalOpen(true)}
-              onCancelTaxTypeRequest={requestId =>
-                cancelTaxType.mutate(requestId)
-              }
               isCancelling={cancelBusinessType.isPending}
               isAcknowledging={acknowledgeBusinessType.isPending}
-              isCancellingTaxType={cancelTaxType.isPending}
             />
             {settlement.businessType.value === "INDIVIDUAL" &&
               settlement.residentNumber &&
@@ -207,7 +190,7 @@ export default function SettlementInfoTab() {
         right={
           <SettlementGuideCard
             businessType={settlement.businessType.value}
-            taxType={taxType}
+            cashReceipt={settlement.taxType?.evidenceType === "CASH_RECEIPT"}
           />
         }
       />
@@ -227,7 +210,8 @@ export default function SettlementInfoTab() {
       />
 
       <TaxTypeChangeModal
-        currentTaxType={isTaxTypeModalOpen ? taxType : null}
+        isOpen={isTaxTypeModalOpen}
+        currentTaxType={taxType}
         onClose={() => setIsTaxTypeModalOpen(false)}
         onSubmit={submitTaxType}
         isSubmitting={requestTaxType.isPending}
