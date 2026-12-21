@@ -6,7 +6,6 @@ import {
   KvList,
   KvRow,
   NoteBox,
-  PolicyTbdTag,
   RejectReasonText,
   RequestBox,
 } from "@/features/basicInfo/components/parts"
@@ -158,7 +157,7 @@ function holderSubText(account: AccountInfo) {
     return "본인 명의 · 사업자는 대표자명 또는 상호(사업자 명의) 계좌를 권장해요"
   }
   return account.verification.status === "VERIFIED"
-    ? "본인 명의 · 운영자 확인"
+    ? "본인 명의 · 운영팀 확인"
     : "본인 명의"
 }
 
@@ -224,15 +223,15 @@ function AccountFooter(props: {
         change.type === "TO_INDIVIDUAL" &&
         change.accountChangeRequiredOnApproval ? (
         <NoteBox>
-          비사업자는 <b>본인 실명 계좌</b>만 쓸 수 있습니다 — 승인되면 이
+          비사업자는 <b>본인 실명 계좌</b>만 쓸 수 있어요 — 승인되면 이
           계좌(상호 명의)로는 지급되지 않으니{" "}
           <b>승인 안내를 받은 뒤 계좌를 변경</b>해 주세요.
         </NoteBox>
       ) : businessType.value === "BUSINESS" ? null : (
         <NoteBox>
-          계좌를 바꾸면 <b>통장 사본을 다시 제출</b>하고 <b>운영자 확인</b>을
-          거칩니다 — 확인이 끝나야 변경이 완료됩니다.{" "}
-          <b>지급 예정 금액이 있으면 입금이 끝난 뒤에 바꿀 수 있습니다.</b>
+          계좌를 바꾸면 <b>통장 사본을 다시 제출</b>하고 <b>운영팀 확인</b>을
+          거쳐요 — 확인이 끝나야 변경이 완료돼요.{" "}
+          <b>지급 예정 금액이 있으면 입금이 끝난 뒤에 바꿀 수 있어요.</b>
         </NoteBox>
       )}
     </>
@@ -285,8 +284,8 @@ function RejectedChangeView(props: {
   return (
     <>
       <RejectReasonBox
-        title="계좌 변경 요청이 반려되었어요"
-        meta={`운영자 · ${formatEventDateTime(rejected.processedAt) ?? "—"}`}
+        title="계좌 변경 요청이 반려됐어요"
+        meta={`운영팀 · ${formatEventDateTime(rejected.processedAt) ?? "—"}`}
         footnote={
           <>
             지급은 지금 계좌(<b>{account.bankName}</b>)로 계속돼요.
@@ -331,7 +330,7 @@ function PendingChangeView(props: {
   const newAccountSub = [
     pending.bankbookFileName,
     requested ? `${requested} 제출` : null,
-    "운영자 확인 중",
+    "운영팀 확인 중",
   ]
     .filter(Boolean)
     .join(" · ")
@@ -340,7 +339,7 @@ function PendingChangeView(props: {
     <>
       <RequestBox
         badge={<StatusBadge variant="info">확인 중</StatusBadge>}
-        title="계좌 변경 요청을 운영자가 확인하고 있어요"
+        title="계좌 변경 요청을 운영팀이 확인하고 있어요"
         action={
           <button
             type="button"
@@ -352,25 +351,22 @@ function PendingChangeView(props: {
           </button>
         }
       >
-        요청일 <b>{requested}</b> · 운영자가{" "}
-        <b>
-          {pending.reviewBusinessDays != null
-            ? `${pending.reviewBusinessDays}영업일`
-            : "N영업일"}{" "}
-          이내
-        </b>{" "}
-        확인합니다 {pending.reviewBusinessDays == null && <PolicyTbdTag />}
+        {/*
+          시안 12 rev.3 ⑤ — 확인 기간은 쓰지 않는다(서버에 값 없음 · 끝나면 알림).
+          서버는 요청 중 새로 생긴 지급 예정을 확인이 끝날 때까지 보류했다가(CREATOR_ACCOUNT_UNVERIFIED) 새 계좌로 보낸다 —
+          시안 문장 「확인이 끝난 뒤 새 계좌로 입금돼요」가 그 동작과 같다(「보류하지 않는다」고 쓰지 않는다).
+        */}
+        요청일 <b>{requested}</b> · 운영팀이 확인하면 알림으로 알려 드려요
         <br />
-        {/* 12.10 — 「지급이 보류돼요」 삭제(보류하지 않는다 · 지급 예정이 있으면 애초에 요청할 수 없다) */}
-        확인 중에 지급 예정 금액이 생기면 <b>확인이 끝난 뒤 새 계좌로</b>
-        입금됩니다 · 이미 지급이 끝난 건은 영향이 없습니다.
+        확인 중에 지급 예정 금액이 생기면 <b>확인이 끝난 뒤 새 계좌로</b>{" "}
+        입금돼요 · 이미 지급이 끝난 건은 영향이 없어요.
       </RequestBox>
       <KvList className="mt-3.5">
         <KvRow label="새 계좌" sub={newAccountSub}>
           {pending.bankName} ·{" "}
           <span className="tabular-nums">{pending.maskedAccountNumber}</span>
         </KvRow>
-        <KvRow label="현재 계좌" sub="변경이 완료되면 새 계좌로 바뀝니다">
+        <KvRow label="현재 계좌" sub="변경이 완료되면 새 계좌로 바뀌어요">
           {account.bankName} ·{" "}
           <span className="tabular-nums">{account.accountNumber}</span>
         </KvRow>

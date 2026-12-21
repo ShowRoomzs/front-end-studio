@@ -33,8 +33,8 @@ export default function ResidentNumberCard(props: {
         </KvRow>
       </KvList>
       <NoteBox>
-        원천징수 신고(지급명세서 제출)를 위해 소득세법에 따라 수집하며 암호화해
-        보관합니다.
+        원천징수 신고(지급명세서 제출)를 위해 소득세법에 따라 수집하고 암호화해
+        보관해요.
       </NoteBox>
     </InfoCard>
   )

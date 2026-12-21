@@ -109,6 +109,16 @@ export function formatEventDateTime(value: string): string {
   return parseServerDateTime(value).format("YYYY.MM.DD HH:mm")
 }
 
+/** "2026.10.08 14:20" — 한국 시각(브라우저 시간대와 무관) */
+export function formatKstDateTime(value: string): string {
+  return toKst(value).format("YYYY.MM.DD HH:mm")
+}
+
+/** "2026.10.22" — 한국 날짜(LocalDate는 그대로 · 시각은 그 순간의 한국 날짜) */
+export function formatKstDate(value: string): string {
+  return dayjs(dateKey(value)).format("YYYY.MM.DD")
+}
+
 /** "08.24(월) 09:00" — 한국 시각 · 요일 */
 export function formatKstWeekdayTime(value: string): string {
   const kst = toKst(value)

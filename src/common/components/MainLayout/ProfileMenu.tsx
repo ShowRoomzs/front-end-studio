@@ -1,3 +1,4 @@
+import DefaultAvatar from "@/common/components/DefaultAvatar/DefaultAvatar"
 import { QUERY_KEYS } from "@/common/constants/queryKeys"
 import { copyText } from "@/common/utils/copyText"
 import { logout } from "@/common/utils/logout"
@@ -6,10 +7,10 @@ import { cn } from "@/lib/utils"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useRef, type KeyboardEvent } from "react"
 
-/** 시안 `.av` — 사진이 없으면 쇼룸명 첫 글자 + 인디고 원(P3) */
-function Avatar(props: { src?: string | null; name: string; large?: boolean }) {
-  const { src, name, large = false } = props
-  const size = large ? "size-10 text-[15px]" : "size-7 text-[12px]"
+/** 시안 `.av` — 사진이 없으면 기본 프로필 그림(회색 원 + 사람 · 1220 Z-1) */
+function Avatar(props: { src?: string | null; large?: boolean }) {
+  const { src, large = false } = props
+  const size = large ? "size-10" : "size-7"
   if (src) {
     return (
       <img
@@ -19,18 +20,7 @@ function Avatar(props: { src?: string | null; name: string; large?: boolean }) {
       />
     )
   }
-  return (
-    <span
-      role="img"
-      aria-label="프로필 사진"
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-sz-accent-500 font-semibold text-white",
-        size
-      )}
-    >
-      {name.trim().charAt(0) || "S"}
-    </span>
-  )
+  return <DefaultAvatar className={size} />
 }
 
 /**
@@ -130,7 +120,7 @@ export default function ProfileMenu(props: {
           open && "bg-sz-n-100"
         )}
       >
-        <Avatar src={profile?.profileImageUrl} name={name} />
+        <Avatar src={profile?.profileImageUrl} />
         <span className="max-w-[180px] truncate">{name}</span>
         {isSuspended && (
           // 시안 `.pf .stp` — 정지 중이면 활동명 옆 「정지」
@@ -165,7 +155,7 @@ export default function ProfileMenu(props: {
           className="absolute right-0 top-11 z-40 w-[264px] rounded-[8px] border border-sz-n-200 bg-white py-1.5 text-left shadow-[0_8px_24px_rgba(26,27,31,0.10)]"
         >
           <div className="flex items-center gap-2.5 border-b border-sz-n-100 px-3.5 pb-3 pt-2.5">
-            <Avatar src={profile?.profileImageUrl} name={name} large />
+            <Avatar src={profile?.profileImageUrl} large />
             <div className="min-w-0 flex-1">
               <b className="block truncate text-[13px] font-semibold text-sz-n-900">
                 {name}

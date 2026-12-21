@@ -51,23 +51,6 @@ export function useUpdateShowroomProfile() {
   })
 }
 
-/**
- * 연결코드 재발급.
- *
- * 응답이 새 코드를 주지만 화면은 프로필 응답 하나만 읽는다 — 같은 값을 두 곳에서
- * 들고 있으면 어느 쪽이 최신인지 따져야 한다. 무효화로 한 곳만 갱신한다.
- */
-export function useReissueConnectionCode() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: showroomService.reissueConnectionCode,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.SHOWROOM_PROFILE] })
-    },
-  })
-}
-
 export function useUploadProfileImage() {
   return useMutation({
     mutationFn: (file: File) => showroomService.uploadProfileImage(file),

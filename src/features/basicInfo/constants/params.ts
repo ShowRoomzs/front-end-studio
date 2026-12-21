@@ -83,16 +83,15 @@ export const WITHDRAWAL_CONDITION_VIEW: Record<
 }
 
 /**
- * 계좌 확인 배지 — 서버 톤 그대로, 라벨은 시안(기-22 「운영자 확인」 계열).
- * 서버 VERIFIED 라벨도 BE 58 6-8부터 「운영자 확인 완료」로 같다.
+ * 계좌 확인 배지 — 서버 톤 그대로, 라벨은 시안 12 rev.3(「운영자」 → 「운영팀」 · 12.20).
  */
 export const ACCOUNT_VERIFICATION_LABEL: Record<
   AccountVerificationStatus,
   string
 > = {
   UNVERIFIED: "확인 전",
-  VERIFYING: "운영자 확인 중",
-  VERIFIED: "운영자 확인 완료",
+  VERIFYING: "운영팀 확인 중",
+  VERIFIED: "운영팀 확인 완료",
   FAILED: "확인 실패",
   CHANGE_REQUIRED: "변경 필요",
 }

@@ -13,8 +13,8 @@ import type { UploadedDocument } from "@/features/basicInfo/types"
 import { fileBadge, formatFileSize } from "@/features/basicInfo/utils/format"
 
 /** 시안 T3 — 이 탭의 유일한 에러 문구(형식 · 용량). 업로드 박스 바로 밑에 붙는다 */
-const FILE_RULE_ERROR = "jpg · png · pdf 파일만 올릴 수 있고 최대 10MB입니다."
-const UPLOAD_FAILED = "업로드에 실패했습니다. 다시 시도해 주세요."
+const FILE_RULE_ERROR = "jpg · png · pdf 파일만 올릴 수 있고 최대 10MB예요."
+const UPLOAD_FAILED = "올리지 못했어요. 다시 시도해 주세요."
 
 /**
  * 서류 파일 상자(통장 사본 · 사업자등록증 · 폐업사실증명원) — 고르는 즉시 형식 · 용량을 보고 올린다.

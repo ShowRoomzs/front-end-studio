@@ -126,7 +126,7 @@ export default function BusinessTypeCard(props: BusinessTypeCardProps) {
       badge={
         showsRequest ? undefined : (
           <StatusBadge variant="neutral" hideDot>
-            🔒 변경 시 운영자 확인
+            변경 시 운영팀 확인
           </StatusBadge>
         )
       }
@@ -147,7 +147,7 @@ export default function BusinessTypeCard(props: BusinessTypeCardProps) {
       ) : businessType.value === "INDIVIDUAL" ? (
         <>
           <Field label="구분">
-            <ReadonlyInput value={businessType.label} lock="🔒" />
+            <ReadonlyInput value={businessType.label} />
             <Hint>
               리워드는 <b>브랜드가 지급</b>하고 SHOWROOMZ가 위임받아 대신
               입금해요. 비사업자는 <b>3.3%</b>(사업소득 · 소득세 · 지방소득세)를
@@ -155,8 +155,8 @@ export default function BusinessTypeCard(props: BusinessTypeCardProps) {
             </Hint>
             <Hint>
               {businessType.confirmedAt
-                ? `${formatEventDate(businessType.confirmedAt)} 운영자 확인 · 개인사업자에서 변경되었습니다.`
-                : "가입 · 온보딩에서 선택한 값입니다."}
+                ? `${formatEventDate(businessType.confirmedAt)} 운영팀 확인 · 개인사업자에서 변경됐어요.`
+                : "가입 · 온보딩에서 선택한 값이에요."}
             </Hint>
           </Field>
           <ActionRow buttons={[businessTypeButton]} />
@@ -230,13 +230,13 @@ function BusinessNote(props: { cashReceipt: boolean }) {
           <b>
             공구를 진행한 브랜드 사업자등록번호로 지출증빙용 현금영수증을 발급
           </b>
-          합니다. 발급 정보(브랜드 사업자등록번호 · 금액) 복사와 파일 올리기는{" "}
+          해요. 발급 정보(브랜드 사업자등록번호 · 금액) 복사와 파일 올리기는{" "}
           <b>정산 관리</b>에서 공구별로 해요.
         </>
       ) : (
         <>
           원천징수 없이 <b>리워드 전액(부가세 포함)</b>을 지급받고, 대신{" "}
-          <b>공구를 진행한 브랜드 앞으로 세금계산서를 발행</b>합니다. 발행
+          <b>공구를 진행한 브랜드 앞으로 세금계산서를 발행</b>해요. 발행
           정보(브랜드 · 공급가 · 부가세) 복사와 파일 올리기는 <b>정산 관리</b>
           에서 공구별로 해요.
         </>
@@ -248,7 +248,7 @@ function BusinessNote(props: { cashReceipt: boolean }) {
       >
         운영팀 채널
       </Link>
-      로 요청해 주세요.
+      로 알려 주세요.
     </NoteBox>
   )
 }
@@ -341,12 +341,12 @@ function TaxTypePendingPanel(props: {
         {taxTypeLabel(currentTaxType)} →{" "}
         <b>{requested ? TAX_TYPE_LABEL[requested] : "—"}</b>
         <br />
-        운영팀이 <b>{TAX_TYPE_REVIEW_TEXT}</b> 홈택스에서 확인합니다 · 승인되면{" "}
+        운영팀이 <b>{TAX_TYPE_REVIEW_TEXT}</b> 홈택스에서 확인해요 · 승인되면{" "}
         <b>다음 정산부터</b>{" "}
         {requested ? (
           <TaxTypeEffectText from={currentTaxType} to={requested} />
         ) : (
-          "새 과세유형이 적용됩니다"
+          "새 과세유형이 적용돼요"
         )}
         .
         <br />
@@ -354,7 +354,7 @@ function TaxTypePendingPanel(props: {
           확인이 끝날 때까지는 {taxTypeWithEvidence(currentTaxType)}로 정산이
           계속
         </b>
-        됩니다.
+        돼요.
       </RequestBox>
       {change.evidence && (
         <Field label="제출한 근거 파일" className="mt-3.5">
@@ -376,7 +376,7 @@ function TaxTypeRejectedBox(props: {
   return (
     <RejectReasonBox
       className="mt-3.5"
-      title="과세유형 변경 요청이 반려되었어요"
+      title="과세유형 변경 요청이 반려됐어요"
       meta={`운영팀 · ${formatEventDateTime(change.processedAt) ?? "—"}`}
       footnote={
         <>
@@ -498,35 +498,35 @@ function ChangeRequestPanel(props: {
                 </>
               )}
               <br />
-              운영자가 <b>{BUSINESS_TYPE_REVIEW_TEXT}</b> 확인합니다 · 승인되면{" "}
+              운영팀이 <b>{BUSINESS_TYPE_REVIEW_TEXT}</b> 확인해요 · 승인되면{" "}
               <b>다음 정산부터</b> 원천징수 없이 <b>리워드 전액(부가세 포함)</b>
               을 지급받고,{" "}
               {issuesCashReceipt(requestedTaxType) ? (
                 <>
                   <b>공구를 진행한 브랜드 앞으로 지출증빙용 현금영수증</b>을
-                  발급합니다.
+                  발급해요.
                 </>
               ) : (
                 <>
-                  <b>공구를 진행한 브랜드 앞으로 세금계산서</b>를 발행합니다.
+                  <b>공구를 진행한 브랜드 앞으로 세금계산서</b>를 발행해요.
                 </>
               )}
               <br />
               <b>확인이 끝날 때까지는 비사업자(3.3% 원천징수)로 정산이 계속</b>
-              됩니다 — 정산이 멈추지는 않습니다.
+              돼요 — 정산이 멈추지는 않아요.
             </>
           ) : (
             <>
               요청일 <b>{formatEventDate(change.requestedAt)}</b> · 주민등록번호{" "}
               <b>{change.maskedResidentNumber ?? "—"}</b>
               <br />
-              운영자가 <b>{BUSINESS_TYPE_REVIEW_TEXT}</b> 확인합니다 · 승인되면{" "}
+              운영팀이 <b>{BUSINESS_TYPE_REVIEW_TEXT}</b> 확인해요 · 승인되면{" "}
               <b>다음 정산부터</b> SHOWROOMZ가 <b>3.3%를 원천징수</b>한 뒤
-              입금합니다.
+              입금해요.
               <br />
-              <b>확인이 끝날 때까지는 개인사업자로 정산이 계속</b>됩니다 — 그
-              사이 확정된 정산은 세금계산서(간이과세자는 현금영수증)를 발행해야
-              지급됩니다.
+              <b>확인이 끝날 때까지는 개인사업자로 정산이 계속</b>돼요 — 그 사이
+              확정된 정산은 세금계산서(간이과세자는 현금영수증)를 발행해야
+              지급돼요.
             </>
           )}
         </RequestBox>
@@ -535,8 +535,8 @@ function ChangeRequestPanel(props: {
           tone="warn"
           title={
             toBusiness
-              ? "개인사업자 변경 요청이 반려되었습니다"
-              : "비사업자 변경 요청이 반려되었습니다"
+              ? "개인사업자 변경 요청이 반려됐어요"
+              : "비사업자 변경 요청이 반려됐어요"
           }
           action={
             <button
@@ -550,7 +550,7 @@ function ChangeRequestPanel(props: {
           }
         >
           반려일 <b>{formatEventDateTime(change.processedAt) ?? "—"}</b> ·
-          운영자
+          운영팀
           <br />
           사유 —{" "}
           <RejectReasonText
@@ -560,11 +560,11 @@ function ChangeRequestPanel(props: {
           <br />
           {toBusiness ? (
             <>
-              정산은 지금처럼 <b>비사업자(3.3% 원천징수)로 계속</b>됩니다.
+              정산은 지금처럼 <b>비사업자(3.3% 원천징수)로 계속</b>돼요.
             </>
           ) : (
             <>
-              정산은 지금처럼 <b>개인사업자(세금계산서 발행)로 계속</b>됩니다.
+              정산은 지금처럼 <b>개인사업자(세금계산서 발행)로 계속</b>돼요.
             </>
           )}
         </RequestBox>
@@ -578,8 +578,8 @@ function ChangeRequestPanel(props: {
           <EvidenceBox doc={change.evidence} />
           {toBusiness && (
             <Hint>
-              상호 · 대표자 · 업태는 <b>등록증으로 확인</b>합니다 — 따로
-              입력받지 않습니다.
+              상호 · 대표자 · 업태는 <b>등록증으로 확인</b>해요 — 따로 입력받지
+              않아요.
             </Hint>
           )}
         </Field>

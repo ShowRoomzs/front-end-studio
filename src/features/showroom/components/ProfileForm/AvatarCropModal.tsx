@@ -153,8 +153,8 @@ export default function AvatarCropModal(props: {
       // 원격 이미지는 스토리지가 CORS를 열지 않으면 캔버스가 오염돼 저장할 수 없다
       setError(
         source.remote
-          ? "이미 올린 이미지는 다시 맞출 수 없습니다. 새 이미지를 올려 주세요."
-          : "이미지를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."
+          ? "이미 올린 이미지는 다시 맞출 수 없어요. 새 이미지를 올려 주세요."
+          : "이미지를 저장하지 못했어요. 잠시 후 다시 시도해 주세요."
       )
     } finally {
       setIsSaving(false)

@@ -86,7 +86,7 @@ function TaxTypeChangeForm(props: TaxTypeChangeModalProps) {
       }
     >
       <Field label="지금 과세유형">
-        <ReadonlyInput value={taxTypeLabel(currentTaxType)} lock="🔒" />
+        <ReadonlyInput value={taxTypeLabel(currentTaxType)} />
       </Field>
       <Field label="바꿀 과세유형" required>
         <TaxTypeRadio
@@ -106,12 +106,11 @@ function TaxTypeChangeForm(props: TaxTypeChangeModalProps) {
       </Field>
       <CheckList>
         <li>
-          바로 반영되지 않습니다 —{" "}
-          <b>운영팀이 홈택스에서 확인({TAX_TYPE_REVIEW_TEXT})</b>한 뒤
-          적용됩니다
+          바로 반영되지 않아요 —{" "}
+          <b>운영팀이 홈택스에서 확인({TAX_TYPE_REVIEW_TEXT})</b>한 뒤 적용돼요
         </li>
         <li>
-          <b>확인 중에는 지금 과세유형으로 정산이 계속</b>됩니다 —{" "}
+          <b>확인 중에는 지금 과세유형으로 정산이 계속</b>돼요 —{" "}
           {taxTypeWithEvidence(currentTaxType)}
         </li>
         <li>
@@ -119,7 +118,7 @@ function TaxTypeChangeForm(props: TaxTypeChangeModalProps) {
           {taxType && taxType !== currentTaxType ? (
             <TaxTypeEffectText from={currentTaxType} to={taxType} />
           ) : (
-            "새 과세유형이 적용됩니다"
+            "새 과세유형이 적용돼요"
           )}
         </li>
       </CheckList>

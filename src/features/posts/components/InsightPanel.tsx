@@ -145,7 +145,7 @@ export default function InsightPanel(props: {
             <div className="border-b border-sz-n-200 bg-sz-n-50 px-4 py-2.5 text-[11px] text-sz-n-600">
               노출이 중지된 게시물이라{" "}
               <b className="text-sz-n-900">{formatDateTime(data.to)}</b>까지만
-              집계됩니다.
+              집계해요.
             </div>
           )}
 
@@ -167,8 +167,8 @@ export default function InsightPanel(props: {
             </div>
             {data.reaction.likeRate === null && (
               <Note>
-                아직 노출이 없어 좋아요율을 계산할 수 없습니다 — 0%가 아니라
-                <b className="text-sz-n-900"> 아직 값이 없는 상태</b>입니다.
+                아직 노출이 없어 좋아요율을 계산할 수 없어요 — 0%가 아니라
+                <b className="text-sz-n-900"> 아직 값이 없는 상태</b>예요.
               </Note>
             )}
           </Section>
@@ -189,15 +189,15 @@ export default function InsightPanel(props: {
               />
             </div>
             <Note>
-              게시물을 본 뒤 <b className="text-sz-n-900">24시간 이내</b>에
-              일어난 행동만 이 게시물의 몫으로 셉니다. 여러 게시물을 보고
-              팔로우한 경우 <b className="text-sz-n-900">마지막에 본 게시물</b>
-              에 귀속됩니다.
+              게시물을 본 뒤 <b className="text-sz-n-900">24시간 안에</b>
+              일어난 행동만 이 게시물의 몫으로 세요. 여러 게시물을 보고
+              팔로우했다면 <b className="text-sz-n-900">마지막에 본 게시물</b>의
+              몫이에요.
             </Note>
             {data.behavior.followCountMayDecrease && (
               <Note>
-                팔로우를 취소하면 귀속 기록도 함께 빠지므로 지난 기간의 수치가
-                줄어들 수 있습니다.
+                팔로우를 취소하면 그 기록도 함께 빠져서 지난 기간의 수치가
+                줄어들 수 있어요.
               </Note>
             )}
           </Section>
@@ -205,7 +205,7 @@ export default function InsightPanel(props: {
           <Section title="본 사람" hint="집계값만 · 개인 식별 정보 없음">
             {data.viewers.ratioSuppressed ? (
               <div className="rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-[9px] text-[11px] leading-[1.7] text-sz-n-600">
-                본 사람이 아직 적어 구성 비율을 표시하지 않습니다
+                본 사람이 아직 적어 구성 비율을 보여 주지 않아요
                 {data.viewers.minimumSampleSize !== null && (
                   <>
                     {" "}
@@ -213,10 +213,10 @@ export default function InsightPanel(props: {
                     <b className="text-sz-n-900">
                       {formatCount(data.viewers.minimumSampleSize)}명
                     </b>{" "}
-                    이상부터 보입니다
+                    이상부터 보여요
                   </>
                 )}
-                . 비율이 곧 개인을 가리킬 수 있기 때문입니다.
+                . 비율이 곧 개인을 가리킬 수 있어서예요.
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-7">
@@ -229,14 +229,14 @@ export default function InsightPanel(props: {
               <b className="text-sz-n-900">
                 연령대 · 성별 제공에 동의한 소비자
               </b>
-              만 집계됩니다. 동의하지 않았거나 비로그인 상태로 본 경우
-              미확인으로 분류됩니다.
+              만 집계해요. 동의하지 않았거나 로그인하지 않고 본 경우는
+              미확인으로 나눠요.
             </Note>
             <Note>
               일반 게시물은{" "}
               <b className="text-sz-n-900">노출 · 반응 · 조회 후 행동</b>까지만
-              봅니다 — 판매로 이어지지 않는 콘텐츠라 구매 · 매출은 집계하지
-              않습니다. 공구 게시물의 성과는 성과 관리에서 봅니다.
+              봐요 — 판매와 이어지지 않는 콘텐츠라 구매 · 매출은 집계하지
+              않아요. 공구 게시물의 성과는 성과 관리에서 봐요.
             </Note>
           </Section>
         </>

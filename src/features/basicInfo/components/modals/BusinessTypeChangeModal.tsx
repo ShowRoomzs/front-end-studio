@@ -118,7 +118,7 @@ function ToBusinessForm(props: BusinessTypeChangeModalProps) {
         label="사업자등록번호"
         required
         htmlFor="basic-info-brn"
-        hint="하이픈(-)을 포함해 입력합니다."
+        hint="하이픈(-)을 포함해 입력해 주세요."
       >
         <input
           id="basic-info-brn"
@@ -152,11 +152,11 @@ function ToBusinessForm(props: BusinessTypeChangeModalProps) {
       </Field>
       <CheckList>
         <li>
-          바로 반영되지 않습니다 —{" "}
-          <b>운영자 확인({BUSINESS_TYPE_REVIEW_TEXT})</b> 후 적용됩니다
+          바로 반영되지 않아요 — <b>운영팀 확인({BUSINESS_TYPE_REVIEW_TEXT})</b>{" "}
+          후 적용돼요
         </li>
         <li>
-          <b>확인 중에는 비사업자(3.3% 원천징수)로 정산이 계속</b>됩니다
+          <b>확인 중에는 비사업자(3.3% 원천징수)로 정산이 계속</b>돼요
         </li>
         <li>
           승인되면 <b>다음 정산부터</b> 원천징수 없이{" "}
@@ -164,12 +164,12 @@ function ToBusinessForm(props: BusinessTypeChangeModalProps) {
           {issuesCashReceipt(taxType) ? (
             <>
               <b>공구를 진행한 브랜드 앞으로 지출증빙용 현금영수증</b>을
-              발급합니다
+              발급해요
             </>
           ) : (
             <>
               <b>공구를 진행한 브랜드 앞으로 세금계산서</b>(세금계산서 발급 불가
-              간이과세자는 <b>지출증빙용 현금영수증</b>)를 발행합니다
+              간이과세자는 <b>지출증빙용 현금영수증</b>)를 발행해요
             </>
           )}
         </li>
@@ -179,8 +179,7 @@ function ToBusinessForm(props: BusinessTypeChangeModalProps) {
         </li>
       </CheckList>
       <p className="mt-3.5 text-[12px] leading-[1.7] text-sz-n-600 [&_b]:font-semibold [&_b]:text-sz-n-900">
-        상호 · 대표자 · 업태는 <b>등록증으로 확인</b>하므로 따로 입력하지
-        않습니다.
+        상호 · 대표자 · 업태는 <b>등록증으로 확인</b>하니 따로 입력하지 않아요.
       </p>
     </ModalShell>
   )
@@ -225,7 +224,7 @@ function ToIndividualForm(props: BusinessTypeChangeModalProps) {
         label="주민등록번호"
         required
         htmlFor="basic-info-rrn-front"
-        hint="원천징수 신고(지급명세서 제출)를 위해 소득세법에 따라 수집하며 암호화해 보관합니다."
+        hint="원천징수 신고(지급명세서 제출)를 위해 소득세법에 따라 수집하고 암호화해 보관해요."
       >
         <div className="flex items-center gap-2">
           <input
@@ -263,17 +262,16 @@ function ToIndividualForm(props: BusinessTypeChangeModalProps) {
       </Field>
       <CheckList>
         <li>
-          바로 반영되지 않습니다 —{" "}
-          <b>운영자 확인({BUSINESS_TYPE_REVIEW_TEXT})</b> 후 적용됩니다
+          바로 반영되지 않아요 — <b>운영팀 확인({BUSINESS_TYPE_REVIEW_TEXT})</b>{" "}
+          후 적용돼요
         </li>
         <li>
-          <b>확인 중에는 개인사업자로 정산이 계속</b>됩니다 — 그 사이 확정된
-          정산은 <b>세금계산서(간이과세자는 현금영수증)를 발행</b>해야
-          지급됩니다
+          <b>확인 중에는 개인사업자로 정산이 계속</b>돼요 — 그 사이 확정된
+          정산은 <b>세금계산서(간이과세자는 현금영수증)를 발행</b>해야 지급돼요
         </li>
         <li>
           승인되면 <b>다음 정산부터</b> SHOWROOMZ가 <b>3.3%를 원천징수</b>한 뒤
-          입금합니다
+          입금해요
         </li>
         {/*
           시안 4번째 줄 「지금 계좌(상호)는 상호 명의라 … 실명 계좌로 변경해야 지급됩니다」는 뺐다 —

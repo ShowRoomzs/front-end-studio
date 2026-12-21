@@ -57,7 +57,7 @@ export default function PreviewCard(props: {
             className="size-full object-cover"
           />
         ) : (
-          "사진을 추가하면 여기에 보입니다"
+          "사진을 추가하면 여기에 보여요"
         )}
 
         {imageUrls.length > 1 && (
@@ -103,9 +103,7 @@ export default function PreviewCard(props: {
             {content}
           </>
         ) : (
-          <span className="text-sz-n-400">
-            본문이 캡션으로 여기에 표시됩니다
-          </span>
+          <span className="text-sz-n-400">본문이 캡션으로 여기에 보여요</span>
         )}
       </div>
     </div>
