@@ -54,7 +54,11 @@ export function useMarkNotificationRead() {
       )
       queryClient.setQueryData<NotificationSummary | undefined>(
         [HOME_QUERY_KEYS.NOTIFICATION_SUMMARY],
-        prev => prev && { unreadCount: Math.max(0, prev.unreadCount - 1) }
+        prev => {
+          if (!prev) return prev
+          const unreadCount = Math.max(0, prev.unreadCount - 1)
+          return { unreadCount, hasUnread: unreadCount > 0 }
+        }
       )
     },
     onSettled: () => {
@@ -81,7 +85,7 @@ export function useMarkAllNotificationsRead() {
       )
       queryClient.setQueryData<NotificationSummary>(
         [HOME_QUERY_KEYS.NOTIFICATION_SUMMARY],
-        { unreadCount: 0 }
+        { unreadCount: 0, hasUnread: false }
       )
     },
     onSettled: () => {

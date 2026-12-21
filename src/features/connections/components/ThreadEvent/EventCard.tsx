@@ -1,5 +1,6 @@
 import type {
   ThreadEvent,
+  ThreadEventCode,
   ThreadEventLinkType,
 } from "@/features/connections/services/threadService"
 import { formatMessageTime } from "@/features/connections/utils/format"
@@ -7,20 +8,30 @@ import { HOME_PATHS } from "@/features/home/constants/params"
 import { cn } from "@/lib/utils"
 import { Link } from "react-router-dom"
 
-/** 계약명 · 공구명은 20자에서 말줄임(시안 04b W4 「긴 이름」) */
+/** 대상 표기는 20자에서 말줄임(시안 04b W4 「긴 이름」) */
 const NAME_MAX = 20
 
 const DEFAULT_LINK_LABEL: Record<ThreadEventLinkType, string> = {
   CONTRACT: "계약 보기",
   GROUP_BUY: "공구 보기",
-  POST: "게시물 보기",
   SETTLEMENT: "정산 보기",
-  ISSUE_THREAD: "이슈 스레드 열기",
-  ACCOUNT: "기본정보 보기",
-  SUSPENSION: "이용 정지 보기",
 }
 
-/** [보기]가 여는 곳 — 계약 06 · 공구 07 · 게시물 08 · 정산 10 · 이슈 05 · 기본정보 12 · 이용 정지(홈 배너) */
+/** 할 일 동사로 바꾸는 링크 문구(시안 04b W2 「현금영수증 올리기」 · W3 「이유 보기」) */
+const EVENT_LINK_LABEL: Partial<Record<ThreadEventCode, string>> = {
+  CASH_RECEIPT_REJECTED: "현금영수증 올리기",
+  TAX_TYPE_CHANGE_APPROVED: "기본정보 보기",
+  TAX_TYPE_CHANGE_REJECTED: "이유 보기",
+  BUSINESS_TYPE_CHANGE_APPROVED: "기본정보 보기",
+  BUSINESS_TYPE_CHANGE_REJECTED: "이유 보기",
+}
+
+/** 운영팀 채널 안내(과세유형 · 사업자 여부) — 서버는 `linkType = null`이고 [보기]는 12 기본정보다 */
+const isAccountEvent = (eventCode: string) =>
+  eventCode.startsWith("TAX_TYPE_CHANGE_") ||
+  eventCode.startsWith("BUSINESS_TYPE_CHANGE_")
+
+/** [보기]가 여는 곳 — 계약 06 · 공구 07 · 정산 10 · 운영팀 채널 안내는 12 기본정보 */
 function linkPath(event: ThreadEvent): string | null {
   const { linkType, linkId } = event
   switch (linkType) {
@@ -28,21 +39,23 @@ function linkPath(event: ThreadEvent): string | null {
       return linkId !== null ? HOME_PATHS.contract(linkId) : "/contracts"
     case "GROUP_BUY":
       return linkId !== null ? HOME_PATHS.groupBuy(linkId) : "/group-buy"
-    case "POST":
-      return linkId !== null ? HOME_PATHS.post(linkId) : HOME_PATHS.POST_LIST
     case "SETTLEMENT":
       return linkId !== null
         ? HOME_PATHS.settlement(linkId)
         : HOME_PATHS.SETTLEMENT_LIST
-    case "ISSUE_THREAD":
-      return linkId !== null ? HOME_PATHS.thread(linkId) : null
-    case "ACCOUNT":
-      return HOME_PATHS.basicInfo("settlement")
-    case "SUSPENSION":
-      return "/"
     default:
-      return null
+      return linkType === null && isAccountEvent(event.eventCode)
+        ? HOME_PATHS.basicInfo("settlement")
+        : null
   }
+}
+
+function linkLabel(event: ThreadEvent): string | null {
+  const byCode = EVENT_LINK_LABEL[event.eventCode as ThreadEventCode]
+  if (byCode) return byCode
+  return event.linkType && event.linkType in DEFAULT_LINK_LABEL
+    ? DEFAULT_LINK_LABEL[event.linkType as ThreadEventLinkType]
+    : null
 }
 
 function ellipsis(name: string) {
@@ -54,7 +67,8 @@ function ellipsis(name: string) {
  * 할 일 있는 안내(`actionable`)는 연한 인디고 바탕 + 테두리(`.ev.todo`).
  *
  * 담는 것은 「일 이름 + 대상 + 시각 + [보기]」뿐 — 아이콘 · 이모지 · 색 막대 · 상태 배지 · 금액 · 계좌 · 세금은 쓰지 않는다.
- * 대상 이름(계약명 · 공구명 · 브랜드명)만 500 굵기 · 20자 말줄임 · 문장은 2줄까지.
+ * 서버(`card.event`)는 대상 이름 대신 표기 번호(`linkNumber` — 계약번호 · 공구번호 · 정산번호)를 주므로 그것을
+ * 대상 자리(500 굵기 · 20자 말줄임)에 그린다. 문장은 2줄까지.
  */
 export default function EventCard(props: {
   event: ThreadEvent
@@ -63,14 +77,8 @@ export default function EventCard(props: {
 }) {
   const { event, createdAt, className } = props
   const path = linkPath(event)
-  const label =
-    event.linkLabel ??
-    (event.linkType ? DEFAULT_LINK_LABEL[event.linkType] : null)
-
-  // 문장 앞부분이 대상 이름이면 그 부분만 굵게 · 말줄임
-  const name = event.targetName
-  const hasName = !!name && event.text.startsWith(name)
-  const rest = hasName ? event.text.slice(name.length) : event.text
+  const label = linkLabel(event)
+  const target = event.linkNumber
 
   return (
     <div
@@ -82,12 +90,14 @@ export default function EventCard(props: {
         className
       )}
     >
-      {hasName && (
-        <b className="font-medium text-sz-n-900" title={name}>
-          {ellipsis(name)}
-        </b>
+      {target && (
+        <>
+          <b className="font-medium text-sz-n-900" title={target}>
+            {ellipsis(target)}
+          </b>{" "}
+        </>
       )}
-      {rest}
+      {event.text}
       <span className="ml-1.5 whitespace-nowrap text-[11px] text-sz-n-600">
         {formatMessageTime(createdAt)}
       </span>
