@@ -1,3 +1,4 @@
+import type { TaxType } from "@/common/constants/taxType"
 import type { BaseParams } from "@/common/types/page"
 
 /*
@@ -11,7 +12,8 @@ import type { BaseParams } from "@/common/types/page"
   날짜: `LocalDateTime`은 `"…Z"` 문자열(`parseServerDateTime`으로 읽는다), `LocalDate`는 `"YYYY-MM-DD"`.
   비율: 원천징수 · 부가세 율은 소수(0.03 · 0.003 · 0.10), 리워드율은 퍼센트 숫자(12.0)다.
 
-  응답에 **없는 것**(서버가 안 내린다) — 고정 지급비 · PG · 플랫폼 수수료 행 · 브랜드 수취액(분배 행 금액으로만)
+  응답에 **없는 것**(서버가 안 내린다) — 고정 지급비 · PG · 플랫폼 수수료 행 · 브랜드 수취액 · 브랜드 몫
+  · 결제 수수료(지급 경로 브랜드 · 플랫폼 행 금액 null) · 조정 상한 · 정산 후 환불 차감(개편정리 12-09 2-2)
   · 반품 · 교환 배송비 블록 · 이력 · 소비자 정보.
 */
 
@@ -59,9 +61,8 @@ export interface SettlementListParams extends BaseParams {
 export type CreatorBusinessType = "INDIVIDUAL" | "BUSINESS"
 
 /**
- * 정산 1건의 증빙 유형(12.10 백엔드용 2-2 `evidence_type`) — 정산 확정일에 승인된 사업자 여부 · 과세유형
- * 스냅샷으로 서버가 정한다(화면에서 계산하지 않는다). **서버에 아직 없다**(origin/main 49247d3e) — 없으면
- * 지금처럼 세무 구분으로 가른다(사업자 = 세금계산서 · 비사업자 = 원천징수 · `utils/detail.ts` `evidenceType`).
+ * 정산 1건의 증빙 유형(서버 `SettlementEvidenceType` · 12.10 백엔드용 2-2) — 정산 확정일에 승인된 사업자 여부 ·
+ * 과세유형 스냅샷으로 서버가 정한다(확정 전은 잠정값 · 화면에서 계산하지 않는다).
  * WITHHOLDING = 비사업자 · TAX_INVOICE = 일반 · 간이(세금계산서 발급 가능) · CASH_RECEIPT = 간이(발급 불가)
  */
 export type EvidenceType = "WITHHOLDING" | "TAX_INVOICE" | "CASH_RECEIPT"
@@ -74,17 +75,8 @@ export interface SettlementListItem {
   groupBuyId: number
   groupBuyTitle: string
   brandName: string
-  periodStartAt: string
-  periodEndAt: string
   confirmedSalesAmount: number
-  /** 「15%」 · 상품마다 다르면 「상품별」 · 명세 행이 없으면 null */
-  rewardRateLabel: string | null
   rewardAmount: number
-  /**
-   * 지급 후 환불 리워드 차감 — 2026-12-04 폐지(12-03_1 G)로 새 정산은 항상 0. 화면에 그리지 않고 부가세 포함 판정에만 쓴다
-   */
-  rewardClawbackAmount: number
-  withholdingAmount: number
   creatorVatAmount: number
   /** 실지급액 */
   creatorPayoutAmount: number
@@ -170,9 +162,16 @@ export interface SettlementHeader {
   statusTone: SettlementTone
   /** 정산 생성 시점의 세무 구분 스냅샷 */
   creatorBusinessType: CreatorBusinessType
+  /** 과세유형 — 사업자만 · 비사업자 · 12.10 이전 사업자는 null */
+  creatorTaxType: TaxType | null
+  /** 증빙 유형 — 확정 전은 잠정값 · 확정일 기준으로 다시 정해진다 */
+  evidenceType: EvidenceType
+  /** 「원천징수」 · 「세금계산서」 · 「현금영수증」 */
+  evidenceTypeLabel: string
+  /** 증빙 = 세금계산서 */
   taxInvoiceRequired: boolean
-  /** 12.10 증빙 유형 — 서버에 아직 없다(없으면 세무 구분으로 가른다) */
-  evidenceType?: EvidenceType | null
+  /** 증빙 = 현금영수증 */
+  cashReceiptRequired: boolean
   /** 내 지급 행 보류 이유 — 지급 예정일 「정지 해제 다음 영업일 · 원래 09.09」 */
   payoutHold: PayoutHoldView | null
 }
@@ -199,8 +198,6 @@ export interface SettlementTimeline {
 export interface SettlementReview {
   canRequestAdjustment: boolean
   requestDeadlineAt: string
-  /** 조정 상한 — 「조정 후 브랜드 수취액 ≥ 0」 · 10원 절사 */
-  maxRewardAmount: number
 }
 
 export interface AmountCount {
@@ -227,23 +224,16 @@ export interface SettlementBreakdown {
   /** 합의로 바뀌면 rewardAmount와 다르다 */
   originalRewardAmount: number
   rewardAmount: number
-  /** 리워드 차감 폐지(2026-12-04) 뒤로 항상 0 — 그리지 않는다 */
-  rewardClawbackAmount: number
-  /** = 판매 리워드 − 차감(폐지 뒤 = 판매 리워드) — 부가세 포함 정산 판정(실지급액과 비교)에 쓴다 */
-  rewardAfterClawback: number
   /** 소수(0.03) */
   withholdingIncomeRate: number
   /** 소수(0.003) */
   withholdingLocalRate: number
-  /** 소득세 + 지방소득세(각각 원 단위 내림 후 합산) */
+  /** 원천징수 합계 = 소득세 + 지방소득세 */
   withholdingAmount: number
-  /**
-   * 12.10 원천징수 분리(백엔드용 2-2 `income_tax` · `local_tax`) — **응답에 아직 없다**. 서버는 이미 따로
-   * 계산해 합만 내린다(`SettlementCalculator` — 각각 내림). 없으면 `utils/detail.ts` `withholdingSplit`이
-   * 같은 식으로 나눈다(소득세 = 내림(기준 × 소득세율) · 지방소득세 = 합 − 소득세).
-   */
-  incomeTax?: number
-  localTax?: number
+  /** 원천징수 소득세 = 내림(리워드 × 3%) — 12.10 분리 저장 */
+  withholdingIncomeAmount: number
+  /** 원천징수 지방소득세 = 내림(리워드 × 0.3%) */
+  withholdingLocalAmount: number
   /** 소수(0.10) */
   creatorVatRate: number
   creatorVatAmount: number
@@ -271,8 +261,9 @@ export interface SettlementPayoutRow {
   /** 「인플루언서」 · 「브랜드」 · 「플랫폼」 */
   payeeLabel: string
   name: string
-  amount: number
-  /** 내 행 = 「리워드 282,000 − 원천징수 9,306(3.3%)」 · 플랫폼 = 「플랫폼 신고 · 납부」 */
+  /** 내 행만 — 브랜드 몫 · 결제 수수료(브랜드 · 플랫폼 행)는 null */
+  amount: number | null
+  /** 내 행 = 「리워드 282,000 − 소득세 8,460 − 지방소득세 846」 · 플랫폼 = 「플랫폼 신고 · 납부」 */
   note: string | null
   status: PayoutStatus
   /** 「10.12 지급 예정」 · 「보류 중」 · 「발행 필요」 */
@@ -338,7 +329,8 @@ export interface SettlementAdjustmentBlock {
   /** D-N — 종결 뒤 null */
   remainingBusinessDays: number | null
   originalRewardAmount: number
-  maxRewardAmount: number
+  /** 제안 상한 — 브랜드만 · 스튜디오는 null(12-09 · 상한 검증은 서버) */
+  maxRewardAmount: number | null
   agreedRewardAmount: number | null
   finalRewardAmount: number | null
   myLatestAmount: number | null
@@ -353,82 +345,105 @@ export interface SettlementAdjustmentBlock {
 
 /** 비사업자만 */
 export interface SettlementWithholding {
+  /** 영수증 발급(위임 처리) — 「SHOWROOMZ」 */
   receiptIssuer: string
+  /** 원천징수의무자 — 「BRAND」(소득세법 127조②) */
+  withholdingAgent: string | null
+  /** 「브랜드」 */
+  withholdingAgentLabel: string | null
+  /** 소득세 + 지방소득세 */
   amount: number
+  /** 소득세 3% */
+  incomeTaxAmount: number
+  /** 지방소득세 0.3% */
+  localTaxAmount: number
   /** 지급 완료 ∧ 원천징수영수증 생성 완료 */
   receiptAvailable: boolean
   /** 「징수 예정액」 · 「징수액」 */
   receiptLabel: string
 }
 
-/** 세금계산서 카드 4상태 — 발행 필요 · 확인 중 · 반려 · 확인 완료 */
-export type TaxInvoiceCardStatus =
+/**
+ * 증빙 카드 4상태(세금계산서 · 현금영수증 같은 값) — 발행 · 발급 필요(PENDING_INPUT) · 확인 중(SUBMITTED)
+ * · 반려(REJECTED) · 승인 · 확인 완료(VERIFIED). 세금계산서는 운영팀, 현금영수증은 브랜드가 확인한다.
+ */
+export type EvidenceCardStatus =
   "PENDING_INPUT" | "SUBMITTED" | "REJECTED" | "VERIFIED"
 
-export type TaxInvoiceRejectReason =
-  "AMOUNT_MISMATCH" | "RECIPIENT_MISMATCH" | "NOT_FOUND"
-
 /**
- * 공급받는자 — 서버는 아직 운영사(`company.*` 설정 · 기-35)를 내린다. 시안 rev.5(2026-12-08 세무 처리 구조
- * v1.0)는 공구를 진행한 브랜드다 — 서버가 바꾸면 값만 바뀐다. 업태 필드는 응답에 없다.
+ * 공급받는자 · 발급 대상 = 공구를 진행한 브랜드의 사업자등록 정보(서버 `BrandTaxInvoiceRecipient` · 현재 가입
+ * 정보). 빈 값은 서버가 null로 내린다.
  */
-export interface TaxInvoiceSupplier {
-  /** 빈 값은 서버가 null로 내린다(`blankToNull`) */
+export interface EvidenceRecipient {
+  /** 상호 — 없으면 마켓명 */
   name: string | null
   representative: string | null
   registrationNumber: string | null
+  /** 사업장 주소(기본 + 상세) */
   address: string | null
-  /** 세금계산서 수신 — 설정 전이면 null · 화면은 「—」 */
+  /** 업태 */
+  businessCondition: string | null
+  /** 세금계산서 수신 이메일 */
   taxEmail: string | null
 }
 
-/** 사업자 ∧ 확정 후만 */
+/** 증빙 파일 형식 — 서버가 파일 머리로 판정한다 */
+export type EvidenceContentType = "application/pdf" | "image/jpeg" | "image/png"
+
+/** 세금계산서(증빙 = 세금계산서) ∧ 확정 후만 · 문서 행이 없으면(0원 리워드) null */
 export interface SettlementTaxInvoice {
-  cardStatus: TaxInvoiceCardStatus
-  supplier: TaxInvoiceSupplier
+  cardStatus: EvidenceCardStatus
+  /** 공급받는자 = 공구 브랜드 */
+  recipient: EvidenceRecipient
+  /** 품목 — 「공동구매 리워드 (공동구매명)」 */
+  itemName: string
+  /** 공급가액 = 리워드 ÷ 1.1(원 미만 절사) */
   supplyAmount: number
+  /** 세액 = 리워드 − 공급가액 */
   vatAmount: number
+  /** 합계 = 리워드 */
   totalAmount: number
-  approvalNumber: string | null
   submittedAt: string | null
+  /** 제출한 파일 이름 — 없으면 [세금계산서 파일]을 그리지 않는다 */
   attachmentName: string | null
-  rejectReason: TaxInvoiceRejectReason | null
-  rejectReasonLabel: string | null
+  attachmentContentType: EvidenceContentType | null
+  /** 반려 사유(운영팀 입력 텍스트) */
+  rejectReason: string | null
   rejectedAt: string | null
+  /** 승인 시각 */
   verifiedAt: string | null
 }
 
 // ── 현금영수증(12.10 · 간이과세자 세금계산서 발급 불가 · 시안 D6 ~ D6c) ──
 
-/** 12.10 백엔드용 2-2 — 제출 전 → 확인 대기 → 확인 / 반려(→ 다시 제출) */
-export type CashReceiptStatus =
-  "REQUIRED" | "SUBMITTED" | "CONFIRMED" | "REJECTED"
-
-/** 확인 주체(`confirmed_by`) — 브랜드가 확인 / 기한(제출 후 2영업일)이 지나 자동 확인 */
+/** 확인 주체 — 브랜드가 확인 / 기한(제출 후 2영업일 끝)이 지나 자동 확인 */
 export type CashReceiptConfirmedBy = "BRAND" | "AUTO"
 
 /**
- * 현금영수증 블록 — **서버에 아직 없다**(origin/main 49247d3e · 이름은 12.10 백엔드용 문서 기준 camelCase).
- * 개발 서버만 `?mock=d6 | d6a | d6b | d6c | d6c-auto` 목업으로 채운다(`services/settlement.mock.ts`).
- * 공급받는자는 공구를 진행한 브랜드(사업자등록번호 · 상호)이고, 금액은 부가세 구분 없이 리워드 전액 한 값이다.
+ * 현금영수증(증빙 = 현금영수증) ∧ 확정 후만 · 문서 행이 없으면 null. 발급 대상은 공구 브랜드(사업자등록번호 ·
+ * 상호) · 용도 지출증빙용 · 금액은 부가세 구분 없이 리워드 전액 한 값이다.
  */
 export interface SettlementCashReceipt {
-  status: CashReceiptStatus
-  /** 공급받는자 상호(브랜드) */
-  recipientName: string | null
-  /** 공급받는자 사업자등록번호(브랜드) */
-  recipientRegistrationNumber: string | null
-  /** 발급 금액 = 리워드 전액(부가세 구분 없음) */
+  cardStatus: EvidenceCardStatus
+  /** 발급 대상 = 공구 브랜드 */
+  recipient: EvidenceRecipient
+  /** 「지출증빙용」 */
+  purpose: string
+  /** 금액 = 리워드 전액(부가세 구분 없음) */
   amount: number
-  attachmentName: string | null
   submittedAt: string | null
-  /** 자동 확인 예정일(LocalDate) — 서버가 영업일(주말 · 공휴일 제외) 2일로 계산해 내린다 */
-  autoConfirmDueDate: string | null
-  confirmedBy: CashReceiptConfirmedBy | null
-  confirmedAt: string | null
+  attachmentName: string | null
+  attachmentContentType: EvidenceContentType | null
+  /** 자동 확인 예정 시각 = 제출일 + 2영업일 끝(주말 · 공휴일 제외) — 확인 중일 때만 */
+  autoConfirmAt: string | null
   /** 브랜드가 적은 반려 사유 */
   rejectReason: string | null
   rejectedAt: string | null
+  /** 확인 시각 */
+  confirmedAt: string | null
+  confirmedBy: CashReceiptConfirmedBy | null
+  /** 「브랜드 확인」 · 「자동 확인」 */
+  confirmedByLabel: string | null
 }
 
 /** 명세 「상태」 열 */
@@ -479,34 +494,31 @@ export interface SettlementDetail {
   adjustment: SettlementAdjustmentBlock | null
   /** 비사업자만 · 사업자 null */
   withholding: SettlementWithholding | null
-  /** 사업자 ∧ 확정 후만 · 그 전 null */
+  /** 증빙 = 세금계산서 ∧ 확정 후만 · 그 밖 null */
   taxInvoice: SettlementTaxInvoice | null
-  /** 12.10 간이(발급 불가) ∧ 확정 후만 — 서버에 아직 없다 */
-  cashReceipt?: SettlementCashReceipt | null
+  /** 증빙 = 현금영수증 ∧ 확정 후만 · 그 밖 null */
+  cashReceipt: SettlementCashReceipt | null
   items: SettlementItems
 }
 
-// ── 세금계산서 제출(3-1) ────────────────────────────
+// ── 증빙 제출(3-1 · 12.09 · 12.10) ───────────────────
 
 /**
- * 세금계산서 파일 제출(시안 D5 · rev.5) — 승인번호 입력은 폐기됐다. 운영팀이 파일의 승인번호 · 작성일자 ·
- * 공급가액으로 홈택스에서 조회한다. multipart `attachment` 하나만 보낸다(`approvalNumber`는 보내지 않는다).
+ * 세금계산서 · 현금영수증 파일 제출 — multipart `attachment` 파일 하나(PDF · JPG · PNG · 10MB). 승인번호 입력은
+ * 폐기됐다(12.09 — 운영팀이 파일에서 읽는다).
  */
-export interface TaxInvoiceSubmitBody {
-  /** PDF · 10MB(서버가 JPG · PNG를 받으면 시안대로 넓힌다) */
-  attachment: File
-  /** 서버가 아직 필수로 받는다 — 24자리(8-8-8) */
-  approvalNumber: string
-}
-
-/** 현금영수증 파일 제출(시안 D6 · D6b) — 승인번호 없이 파일 하나(PDF · JPG · PNG · 10MB) · 서버 API 없음 */
-export interface CashReceiptSubmitBody {
+export interface EvidenceSubmitBody {
   attachment: File
 }
 
 export interface TaxInvoiceSubmitResponse {
   settlementId: number
   taxInvoice: SettlementTaxInvoice
+}
+
+export interface CashReceiptSubmitResponse {
+  settlementId: number
+  cashReceipt: SettlementCashReceipt
 }
 
 // ── 조정 요청(이슈 스레드 설계서 3-2 · 3-3) ──────────
@@ -518,8 +530,8 @@ export interface AdjustmentAmounts {
   withholdingAmount: number
   /** 인플루언서 실지급 */
   creatorNetAmount: number
-  /** 브랜드 수취액 */
-  brandPayoutAmount: number
+  /** 브랜드 수취액 — 브랜드만 · 스튜디오는 null(12-09) */
+  brandPayoutAmount: number | null
 }
 
 export interface AdjustmentPreviewResponse {
@@ -530,12 +542,13 @@ export interface AdjustmentPreviewResponse {
   cannotRequestReason: "REVIEW_CLOSED" | "ALREADY_ADJUSTING" | null
   reviewEndsAt: string
   originalRewardAmount: number
-  maxRewardAmount: number
+  /** 조정 상한 — 브랜드만 · 스튜디오는 null(12-09 · 상한 검증은 서버 `inRange`) */
+  maxRewardAmount: number | null
   input: { rewardAmount: number } | null
   /** 입력 금액의 자동 계산 — 입력이 없거나 범위 밖이면 null */
   preview: AdjustmentAmounts | null
   original: AdjustmentAmounts
-  /** 0 ≤ 입력 ≤ 상한 — 입력이 없으면 null */
+  /** 0 ≤ 입력 ≤ 상한(서버가 판정 · 상한 값은 내리지 않는다) — 입력이 없으면 null */
   inRange: boolean | null
 }
 

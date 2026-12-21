@@ -22,7 +22,10 @@ export const EVIDENCE_ROW: Record<
   },
 }
 
-/** 증빙 유형 — 서버 `evidenceType`(1210 예정)이 오기 전엔 `withholdingType`으로 원천징수 / 세금계산서 둘만 갈린다 */
+/**
+ * 증빙 유형 — 계약 상세 `settlement`에는 서버 `evidenceType`이 아직 없다(정산 상세에만 있다 · back-end origin/main
+ * 835c5a2e 확인). 오면 그 값, 없으면 `withholdingType`으로 원천징수 / 세금계산서 둘만 갈린다(현금영수증은 정산 관리에서만).
+ */
 export function evidenceOf(
   settlement: Pick<
     CreatorContractSettlement,
