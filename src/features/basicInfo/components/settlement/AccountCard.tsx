@@ -7,6 +7,7 @@ import {
   KvRow,
   NoteBox,
   PolicyTbdTag,
+  RejectReasonText,
   RequestBox,
 } from "@/features/basicInfo/components/parts"
 import { buttonClass } from "@/features/basicInfo/components/styles"
@@ -16,11 +17,12 @@ import {
 } from "@/features/basicInfo/constants/params"
 import type {
   AccountChangeLock,
+  AccountChangeRejection,
   AccountInfo,
   PendingAccountChange,
-  RejectedAccountChange,
   SettlementInfoResponse,
 } from "@/features/basicInfo/types"
+import { splitProfileChange } from "@/features/basicInfo/utils/taxType"
 import {
   documentSubText,
   formatEventDate,
@@ -64,7 +66,7 @@ export default function AccountCard(props: AccountCardProps) {
   }
 
   const { verification } = account
-  const rejected = settlement.rejectedAccountChange
+  const rejected = settlement.accountChangeRejection
 
   return (
     <InfoCard
@@ -80,7 +82,7 @@ export default function AccountCard(props: AccountCardProps) {
         <RejectedChangeView
           account={account}
           rejected={rejected}
-          lock={settlement.actions.accountChangeLock ?? null}
+          lock={settlement.accountChangeLock}
           blockedReason={
             settlement.actions.accountChange
               ? null
@@ -160,20 +162,31 @@ function holderSubText(account: AccountInfo) {
     : "본인 명의"
 }
 
-/** T2b 이유 한 줄 — 「지급 예정 1건(99,505원)이 09.09에 입금된 뒤 바꿀 수 있어요」 */
+/**
+ * T2b 이유 한 줄 — 시안 「지급 예정 1건(99,505원)이 09.09에 입금된 뒤 바꿀 수 있어요」.
+ * 서버 날짜는 가장 이른 입금 예정일이라 여러 건이면 「입금이 끝난 뒤 · 첫 입금 예정」으로 쓴다(입금 뒤 저절로 풀린다).
+ */
 function lockReasonText(lock: AccountChangeLock) {
-  const date = formatMonthDay(lock.expectedPayoutDate)
+  const date = formatMonthDay(lock.earliestDueDate)
+  const head = `지급 예정 ${lock.payoutCount}건(${formatWon(lock.payoutAmount)})`
+  if (lock.payoutCount <= 1) {
+    return (
+      <>
+        {head}이 <b>{date ? `${date}에 ` : ""}입금된 뒤</b> 바꿀 수 있어요
+      </>
+    )
+  }
   return (
     <>
-      지급 예정 {lock.payoutCount}건({formatWon(lock.payoutAmount)})이{" "}
-      <b>{date ? `${date}에 ` : ""}입금된 뒤</b> 바꿀 수 있어요
+      {head}의 <b>입금이 끝난 뒤</b> 바꿀 수 있어요
+      {date && ` · 첫 입금 예정 ${date}`}
     </>
   )
 }
 
 /**
  * 카드 아래쪽 — [계좌 변경] + 막힌 이유 한 줄 + 상태별 안내.
- * - 막힘: 서버 비활성 사유(사업자 구분 확인 중) 또는 12.10 지급 예정 잠금(T2b) — 버튼 비활성 + 바로 아래 회색 한 줄
+ * - 막힘: 12.10 지급 예정 잠금(T2b · `accountChangeLock`) 또는 서버 비활성 사유 — 버튼 비활성 + 바로 아래 회색 한 줄
  * - 개인사업자 변경 확인 대기 · 반려(T4 · T4a): 사업자 명의 계좌 권장 안내만(12.10 — 막지 않는다) · 사업자는 예금주 보조문
  * - 비사업자 변경 확인 대기 · 반려(T9 · T9a): 서버가 「승인 후 계좌 변경 필요」를 알릴 때만 경고 안내
  * - 변경 필요(T10)면 버튼을 주 버튼으로 올린다
@@ -184,10 +197,10 @@ function AccountFooter(props: {
 }) {
   const { settlement, onStartChange } = props
   const { actions, account, businessType } = settlement
-  const change = settlement.businessTypeChange
+  const change = splitProfileChange(settlement).businessTypeChange
   const isOpenOrRejected =
     change && (change.status === "PENDING" || change.status === "REJECTED")
-  const lock = actions.accountChangeLock ?? null
+  const lock = settlement.accountChangeLock
   const changeRequired = account.verification.status === "CHANGE_REQUIRED"
 
   return (
@@ -236,7 +249,8 @@ function AccountChangeButton(props: {
   className?: string
 }) {
   const { label, primary, lock, blockedReason, onClick, className } = props
-  const reason = blockedReason ?? (lock ? lockReasonText(lock) : null)
+  // 잠금이면 서버 사유(`accountChangeBlockedReason` = `lock.message`) 대신 시안 문장으로 그린다
+  const reason = lock ? lockReasonText(lock) : blockedReason
 
   return (
     <div className={className}>
@@ -255,22 +269,24 @@ function AccountChangeButton(props: {
   )
 }
 
-/** T2c — 12.10 공통 반려 사유 상자 + [다시 요청] · 반려된 계좌 줄. 지급은 지금 계좌로 계속 */
+/**
+ * T2c — 12.10 공통 반려 사유 상자 + [다시 요청]. 지급은 지금 계좌로 계속.
+ * 서버 반려 블록(`accountChangeRejection`)에는 반려된 계좌(은행 · 번호)가 없어 「반려된 계좌」 줄은 그리지 않는다.
+ */
 function RejectedChangeView(props: {
   account: AccountInfo
-  rejected: RejectedAccountChange
+  rejected: AccountChangeRejection
   lock: AccountChangeLock | null
   blockedReason: string | null
   onRequestAgain: () => void
 }) {
   const { account, rejected, lock, blockedReason, onRequestAgain } = props
-  const requested = formatEventDate(rejected.requestedAt)
 
   return (
     <>
       <RejectReasonBox
         title="계좌 변경 요청이 반려되었어요"
-        meta={`운영자 · ${formatEventDateTime(rejected.rejectedAt) ?? "—"}`}
+        meta={`운영자 · ${formatEventDateTime(rejected.processedAt) ?? "—"}`}
         footnote={
           <>
             지급은 지금 계좌(<b>{account.bankName}</b>)로 계속돼요.
@@ -285,22 +301,12 @@ function RejectedChangeView(props: {
           />
         }
       >
-        {rejected.rejectReason}
+        <RejectReasonText
+          rejectReason={rejected.rejectReason}
+          rejectReasonDetail={rejected.rejectReasonDetail}
+        />
       </RejectReasonBox>
       <KvList className="mt-3.5">
-        <KvRow
-          label="반려된 계좌"
-          sub={[
-            rejected.bankbookFileName,
-            requested ? `${requested} 제출` : null,
-            "반려",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        >
-          {rejected.bankName} ·{" "}
-          <span className="tabular-nums">{rejected.maskedAccountNumber}</span>
-        </KvRow>
         <KvRow label="현재 계좌" sub="지금 지급받는 계좌">
           {account.bankName} ·{" "}
           <span className="tabular-nums">{account.accountNumber}</span>
