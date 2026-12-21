@@ -2,6 +2,7 @@ import Pagination from "@/common/components/Pagination/Pagination"
 import { usePaginationInfo } from "@/common/hooks/usePaginationInfo"
 import { useParams } from "@/common/hooks/useParams"
 import { SELECT_CHEVRON_STYLE } from "@/features/contracts/constants/params"
+import GuideButton from "@/features/guide/components/GuideButton"
 import {
   ListTip,
   LoadFailed,
@@ -131,13 +132,17 @@ export default function PerformanceListPage() {
         title="성과 관리"
         description={description}
         right={
-          // 시안 L2는 기간 셀렉트가 없다 — 기본 기간이 아니면 되돌아갈 길로 남긴다
-          !noEnded || months !== PERFORMANCE_DEFAULT_MONTHS ? (
-            <PeriodSelect
-              value={months}
-              onChange={next => updateParams({ months: next, page: 1 })}
-            />
-          ) : undefined
+          // 시안 `.ug-rt` — [사용 가이드] 오른쪽에 기간(쇼룸 관리 11과 같은 순서 · 사이 8px)
+          <div className="flex flex-none items-center gap-2">
+            <GuideButton menu="perf" />
+            {/* 시안 L2는 기간 셀렉트가 없다 — 기본 기간이 아니면 되돌아갈 길로 남긴다 */}
+            {(!noEnded || months !== PERFORMANCE_DEFAULT_MONTHS) && (
+              <PeriodSelect
+                value={months}
+                onChange={next => updateParams({ months: next, page: 1 })}
+              />
+            )}
+          </div>
         }
       />
 

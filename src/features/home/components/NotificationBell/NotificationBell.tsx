@@ -169,7 +169,6 @@ export default function NotificationBell(props: {
       <button
         type="button"
         onClick={toggle}
-        data-guide="bell"
         aria-label={unreadCount > 0 ? "새 알림 있음" : "알림"}
         aria-expanded={isOpen}
         aria-haspopup="dialog"

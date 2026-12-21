@@ -31,7 +31,7 @@ import type {
 } from "@/features/settlement/types"
 import { Loader2 } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
-import GuideCard from "@/features/guide/components/GuideCard"
+import GuideButton from "@/features/guide/components/GuideButton"
 
 /** 시안 `.sel-sm` — 목록 툴바 셀렉트(채운 삼각형) */
 const SELECT_SM_CLASS = DS_SELECT_CLASS
@@ -95,9 +95,8 @@ export default function SettlementListPage() {
       <SettlementPageHeader
         title="정산 관리"
         description={SETTLEMENT_DESCRIPTION}
+        right={<GuideButton menu="settle" />}
       />
-
-      <GuideCard menu="settlement" />
 
       <SettlementKpis summary={summary} businessType={businessType} />
 

@@ -26,7 +26,7 @@ import type {
 } from "@/features/groupBuy/types"
 import { useCallback, useMemo } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
-import GuideCard from "@/features/guide/components/GuideCard"
+import GuideButton from "@/features/guide/components/GuideButton"
 
 const SELECT_SM_CLASS = DS_SELECT_CLASS
 
@@ -92,15 +92,16 @@ export default function GroupBuyListPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="mb-4 shrink-0">
-        <h1 className="text-[20px] font-semibold text-sz-n-900">공구 관리</h1>
-        <p className="mt-0.5 text-[12px] text-sz-n-600">
-          체결된 계약에서 생성된 공구입니다. 공구 게시물을 쓰고, 준비 상황과
-          예상 리워드를 확인합니다.
-        </p>
+      <div className="mb-4 flex shrink-0 items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[20px] font-semibold text-sz-n-900">공구 관리</h1>
+          <p className="mt-0.5 text-[12px] text-sz-n-600">
+            체결된 계약에서 생성된 공구입니다. 공구 게시물을 쓰고, 준비 상황과
+            예상 리워드를 확인합니다.
+          </p>
+        </div>
+        <GuideButton menu="gb" />
       </div>
-
-      <GuideCard menu="groupbuy" />
 
       <GroupBuyStatusTabs
         tab={params.tab}
