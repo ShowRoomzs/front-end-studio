@@ -122,12 +122,3 @@ export const TAX_TYPE_EVIDENCE_SHORT: Record<TaxType, string> = {
   SIMPLIFIED_INVOICE: "세금계산서 발행",
   SIMPLIFIED_RECEIPT: "지출증빙용 현금영수증",
 }
-
-/**
- * 변경 요청은 한 번에 하나(12.10) — 사업자 여부 · 과세유형 중 하나가 확인 대기면 다른 쪽 버튼 아래에 붙는 이유 한 줄.
- * 계좌 변경은 별개 절차라 막지 않는다.
- */
-export const BLOCKED_BY_TAX_TYPE_REQUEST =
-  "과세유형 확인이 끝난 뒤 요청할 수 있어요"
-export const BLOCKED_BY_BUSINESS_TYPE_REQUEST =
-  "사업자 여부 확인이 끝난 뒤 요청할 수 있어요"

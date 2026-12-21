@@ -170,7 +170,6 @@ export default function NotificationBell(props: {
       <button
         type="button"
         onClick={toggle}
-        data-guide="bell"
         aria-label={hasUnreadBadge ? "새 알림 있음" : "알림"}
         aria-expanded={isOpen}
         aria-haspopup="dialog"

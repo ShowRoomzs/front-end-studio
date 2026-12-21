@@ -10,7 +10,6 @@ import {
   BUSINESS_REGISTRATION_NUMBER_PATTERN,
   BUSINESS_TYPE_REVIEW_TEXT,
 } from "@/features/basicInfo/constants/params"
-import { isTaxTypeUiEnabled } from "@/features/basicInfo/services/basicInfoService"
 import type {
   BusinessTypeChangeRequest,
   CreatorBusinessType,
@@ -31,7 +30,7 @@ interface BusinessTypeChangeModalProps {
 
 /**
  * T7 개인사업자로 · T8 비사업자로 변경 요청 — 같은 규격, 받는 값만 다르다.
- * T7: 사업자등록번호(하이픈 포함) · 사업자등록증 · 과세유형(12.10 · 서버 미구현이라 DEV 목업일 때만) / T8: 주민등록번호 · 폐업사실증명원.
+ * T7: 사업자등록번호(하이픈 포함) · 사업자등록증 · 과세유형(12.10 · 필수) / T8: 주민등록번호 · 폐업사실증명원.
  * 미입력은 문구 없이 [변경 요청] 비활성만. 상호 · 대표자 · 업태는 등록증으로 확인해 받지 않는다.
  * 폼은 열 때마다 새로 그린다(닫았다 열면 빈 값).
  */
@@ -81,23 +80,21 @@ function ToBusinessForm(props: BusinessTypeChangeModalProps) {
   const [registrationNumber, setRegistrationNumber] = useState("")
   const [license, setLicense] = useState<UploadedDocument | null>(null)
   const [taxType, setTaxType] = useState<TaxType | null>(null)
-  const asksTaxType = isTaxTypeUiEnabled()
 
   const canSubmit =
     BUSINESS_REGISTRATION_NUMBER_PATTERN.test(registrationNumber) &&
     !!license &&
-    (!asksTaxType || !!taxType)
+    !!taxType
 
   const submit = () => {
-    if (!license) return
+    if (!license || !taxType) return
     onSubmit({
       targetType: "BUSINESS",
       businessRegistrationNumber: registrationNumber,
       evidenceFileUrl: license.url,
       evidenceFileName: license.name,
       evidenceFileSize: license.size,
-      // 서버에 없는 필드라 목업으로 그릴 때만 싣는다
-      ...(asksTaxType && taxType ? { taxType } : {}),
+      taxType,
     })
   }
 
@@ -145,16 +142,14 @@ function ToBusinessForm(props: BusinessTypeChangeModalProps) {
           onChange={setLicense}
         />
       </Field>
-      {asksTaxType && (
-        <Field label="과세유형" required>
-          <TaxTypeRadio
-            variant="card"
-            name="basicInfoBusinessTaxType"
-            value={taxType}
-            onChange={setTaxType}
-          />
-        </Field>
-      )}
+      <Field label="과세유형" required>
+        <TaxTypeRadio
+          variant="card"
+          name="basicInfoBusinessTaxType"
+          value={taxType}
+          onChange={setTaxType}
+        />
+      </Field>
       <CheckList>
         <li>
           바로 반영되지 않습니다 —{" "}

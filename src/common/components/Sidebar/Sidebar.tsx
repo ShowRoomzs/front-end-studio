@@ -61,7 +61,7 @@ export default function Sidebar(props: SidebarProps) {
         </span>
       </div>
 
-      <nav data-guide="nav" className="flex-1 overflow-y-auto p-2">
+      <nav className="flex-1 overflow-y-auto p-2">
         {menu.groups.map(item => {
           const isActive = isItemActive(item)
           const badgeCount = badgeCounts?.[item.id] ?? 0
