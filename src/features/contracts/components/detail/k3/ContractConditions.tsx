@@ -1,8 +1,15 @@
 import { K3Group, K3Row } from "@/common/components/DetailLayout/DetailLayout"
 import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import { parseServerDateTime } from "@/common/utils/formatDate"
-import { FIXED_FEE_TRIGGER_DEFINITION } from "@/features/contracts/constants/labels"
+import {
+  FIXED_FEE_TRIGGER_DEFINITION,
+  fixedFeeTriggerLabel,
+} from "@/features/contracts/constants/labels"
 import type { CreatorContractDetailResponse } from "@/features/contracts/types"
+import {
+  postRetentionDaysOf,
+  sampleOf,
+} from "@/features/contracts/utils/devFill"
 import { EVIDENCE_ROW, evidenceOf } from "@/features/contracts/utils/evidence"
 import {
   formatKRW,
@@ -37,6 +44,10 @@ export default function ContractConditions(props: {
     fixedFee.triggerDescription ??
     null
   const evidence = evidenceOf(settlement)
+  const triggerLabel = fixedFeeTriggerLabel(fixedFee)
+  // 게시 유지 · 샘플(시안 06 rev.10 · 요청서 AC) — 서버에 칸이 생기기 전에는 개발 서버만 목업, 배포본은 줄을 숨긴다
+  const retentionDays = postRetentionDaysOf(content)
+  const sample = sampleOf(content)
 
   const formats = [
     content.feedCount ? `피드 ${content.feedCount}` : null,
@@ -64,7 +75,7 @@ export default function ContractConditions(props: {
           label="고정 지급비"
           sub={
             (fixedFee.amount ?? 0) > 0
-              ? `브랜드가 ${fixedFee.triggerLabel ?? "계약서 기재 시점"}에 직접 지급 · SHOWROOMZ는 지급을 보증하지 않아요`
+              ? `브랜드가 ${triggerLabel ?? "계약서 기재 시점에"} 직접 지급 · SHOWROOMZ는 지급을 보증하지 않아요`
               : undefined
           }
           tip={triggerDefinition ?? undefined}
@@ -84,7 +95,7 @@ export default function ContractConditions(props: {
         )}
         <K3Row
           label="정산"
-          tip={`주문 종결 → ${policy.settlementReviewBusinessDays}영업일 확인 → 자동 확정 → ${policy.settlementPayoutBusinessDays}영업일 후`}
+          tip={`주문 종결 → ${policy.settlementReviewBusinessDays}영업일 확인 → 자동 확정 → ${policy.settlementPayoutBusinessDays}영업일 후 지급`}
         >
           확정 후 {policy.settlementPayoutBusinessDays}영업일 지급
         </K3Row>
@@ -104,11 +115,19 @@ export default function ContractConditions(props: {
         <K3Row label="게시 기한">
           {content.dueDate ? `${monthDayWeek(content.dueDate)}까지` : "—"}
         </K3Row>
+        {retentionDays !== null && (
+          <K3Row
+            label="게시 유지"
+            sub="이 기간에는 게시물을 지우거나 비공개로 바꿀 수 없어요 · 스토리는 해당하지 않아요"
+          >
+            공구 종료 후 {retentionDays}일
+          </K3Row>
+        )}
         <K3Row
           label="사전 검수"
           sub={
             content.preReview
-              ? "초안을 스레드로 보내 승인받아야 해요 · 승인 없이 올리면 이행으로 보지 않아요"
+              ? "초안을 대화방으로 보내 승인받아야 해요 · 승인 없이 올리면 이행으로 보지 않아요"
               : undefined
           }
         >
@@ -121,6 +140,23 @@ export default function ContractConditions(props: {
         <K3Row label="2차 활용" tip={content.note ?? undefined}>
           {secondaryUse}
         </K3Row>
+        {sample && (
+          <K3Row
+            label="샘플"
+            sub={
+              sample.provided
+                ? [
+                    sample.composition,
+                    "계약이 성립한 날부터 3영업일 안에 브랜드가 보내요",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                : undefined
+            }
+          >
+            {sample.provided ? "제공" : "제공 안 함"}
+          </K3Row>
+        )}
       </K3Group>
 
       <K3Group title="공구">

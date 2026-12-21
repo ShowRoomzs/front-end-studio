@@ -10,6 +10,7 @@ import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import { formatPercent } from "@/features/contracts/utils/format"
 import type {
   CreatorContractContent,
+  CreatorContractTerminationRequested,
   EvidenceType,
 } from "@/features/contracts/types"
 import { EVIDENCE_ROW } from "@/features/contracts/utils/evidence"
@@ -159,7 +160,7 @@ export function OpenGateCard(props: { detail: Detail }) {
         return {
           key: gate.key,
           tone,
-          label: "운영자 오픈 승인",
+          label: "운영팀 오픈 승인",
           meta:
             gate.state === "DONE"
               ? `${mdDate(gate.doneAt)} 승인`
@@ -212,8 +213,8 @@ function postMeta(detail: Detail): string {
       break
     case "EXPOSURE_SUSPENDED":
       return detail.permissions.canEditPostTitle && groupBuy.status === "READY"
-        ? "고쳐도 자동 복귀가 아니라 운영자 확인 후 해제"
-        : "진행 중에는 본문만 수정 가능 · 고쳐도 자동 복귀가 아니라 운영자 확인 후 해제"
+        ? "고쳐도 자동 복귀가 아니라 운영팀 확인 후 해제"
+        : "진행 중에는 본문만 수정 가능 · 고쳐도 자동 복귀가 아니라 운영팀 확인 후 해제"
     case "CLOSED":
       if (groupBuy.status === "SUSPENDED") {
         return `${md(groupBuy.endedAt)} 중단과 함께 쇼룸에서 내려감`
@@ -250,7 +251,7 @@ export function PostCard(props: { detail: Detail }) {
       {!hasPost ? (
         <p className="m-0 text-[13px] text-sz-n-600">
           {post.status === "WRITING"
-            ? "임시저장한 게시물이 있어요 · 등록해야 운영자 검토가 시작돼요 · 공구 1건당 게시물 1개"
+            ? "임시저장한 게시물이 있어요 · 등록해야 운영팀 검토가 시작돼요 · 공구 1건당 게시물 1개"
             : `아직 작성하지 않았어요 · 계약 상품 ${items.length}건과 가격이 자동으로 담겨요 · 공구 1건당 게시물 1개`}
         </p>
       ) : (
@@ -259,7 +260,7 @@ export function PostCard(props: { detail: Detail }) {
             <WarnBox
               className="mb-3"
               title="반려 사유"
-              meta={`${md(post.rejection.rejectedAt ?? post.reviewedAt)} · 운영자`}
+              meta={`${md(post.rejection.rejectedAt ?? post.reviewedAt)} · 운영팀`}
             >
               {reasonText(post.rejection.code, post.rejection.detail)}
             </WarnBox>
@@ -268,7 +269,7 @@ export function PostCard(props: { detail: Detail }) {
             <WarnBox
               className="mb-3"
               title="노출 중지 사유"
-              meta={`${md(post.hidden.hiddenAt)} · 운영자`}
+              meta={`${md(post.hidden.hiddenAt)} · 운영팀`}
             >
               {reasonText(post.hidden.code, post.hidden.detail)}
             </WarnBox>
@@ -285,7 +286,7 @@ export function PostCard(props: { detail: Detail }) {
             <div className="flex items-start gap-1.5 text-[12px] tabular-nums text-sz-n-500">
               <span>{meta}</span>
               {editable && (
-                <InfoTip text="승인 후 수정한 내용의 법적 책임은 나에게 있어요 · 운영자는 삭제 · 노출 중지 · 수정 요청을 할 수 있어요 · 가격 · 상품 구성은 바꿀 수 없어요" />
+                <InfoTip text="승인 후 수정한 내용의 법적 책임은 나에게 있어요 · 운영팀은 삭제 · 노출 중지 · 수정 요청을 할 수 있어요 · 가격 · 상품 구성은 바꿀 수 없어요" />
               )}
             </div>
           )}
@@ -677,10 +678,10 @@ export function NoticeCard(props: { detail: Detail }) {
     : null
   const days = notice.businessDaysUntilExecution
   return (
-    <K3Card title="직권 중단 사전 통지" aside="운영자 통지" body="flush">
+    <K3Card title="직권 중단 사전 통지" aside="운영팀 통지" body="flush">
       <K3Group>
         <K3Row label="사유" sub={notice.noticeBody || undefined}>
-          {clause ? clause.split("(")[0].trim() : "운영자 직권 중단"}
+          {clause ? clause.split("(")[0].trim() : "운영팀 직권 중단"}
         </K3Row>
         <K3Row label="통지">{mdwt(notice.noticedAt)}</K3Row>
         <K3Row
@@ -732,7 +733,7 @@ export function RequestCard(props: { detail: Detail }) {
               : "결과는 알림으로 와요 · 승인되면 중단, 반려되면 원래 일정대로 계속"
           }
         >
-          운영자 검토 중
+          운영팀 검토 중
         </K3Row>
       </K3Group>
       <RowsFoot>
@@ -743,6 +744,44 @@ export function RequestCard(props: { detail: Detail }) {
 }
 
 /** B6 브랜드의 기간 연장 요청 — 수락 · 거절 버튼은 패널에 */
+/**
+ * B4r 브랜드의 계약 해지 요청 · 운영팀 검토 중(시안 07 rev.8 · 요청서 Z-6) — 준비중 · 준비완료 맨 위(같은 카드).
+ * 요청은 원 계약에 붙어 있어 계약 상세의 `terminationRequested`를 그린다(06 S6r과 같은 요청).
+ */
+export function TerminationRequestCard(props: {
+  detail: Detail
+  termination: CreatorContractTerminationRequested
+}) {
+  const { detail, termination } = props
+  return (
+    <K3Card title="브랜드의 계약 해지 요청" body="flush">
+      <K3Group>
+        <K3Row label="요청">
+          {detail.brand.name} · {md(termination.requestedAt)}
+        </K3Row>
+        <K3Row label="사유">{termination.reasonLabel}</K3Row>
+        {termination.memo && (
+          <K3Row label="브랜드 메모">
+            <span className="whitespace-pre-line font-normal">
+              {termination.memo}
+            </span>
+          </K3Row>
+        )}
+        <K3Row
+          label="결과"
+          tip="결과는 알림으로 와요 · 해지되면 공구는 열리지 않고, 반려되면 원래 일정대로 열려요"
+        >
+          운영팀 검토 중
+        </K3Row>
+      </K3Group>
+      <RowsFoot>
+        의견은 운영팀 채널에 답글로 남겨요 · 처리되기 전까지 공구는{" "}
+        {detail.groupBuy.statusLabel} 그대로예요
+      </RowsFoot>
+    </K3Card>
+  )
+}
+
 export function ExtensionCard(props: { detail: Detail }) {
   const { extension, brand } = props.detail
   if (!extension) {
@@ -884,7 +923,7 @@ export function SettledCard(props: { detail: Detail }) {
         {fee !== null && (
           <K3Row
             label="고정 지급비"
-            tip="브랜드가 직접 지급 · 플랫폼을 거치지 않아요"
+            tip="브랜드가 직접 지급 · SHOWROOMZ를 거치지 않아요"
           >
             {won(fee)}
           </K3Row>
@@ -915,10 +954,10 @@ export function SuspendedCard(props: { detail: Detail }) {
         : null
     : (requester?.reasonLabel ?? requester?.reasonCode ?? null)
   const handled = isAdmin
-    ? `운영자 직권 ${decidedAt}`
+    ? `운영팀 직권 ${decidedAt}`
     : requester
-      ? `${requester.mine ? "내" : "브랜드"} 요청 ${mdDate(requester.requestedAt)} · 운영자 승인 ${decidedAt}`
-      : `운영자 승인 ${decidedAt}`
+      ? `${requester.mine ? "내" : "브랜드"} 요청 ${mdDate(requester.requestedAt)} · 운영팀 승인 ${decidedAt}`
+      : `운영팀 승인 ${decidedAt}`
 
   return (
     <K3Card title="공구 중단" body="flush">
@@ -930,7 +969,7 @@ export function SuspendedCard(props: { detail: Detail }) {
         {fixedFee.amount !== null && fixedFee.amount > 0 && (
           <K3Row
             label="고정 지급비"
-            tip="브랜드가 직접 지급한 돈이라 플랫폼이 되돌릴 대상이 없어요"
+            tip="브랜드가 직접 지급한 돈이라 SHOWROOMZ가 되돌릴 대상이 없어요"
           >
             회수 없음
           </K3Row>

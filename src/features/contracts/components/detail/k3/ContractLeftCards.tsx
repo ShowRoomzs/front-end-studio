@@ -1,7 +1,12 @@
-import { K3Row } from "@/common/components/DetailLayout/DetailLayout"
+import {
+  K3Foot,
+  K3Group,
+  K3Row,
+} from "@/common/components/DetailLayout/DetailLayout"
 import { formatDateTimeShort } from "@/common/utils/formatDate"
 import { Button } from "@/components/ui/button"
 import ContractConditions from "@/features/contracts/components/detail/k3/ContractConditions"
+import { ACTOR_LABEL } from "@/features/contracts/constants/labels"
 import { CREATOR_CONTRACT_QUERY_KEYS } from "@/features/contracts/constants/queryKeys"
 import { creatorContractService } from "@/features/contracts/services/creatorContractService"
 import type {
@@ -12,6 +17,8 @@ import type {
 import type { CreatorViewState } from "@/features/contracts/utils/contractView"
 import {
   formatFileSize,
+  formatMonthDay,
+  formatMonthDayTime,
   monthDayWeekTime,
 } from "@/features/contracts/utils/format"
 import { useQuery } from "@tanstack/react-query"
@@ -78,10 +85,10 @@ export function ClosureCard(props: {
           ? {
               label: bySeller
                 ? "취소 사유 · 브랜드가 입력"
-                : "취소 사유 · 운영자 기록",
+                : "취소 사유 · 운영팀 기록",
               head: bySeller
                 ? "브랜드가 계약을 철회했어요"
-                : "운영자가 계약을 취소했어요",
+                : "운영팀이 계약을 취소했어요",
               sub: "내 서명 전에 끝났어요 · 내가 할 조치는 없어요",
               rows: [
                 { label: "사유 구분", value: reason },
@@ -97,7 +104,7 @@ export function ClosureCard(props: {
             }
           : view === "terminated"
             ? {
-                label: "해지 사유 · 운영자 처리",
+                label: "해지 사유 · 운영팀 처리",
                 head: "체결된 계약이 공구 오픈 전에 해지됐어요",
                 sub: "공구는 생성되지 않아요 · 고정 지급비 등 당사자 간 청구는 계약서에 따라요",
                 rows: [
@@ -251,17 +258,155 @@ function DocumentRow(props: {
   )
 }
 
-/** 진행 중 계약의 조건 카드 — 행 묶음 + 카드 아래 회색 한 줄(`.ck-tfoot`) */
+/**
+ * 진행 중 계약의 조건 카드 — 행 묶음 + 카드 아래 회색 한 줄(`.ck-tfoot`).
+ * 회색 줄은 시안 06 rev.11 ①대로 서명 전(S3 · S3a) · 내 서명 뒤(S3b) · 성립 뒤(S3c · S6)가 다르다.
+ */
 export function ConditionsCard(props: {
   detail: CreatorContractDetailResponse
+  view: CreatorViewState
 }) {
+  const { detail, view } = props
+  const foot =
+    view === "signingMine"
+      ? "내가 서명한 뒤에는 바꿀 수 없어요"
+      : view === "conclusionPending" || view === "concluded"
+        ? "계약이 성립해 더는 바꿀 수 없어요"
+        : "바꾸려면 서명 전에 브랜드와 대화방에서 이야기해 주세요"
   return (
     <section className="rounded-[8px] border border-sz-n-200 bg-white">
-      <ContractConditions detail={props.detail} />
-      <div className="border-t border-sz-n-100 px-[18px] pb-3.5 pt-2.5 text-[11px] leading-[1.6] text-sz-n-500">
-        조건은 브랜드가 작성해 이 화면에서 고칠 수 없어요 · 바꾸려면 서명 전에
-        브랜드와 스레드에서 이야기하세요
-      </div>
+      <ContractConditions detail={detail} />
+      <K3Foot>
+        조건은 브랜드가 작성해 이 화면에서 고칠 수 없어요 · {foot}
+      </K3Foot>
+    </section>
+  )
+}
+
+/** 행 묶음 카드 머리(시안 `.ck-gt` + `.ck-gs`) — 제목 11/600 회색 · 옆에 보조 글자 */
+function GroupTitle(props: { title: string; sub: string }) {
+  return (
+    <>
+      {props.title}
+      <span className="ml-1.5 font-normal">{props.sub}</span>
+    </>
+  )
+}
+
+/**
+ * 브랜드의 계약 해지 요청 · 운영팀 검토 중(시안 06 S6r · 요청서 Z-6) — 왼쪽 맨 위.
+ * 내 의견은 운영팀 채널 답글로 남긴다(서버가 그 채널에 「계약 해지 동의 확인」 카드를 올린다). 상태 배지는 그대로다.
+ */
+export function TerminationRequestCard(props: {
+  detail: CreatorContractDetailResponse
+}) {
+  const { detail } = props
+  const request = detail.terminationRequested
+  if (!request) return null
+  return (
+    <section className="rounded-[8px] border border-sz-n-200 bg-white">
+      <K3Group
+        title={
+          <GroupTitle title="브랜드의 계약 해지 요청" sub="운영팀 검토 중" />
+        }
+      >
+        <K3Row label="요청">
+          {(request.requesterType ?? "SELLER") === "SELLER"
+            ? detail.brand.name
+            : ACTOR_LABEL[request.requesterType ?? "SELLER"]}{" "}
+          · {formatMonthDayTime(request.requestedAt)}
+        </K3Row>
+        <K3Row label="사유">{request.reasonLabel}</K3Row>
+        {request.memo && (
+          <K3Row label="브랜드 메모">
+            <span className="whitespace-pre-line font-normal">
+              {request.memo}
+            </span>
+          </K3Row>
+        )}
+        <K3Row
+          label="내 의견"
+          sub="운영팀이 의견을 확인하고 해지하거나 반려해요 · 결과는 알림으로 와요"
+        >
+          운영팀 채널에 답글로 남겨요
+        </K3Row>
+      </K3Group>
+    </section>
+  )
+}
+
+/**
+ * 초안 승인 기록(시안 06 S6 · S6a · 요청서 Z-5) — 사전 검수 「있음」인 체결 계약의 왼쪽 맨 아래 · 기록 전용.
+ * 줄의 ↗는 연결·소통 대화방의 그 초안 카드로 간다(승인 · 수정 요청은 대화방에서 · 고칠 수 없음).
+ */
+export function DraftApprovalsCard(props: {
+  detail: CreatorContractDetailResponse
+  onOpenDraft: (threadMessageId: number | null) => void
+}) {
+  const { detail, onOpenDraft } = props
+  const approvals = [...(detail.draftApprovals ?? [])].sort((a, b) =>
+    b.approvedAt.localeCompare(a.approvedAt)
+  )
+  const submissions = detail.draftSubmissions ?? []
+  return (
+    <section className="rounded-[8px] border border-sz-n-200 bg-white">
+      <K3Group title={<GroupTitle title="초안 승인 기록" sub="기록 전용" />}>
+        {approvals.length === 0 ? (
+          <K3Row
+            label="승인 기록"
+            sub="초안은 브랜드 대화방에서 보내요 · 브랜드가 승인하면 여기에 남아요"
+          >
+            아직 승인받은 초안이 없어요
+          </K3Row>
+        ) : (
+          approvals.map(approval => {
+            const submission = submissions.find(
+              item => item.approvalId === approval.approvalId
+            )
+            const deemed = submission?.status === "DEEMED_APPROVED"
+            return (
+              <div
+                key={approval.approvalId}
+                className="grid grid-cols-[140px_minmax(0,1fr)_20px] items-start gap-3 px-[18px] py-[9px] text-[12px]"
+              >
+                <span className="break-keep text-sz-n-500">
+                  {approval.title}
+                </span>
+                <span className="font-medium tabular-nums text-sz-n-900">
+                  {formatMonthDayTime(approval.approvedAt)}{" "}
+                  {deemed ? "승인 간주" : "승인"}
+                  <span className="mt-[3px] block text-[11px] font-normal leading-[1.5] text-sz-n-500">
+                    {[
+                      approval.approvedByName,
+                      deemed ? "회신 기한이 지남" : "연결·소통 대화방에서 승인",
+                      submission
+                        ? `${formatMonthDay(submission.submittedAt)} 보냄`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  title="누르면 연결·소통 대화방의 그 초안 카드로 가요"
+                  aria-label={`${approval.title} 초안 카드 열기`}
+                  onClick={() =>
+                    onOpenDraft(
+                      approval.threadMessageId ??
+                        submission?.threadMessageId ??
+                        null
+                    )
+                  }
+                  className="mt-0.5 flex size-4 cursor-pointer items-center justify-center rounded-full border border-sz-n-300 text-[10px] font-semibold text-sz-n-500 hover:border-sz-n-400 hover:text-sz-n-700"
+                >
+                  ↗
+                </button>
+              </div>
+            )
+          })
+        )}
+      </K3Group>
     </section>
   )
 }

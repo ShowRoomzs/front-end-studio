@@ -11,6 +11,7 @@ import {
 } from "@/common/components/DetailLayout/DetailLayout"
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import { Button } from "@/components/ui/button"
+import type { CreatorContractTerminationRequested } from "@/features/contracts/types"
 import { toPanelHistory } from "@/features/groupBuy/utils/history"
 import {
   type Detail,
@@ -162,6 +163,8 @@ export function StudioPanel(props: {
   acceptBlocked: boolean
   /** 종료 공구에 생긴 정산(B11) — 없으면 B7 */
   settlement: EndedSettlement | null
+  /** 원 계약의 브랜드 해지 요청(B4r · 공구 응답에 없어 계약 상세에서 읽는다) — 없으면 null */
+  termination?: CreatorContractTerminationRequested | null
 }) {
   const { detail, situation, actions, acceptBlocked, settlement } = props
   const { groupBuy, timeline, post, permissions, orderClosure } = detail
@@ -180,7 +183,7 @@ export function StudioPanel(props: {
       className="w-full"
       onClick={actions.onOpenThread}
     >
-      브랜드 스레드 열기
+      브랜드 대화방 열기
     </Button>
   ) : null
   const operatorButton = (primary: boolean, label = "운영팀 채널 열기") => (
@@ -211,12 +214,25 @@ export function StudioPanel(props: {
     </PanelQuietAction>
   ) : null
   const startPassed = timeline.startOverdue || timeline.daysUntilStart === null
+  // B4r — 브랜드 해지 요청 · 운영팀 검토 중(준비중 · 준비완료 같은 패널 · Z-6). 배지는 그대로다
+  const terminationReview =
+    !!props.termination &&
+    (groupBuy.status === "PREPARING" || groupBuy.status === "READY")
 
-  switch (groupBuy.status) {
+  switch (terminationReview ? "TERMINATION_REVIEW" : groupBuy.status) {
+    case "TERMINATION_REVIEW": {
+      due = startPassed ? undefined : dDay(timeline.daysUntilStart)
+      title = `${mdwt(timeline.startAt)}에 열릴 예정이에요`
+      sub = "브랜드가 계약 해지를 요청해 운영팀이 검토 중이에요"
+      buttons.push(operatorButton(true), threadButton)
+      fine =
+        "해지되면 공구는 열리지 않고 게시물도 공개되지 않아요 · 반려되면 원래 일정대로 열려요"
+      break
+    }
     case "PREPARING": {
       if (post.status === "PENDING_APPROVAL") {
         // B2 — 내 할 일은 끝났다 · 경고색 없음
-        title = "운영자가 게시물을 검토 중이에요"
+        title = "운영팀이 게시물을 검토 중이에요"
         sub = `내가 할 일은 끝났어요 · 결과는 알림으로 와요${post.expectedReviewDate ? ` · ${localMonthDay(post.expectedReviewDate)} 예정` : ""}`
         fine = "검토 중에는 게시물을 수정 · 취소 · 재제출할 수 없어요"
       } else if (post.status === "REJECTED") {
@@ -227,7 +243,7 @@ export function StudioPanel(props: {
           ? "시작 시각이 지났어요 · 재승인되면 바로 열리고 종료일은 그대로예요"
           : "시작일까지 반려 상태면 공구가 열리지 않아요"
         fine =
-          "반려는 게시물에 대한 조치예요 · 계약은 그대로예요 · 시작 전 승인이 어렵다면 브랜드와 일정을 협의하세요"
+          "반려는 게시물에 대한 조치예요 · 계약은 그대로예요 · 시작 전 승인이 어렵다면 브랜드와 일정을 협의해 주세요"
       } else {
         // B1 — 게시물을 써야 열린다
         const deadline = detail.readiness?.registrationDeadline
@@ -239,7 +255,7 @@ export function StudioPanel(props: {
             ? `등록 마감일(${localMonthDay(deadline)})이 지났어요 · 지금 등록해도 ${mdwt(timeline.startAt)} 오픈에 늦을 수 있어요`
             : deadline
               ? `${localMonthDay(deadline)}까지 등록해야 ${mdwt(timeline.startAt)} 오픈에 맞춰 승인돼요`
-              : `등록 후 운영자 승인을 거쳐 ${mdwt(timeline.startAt)}에 열려요`
+              : `등록 후 운영팀 승인을 거쳐 ${mdwt(timeline.startAt)}에 열려요`
       }
       if (permissions.canWritePost) {
         buttons.push(
@@ -260,7 +276,7 @@ export function StudioPanel(props: {
         // 준비완료에서도 운영자가 노출 중지할 수 있다 — 그대로 시작되면 소비자에게 보이지 않는다
         title = "게시물이 노출 중지됐어요"
         sub =
-          "지적된 내용을 고치면 운영자가 확인 후 해제해요 · 그대로 시작되면 소비자에게 보이지 않아요"
+          "지적된 내용을 고치면 운영팀이 확인 후 해제해요 · 그대로 시작되면 소비자에게 보이지 않아요"
         buttons.push(editButton(true), operatorButton(false))
         fine = `${mdwt(timeline.startAt)}에 그대로 시작돼요 · 시작 전에 고칠수록 좋아요`
         break
@@ -290,7 +306,7 @@ export function StudioPanel(props: {
         // B5a
         title = "게시물이 노출 중지됐어요"
         sub =
-          "지적된 내용을 고치면 운영자가 확인 후 해제해요 · 그동안 새 주문이 들어오지 않아요"
+          "지적된 내용을 고치면 운영팀이 확인 후 해제해요 · 그동안 새 주문이 들어오지 않아요"
         buttons.push(editButton(true), operatorButton(false))
         quiet = suspendAction
         fine =
@@ -316,13 +332,13 @@ export function StudioPanel(props: {
         title = "판매는 계속되고 있어요"
         sub =
           situation === "myRequest"
-            ? `내 ${label} 요청을 운영자가 검토 중이에요`
-            : `브랜드가 ${label}을 요청해 운영자가 검토 중이에요`
+            ? `내 ${label} 요청을 운영팀이 검토 중이에요`
+            : `브랜드가 ${label}을 요청해 운영팀이 검토 중이에요`
         buttons.push(editButton(true), threadButton)
         fine =
           situation === "myRequest"
             ? "요청은 취소할 수 없어요 · 결과는 알림으로 와요 · 그동안 공구는 계속 팔려요"
-            : "수락 · 거절 권한은 없어요(연장과 달라요) · 의견은 스레드로 남겨요 · 검토 중에는 추가로 중단 요청할 수 없어요"
+            : "수락 · 거절 권한은 없어요(연장과 달라요) · 의견은 대화방으로 남겨요 · 검토 중에는 추가로 중단 요청할 수 없어요"
       } else if (situation === "extensionPending" && detail.extension) {
         // B6 — 응답 기한 = 현재 종료 시각 · 무응답 = 변경 없이 종결
         const extension = detail.extension
@@ -358,7 +374,7 @@ export function StudioPanel(props: {
         buttons.push(threadButton)
         quiet = suspendAction
         fine =
-          "요청은 공구 상태를 바꾸지 않아요 · 조건을 바꾸고 싶으면 답하기 전에 스레드에서 이야기하세요"
+          "요청은 공구 상태를 바꾸지 않아요 · 조건을 바꾸고 싶으면 답하기 전에 대화방에서 이야기해 주세요"
       } else {
         // B5
         due = endDue
@@ -368,7 +384,7 @@ export function StudioPanel(props: {
         quiet = suspendAction
         if (suspendAction) {
           fine =
-            "공구 중단은 운영자 검토 뒤 처리돼요 · 요청해도 바로 멈추지 않아요"
+            "공구 중단은 운영팀 검토 뒤 처리돼요 · 요청해도 바로 멈추지 않아요"
         }
       }
       break
@@ -430,8 +446,8 @@ export function StudioPanel(props: {
         closure?.source === "ADMIN_EMERGENCY"
       title = "공구가 중단됐어요"
       sub = isAdmin
-        ? "운영자가 직권으로 중단했어요 · 되돌릴 수 없어요"
-        : `${closure?.requester?.mine ? "내" : "브랜드"} 요청을 운영자가 승인해 종결됐어요 · 되돌릴 수 없어요`
+        ? "운영팀이 직권으로 중단했어요 · 되돌릴 수 없어요"
+        : `${closure?.requester?.mine ? "내" : "브랜드"} 요청을 운영팀이 승인해 종결됐어요 · 되돌릴 수 없어요`
       buttons.push(threadButton)
       fine = "같은 상품으로 다시 하려면 브랜드가 새 계약을 보내야 해요"
       break
@@ -463,7 +479,12 @@ export function StudioPanel(props: {
         )}
         {fine && <PanelFine>{fine}</PanelFine>}
       </PanelCard>
-      <PanelHistory items={toPanelHistory(detail)} />
+      <PanelHistory
+        items={toPanelHistory(
+          detail,
+          terminationReview ? props.termination : null
+        )}
+      />
     </>
   )
 }

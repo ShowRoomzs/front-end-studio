@@ -86,7 +86,7 @@ export default function DeclineModal(props: DeclineModalProps) {
           setReasonCode(event.target.value as ContractDeclineReason | "")
         }
       >
-        <option value="">사유를 선택하세요</option>
+        <option value="">사유를 선택해 주세요</option>
         {DECLINE_REASONS.map(reason => (
           <option key={reason.code} value={reason.code}>
             {reason.label}
@@ -98,7 +98,7 @@ export default function DeclineModal(props: DeclineModalProps) {
         <ModalLabel optionalText="선택">브랜드에게 남길 메모</ModalLabel>
         <textarea
           className={TEXTAREA_CLASS}
-          placeholder="조정이 필요한 부분을 적으면 브랜드가 조건을 고쳐 다시 보낼 수 있습니다."
+          placeholder="조정이 필요한 부분을 적으면 브랜드가 조건을 고쳐 다시 보낼 수 있어요."
           maxLength={DECLINE_MEMO_MAX_LENGTH}
           value={memo}
           onChange={event => setMemo(event.target.value)}
@@ -108,10 +108,10 @@ export default function DeclineModal(props: DeclineModalProps) {
       <div className="mt-4 flex gap-2 rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-[9px] text-[11px] leading-[1.7] text-sz-n-600">
         <div>
           <b className="font-semibold text-sz-n-900">
-            거절하면 이 계약은 종결되고 되돌릴 수 없습니다.
+            거절하면 이 계약은 종결되고 되돌릴 수 없어요.
           </b>{" "}
-          연결은 유지되므로 브랜드가 조건을 고쳐 새 계약을 다시 보낼 수
-          있습니다. 사유는 브랜드에게 그대로 전달됩니다.
+          연결은 그대로라 브랜드가 조건을 고쳐 새 계약을 다시 보낼 수 있어요.
+          사유는 브랜드에게 그대로 전달돼요.
         </div>
       </div>
     </ModalShell>

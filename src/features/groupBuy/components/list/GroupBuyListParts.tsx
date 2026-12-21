@@ -103,11 +103,11 @@ export function GroupBuyEmptyState(props: {
       GROUP_BUY_TABS.find(item => item.value === tab)?.label ?? "전체"
     return (
       <EmptyState
-        title="검색 조건에 맞는 공구가 없습니다"
+        title="검색 조건에 맞는 공구가 없어요"
         description={
           keyword
-            ? `${tabLabel} 탭에서 “${keyword}”${objectParticle(keyword)} 찾지 못했습니다. 다른 탭에는 있을 수 있습니다.`
-            : `${tabLabel} 탭에 해당하는 공구가 없습니다. 다른 탭에는 있을 수 있습니다.`
+            ? `${tabLabel} 탭에서 “${keyword}”${objectParticle(keyword)} 찾지 못했어요. 다른 탭에는 있을 수 있어요.`
+            : `${tabLabel} 탭에 해당하는 공구가 없어요. 다른 탭에는 있을 수 있어요.`
         }
         action={
           <Button variant="outline" onClick={onReset}>
@@ -120,25 +120,12 @@ export function GroupBuyEmptyState(props: {
 
   return (
     <EmptyState
-      title="아직 공구가 없습니다"
-      description={
-        <>
-          공구는 <b className="font-semibold">계약이 체결되면 자동으로</b>{" "}
-          생성됩니다 — 내가 직접 만들 수는 없습니다.
-          <br />
-          브랜드가 보낸 계약에 서명하면 이곳에 공구가 나타납니다.
-        </>
-      }
+      title="아직 공구가 없어요"
+      description="계약이 체결되면 공구가 자동으로 만들어져요"
       action={
-        <div className="flex flex-col items-center">
-          <Button variant="outline" onClick={onGoContracts}>
-            계약 관리 열기
-          </Button>
-          <p className="m-0 mt-2.5 text-[11px] leading-[1.55] text-sz-n-500">
-            받은 계약이 없다면 먼저 <b className="font-semibold">연결·소통</b>
-            에서 브랜드와의 연결을 확인하세요.
-          </p>
-        </div>
+        <Button variant="outline" onClick={onGoContracts}>
+          계약 관리 열기
+        </Button>
       }
     />
   )
