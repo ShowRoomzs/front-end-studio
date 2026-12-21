@@ -18,24 +18,18 @@ import {
 } from "@/features/settlement/components/detail/K3Parts"
 import RejectReasonBox from "@/common/components/RejectReasonBox/RejectReasonBox"
 import {
-  CASH_RECEIPT_ACCEPT,
-  CASH_RECEIPT_API_READY,
-  CASH_RECEIPT_ATTACHMENT_MAX_BYTES,
-  CASH_RECEIPT_EXTENSIONS,
-  CASH_RECEIPT_FORMAT_LABEL,
+  EVIDENCE_ACCEPT,
+  EVIDENCE_ATTACHMENT_MAX_BYTES,
+  EVIDENCE_EXTENSIONS,
+  EVIDENCE_FORMAT_LABEL,
   PAYOUT_HOLD_SANCTION_LABEL,
-  TAX_INVOICE_ACCEPT,
-  TAX_INVOICE_APPROVAL_NUMBER_PATTERN,
-  TAX_INVOICE_FORMAT_LABEL,
-  TAX_INVOICE_ATTACHMENT_MAX_BYTES,
-  TAX_INVOICE_EXTENSIONS,
 } from "@/features/settlement/constants/params"
 import type { SettlementDetail } from "@/features/settlement/types"
 import {
   buildHistory,
   buildSteps,
-  cashReceiptRecipient,
   confirmSentence,
+  evidenceRecipientName,
   isBusiness,
   isCashReceipt,
   isVatInclusive,
@@ -73,29 +67,32 @@ export default function SettlementPanel(props: {
   isDownloadingReceipt: boolean
   onDownloadInvoiceFile: () => void
   isDownloadingInvoiceFile: boolean
-  onSubmitInvoice: (file: File, approvalNumber: string) => void
+  onSubmitInvoice: (file: File) => void
   isSubmittingInvoice: boolean
   /** 서버가 돌려준 제출 오류 — 파일을 다시 고르면 호출부가 지운다 */
   invoiceError: string | null
   onClearInvoiceError: () => void
-  /** 현금영수증(D6 · D6b) 제출 — 서버 API가 없어 개발 서버만 목업으로 동작한다 */
+  /** 현금영수증(D6 · D6b) 제출 */
   onSubmitCashReceipt: (file: File) => void
   isSubmittingCashReceipt: boolean
+  cashReceiptError: string | null
+  onClearCashReceiptError: () => void
   /** 현금영수증 파일(D6c) */
   onDownloadCashReceiptFile: () => void
+  isDownloadingCashReceiptFile: boolean
 }) {
   const { detail } = props
   const { settlement, timeline, adjustment, taxInvoice, review } = detail
   const status = settlement.status
   const business = isBusiness(detail)
   const cash = isCashReceipt(detail)
-  const cashReceipt = cash ? (detail.cashReceipt ?? null) : null
-  const brand = cashReceiptRecipient(detail)
+  const cashReceipt = cash ? detail.cashReceipt : null
+  // 세금계산서 공급받는자 · 현금영수증 발급 대상 = 공구 브랜드
+  const brand = evidenceRecipientName(detail)
   const inclusive = isVatInclusive(detail)
   const b = detail.breakdown
   const hold = settlement.payoutHold
   const paid = status === "PAID" || !!timeline.paidAt
-  const recipient = taxInvoice?.supplier.name ?? settlement.brandName
   const cashPickerRef = useRef<HTMLInputElement>(null)
 
   // ── 상태 문장 ─────────────────────────────────────
@@ -131,18 +128,18 @@ export default function SettlementPanel(props: {
     sub = adjustment
       ? `합의 전까지 지급이 보류돼요 · ${formatMonthDay(adjustment.deadlineAt)}까지 합의가 없으면 원래 금액으로 확정돼요`
       : "합의 전까지 지급이 보류돼요"
-  } else if (cash && !paid) {
+  } else if (cashReceipt && !paid) {
     // 간이(발급 불가) 현금영수증 D6 ~ D6c — 확인은 브랜드 · 제출 후 2영업일이 지나면 자동 확인
-    switch (cashReceipt?.status) {
-      case "REQUIRED":
+    switch (cashReceipt.cardStatus) {
+      case "PENDING_INPUT":
         title = "현금영수증을 발급해 주세요"
         sub = `${brand} 사업자등록번호로 지출증빙용 현금영수증을 발급하고 파일을 올려 주세요 · ${withSubject(brand)} 확인하면 지급돼요`
         break
       case "SUBMITTED":
         title = `${withSubject(brand)} 확인하고 있어요`
         sub = `${
-          cashReceipt.autoConfirmDueDate
-            ? `${formatMonthDay(cashReceipt.autoConfirmDueDate)}까지 확인이 없으면 자동으로 확인돼요`
+          cashReceipt.autoConfirmAt
+            ? `${formatMonthDay(cashReceipt.autoConfirmAt)}까지 확인이 없으면 자동으로 확인돼요`
             : "확인 기한이 지나면 자동으로 확인돼요"
         } · 확인되면 알림으로 알려드려요`
         break
@@ -150,7 +147,7 @@ export default function SettlementPanel(props: {
         title = "현금영수증을 다시 발급해 주세요"
         sub = "잘못 발급한 현금영수증을 취소하고 다시 발급해 파일을 올려 주세요"
         break
-      case "CONFIRMED":
+      case "VERIFIED":
         title = timeline.payoutDueDate
           ? `${formatMonthDay(timeline.payoutDueDate)}에 들어와요`
           : "현금영수증이 확인됐어요"
@@ -159,16 +156,12 @@ export default function SettlementPanel(props: {
             ? `확인 기한이 지나 자동으로 확인됐어요 · ${formatMonthDay(cashReceipt.confirmedAt)}`
             : `${withSubject(brand)} 현금영수증을 확인했어요 · ${formatMonthDay(cashReceipt.confirmedAt)}`
         break
-      default:
-        // 서버가 증빙 유형만 주고 현금영수증 블록을 아직 주지 않을 때(배포본)
-        title = "현금영수증 확인을 준비 중이에요"
-        sub = `${brand} 사업자등록번호로 지출증빙용 현금영수증을 발급해 두세요 · 제출 기능이 열리면 알려드려요`
     }
-  } else if (business && taxInvoice && !paid) {
+  } else if (!cash && taxInvoice && !paid) {
     switch (taxInvoice.cardStatus) {
       case "PENDING_INPUT":
         title = "세금계산서를 발행해 주세요"
-        sub = `홈택스에서 ${recipient} 앞으로 발행하고 파일을 올려 주세요 · 확인 후 지급돼요`
+        sub = `홈택스에서 ${brand} 앞으로 발행하고 파일을 올려 주세요 · 확인 후 지급돼요`
         break
       case "SUBMITTED":
         title = "운영팀이 확인하고 있어요"
@@ -270,17 +263,18 @@ export default function SettlementPanel(props: {
   const cashEditable =
     !paid &&
     !!cashReceipt &&
-    (cashReceipt.status === "REQUIRED" || cashReceipt.status === "REJECTED")
+    (cashReceipt.cardStatus === "PENDING_INPUT" ||
+      cashReceipt.cardStatus === "REJECTED")
 
   const cashTask = (() => {
     if (!cashReceipt) return null
-    switch (cashReceipt.status) {
-      case "REQUIRED":
+    switch (cashReceipt.cardStatus) {
+      case "PENDING_INPUT":
       case "REJECTED":
         if (paid) return null
         return (
           <>
-            {cashReceipt.status === "REJECTED" && (
+            {cashReceipt.cardStatus === "REJECTED" && (
               <RejectReasonBox
                 className="mt-3.5"
                 meta={`${brand} · ${formatMonthDayTime(cashReceipt.rejectedAt)}`}
@@ -288,9 +282,7 @@ export default function SettlementPanel(props: {
                   <Btn
                     variant="secondary"
                     className="w-full"
-                    disabled={
-                      !CASH_RECEIPT_API_READY || props.isSubmittingCashReceipt
-                    }
+                    disabled={props.isSubmittingCashReceipt}
                     onClick={() => cashPickerRef.current?.click()}
                   >
                     다시 올리기
@@ -304,18 +296,13 @@ export default function SettlementPanel(props: {
               </RejectReasonBox>
             )}
             <FileUpload
-              key={cashReceipt.status}
+              key={cashReceipt.cardStatus}
               label="현금영수증 파일"
-              accept={CASH_RECEIPT_ACCEPT}
-              extensions={CASH_RECEIPT_EXTENSIONS}
-              formatLabel={CASH_RECEIPT_FORMAT_LABEL}
-              maxBytes={CASH_RECEIPT_ATTACHMENT_MAX_BYTES}
               pickerRef={cashPickerRef}
-              submitDisabled={!CASH_RECEIPT_API_READY}
               isSubmitting={props.isSubmittingCashReceipt}
-              serverError={null}
-              onClearServerError={() => {}}
-              onSubmit={file => props.onSubmitCashReceipt(file)}
+              serverError={props.cashReceiptError}
+              onClearServerError={props.onClearCashReceiptError}
+              onSubmit={props.onSubmitCashReceipt}
             />
           </>
         )
@@ -327,7 +314,7 @@ export default function SettlementPanel(props: {
             meta={`${formatMonthDayTime(cashReceipt.submittedAt)} 제출`}
           />
         )
-      case "CONFIRMED": {
+      case "VERIFIED": {
         const auto = cashReceipt.confirmedBy === "AUTO"
         return (
           <ReadBox
@@ -346,14 +333,14 @@ export default function SettlementPanel(props: {
 
   // ── 세금계산서 할 일 ──────────────────────────────
   const invoiceEditable =
-    business &&
+    !cash &&
     !!taxInvoice &&
     (taxInvoice.cardStatus === "PENDING_INPUT" ||
       taxInvoice.cardStatus === "REJECTED")
   const taskEditable = invoiceEditable || cashEditable
 
   const invoiceTask = (() => {
-    if (cash || !business || !taxInvoice) return null
+    if (cash || !taxInvoice) return null
     switch (taxInvoice.cardStatus) {
       case "PENDING_INPUT":
       case "REJECTED":
@@ -361,7 +348,8 @@ export default function SettlementPanel(props: {
           <>
             {taxInvoice.cardStatus === "REJECTED" && (
               <WarnBox title="반려 사유" className="mt-3.5">
-                <b>{taxInvoice.rejectReasonLabel ?? "운영팀이 반려했어요"}</b>
+                {/* 운영팀이 적은 사유 텍스트(12.09) */}
+                <b>{taxInvoice.rejectReason ?? "운영팀이 반려했어요"}</b>
                 <br />
                 운영팀 · {formatMonthDayTime(taxInvoice.rejectedAt)}
               </WarnBox>
@@ -370,11 +358,6 @@ export default function SettlementPanel(props: {
             <FileUpload
               key={taxInvoice.cardStatus}
               label="세금계산서 파일"
-              accept={TAX_INVOICE_ACCEPT}
-              extensions={TAX_INVOICE_EXTENSIONS}
-              formatLabel={TAX_INVOICE_FORMAT_LABEL}
-              maxBytes={TAX_INVOICE_ATTACHMENT_MAX_BYTES}
-              requireApprovalNumber
               isSubmitting={props.isSubmittingInvoice}
               serverError={props.invoiceError}
               onClearServerError={props.onClearInvoiceError}
@@ -428,24 +411,24 @@ export default function SettlementPanel(props: {
         </Btn>
       )
     }
-    if (cash) {
-      // 확인됨(D6c)만 제출한 파일을 내려받는다 — 파일 API가 없어 배포본은 잠근다
-      if (cashReceipt?.status === "CONFIRMED") {
+    if (cash && cashReceipt) {
+      // 확인됨(D6c)만 제출한 파일을 내려받는다 · 첨부가 없으면 서버가 404라 버튼을 그리지 않는다
+      if (cashReceipt.cardStatus === "VERIFIED" && cashReceipt.attachmentName) {
         return (
           <Btn
             variant="secondary"
             className="w-full"
-            disabled={!CASH_RECEIPT_API_READY || !cashReceipt.attachmentName}
+            isLoading={props.isDownloadingCashReceiptFile}
             onClick={props.onDownloadCashReceiptFile}
           >
-            <DownloadIcon />
+            {!props.isDownloadingCashReceiptFile && <DownloadIcon />}
             현금영수증 파일
           </Btn>
         )
       }
-      if (!paid) return null
+      if (cashReceipt.cardStatus !== "VERIFIED") return null
     }
-    if (business && !cash && taxInvoice) {
+    if (!cash && taxInvoice) {
       // 확인 완료(D5c)만 제출한 파일을 내려받는다 · 첨부 없이 낸 옛 건은 내려받을 파일이 없다
       if (taxInvoice.cardStatus === "VERIFIED" && taxInvoice.attachmentName) {
         return (
@@ -496,17 +479,6 @@ export default function SettlementPanel(props: {
     }
     if (status === "ADJUSTING") {
       return "동의 · 다른 금액 제안 · 요청 철회는 협의 스레드에서 해요"
-    }
-    if (cash) {
-      if (
-        !CASH_RECEIPT_API_READY &&
-        (cashEditable || cashReceipt?.status === "CONFIRMED")
-      ) {
-        return cashEditable
-          ? "현금영수증 제출은 준비 중이에요 · 열리면 알려드려요"
-          : "현금영수증 파일 내려받기는 준비 중이에요"
-      }
-      return null
     }
     if (business) return null
     if (paid) {
@@ -561,45 +533,30 @@ const fileSizeText = (bytes: number) =>
 /**
  * 증빙 파일 올리기(시안 D5 · D5b · D6 · D6b `.fld` · `.upz`) — 파일을 고르기 전에는 [제출] 비활성(에러 문구
  * 없음). 형식 · 크기가 맞지 않으면 칸 아래 빨간 한 줄. 끌어다 놓아도 된다.
- * - 세금계산서: PDF · 10MB(서버가 아직 PDF만 받음) + **국세청 승인번호(서버가 아직 필수 — 임시 칸)**
- * - 현금영수증: PDF · JPG · PNG · 10MB · 승인번호 칸 없음(서버 API가 없어 배포본은 [제출] 잠금)
+ * 세금계산서 · 현금영수증 같은 규칙 — PDF · JPG · PNG · 10MB 파일 하나 · 승인번호 칸 없음(12.09 폐기).
  */
 function FileUpload(props: {
   label: string
-  accept: string
-  extensions: ReadonlyArray<string>
-  formatLabel: string
-  maxBytes: number
-  /** 세금계산서 — 서버(`requireApprovalNumber`)가 아직 승인번호를 필수로 받는다 */
-  requireApprovalNumber?: boolean
   /** 반려 상자의 [다시 올리기]가 같은 파일 선택 창을 연다 */
   pickerRef?: RefObject<HTMLInputElement | null>
-  /** 제출 API가 아직 없으면 고를 수는 있어도 [제출]은 잠근다 */
-  submitDisabled?: boolean
   isSubmitting: boolean
   serverError: string | null
   onClearServerError: () => void
-  onSubmit: (file: File, approvalNumber: string) => void
+  onSubmit: (file: File) => void
 }) {
   const {
     label,
-    accept,
-    extensions,
-    formatLabel,
-    maxBytes,
-    requireApprovalNumber = false,
     pickerRef,
-    submitDisabled = false,
     isSubmitting,
     serverError,
     onClearServerError,
     onSubmit,
   } = props
+  const accept = EVIDENCE_ACCEPT
+  const extensions = EVIDENCE_EXTENSIONS
+  const formatLabel = EVIDENCE_FORMAT_LABEL
+  const maxBytes = EVIDENCE_ATTACHMENT_MAX_BYTES
   const [file, setFile] = useState<File | null>(null)
-  const [approvalNumber, setApprovalNumber] = useState("")
-  const approvalValid =
-    !requireApprovalNumber ||
-    TAX_INVOICE_APPROVAL_NUMBER_PATTERN.test(approvalNumber)
   const [localError, setLocalError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const ownRef = useRef<HTMLInputElement>(null)
@@ -710,48 +667,13 @@ function FileUpload(props: {
           </div>
         )}
       </div>
-      {/* 세금계산서만 — 서버가 승인번호를 아직 필수로 받는다(2026-12-19 origin/main 재확인). 서버가 선택으로
-          바꾸면 이 칸을 지운다(시안 rev.5 · rev.6는 삭제) */}
-      {requireApprovalNumber && (
-        <div className="mt-3">
-          <label
-            htmlFor={`${labelId}-approval`}
-            className="mb-1.5 block text-[12px] font-medium text-sz-n-700"
-          >
-            국세청 승인번호
-            <span className="ml-0.5 text-sz-danger-text">*</span>
-          </label>
-          <input
-            id={`${labelId}-approval`}
-            inputMode="numeric"
-            placeholder="20260901-12345678-12345678"
-            value={approvalNumber}
-            disabled={isSubmitting}
-            onChange={event => {
-              onClearServerError()
-              setApprovalNumber(
-                event.target.value.replace(/[^0-9-]/g, "").slice(0, 26)
-              )
-            }}
-            className="h-8 w-full rounded-[6px] border border-sz-n-300 bg-white px-2.5 text-[13px] text-sz-n-900 tabular-nums outline-none placeholder:text-sz-n-400 focus:border-sz-accent-500 focus:ring-[3px] focus:ring-sz-accent-50"
-          />
-          <div className="mt-1 text-[11px] text-sz-n-500">
-            홈택스 발행 화면의 승인번호 24자리(8-8-8)
-          </div>
-        </div>
-      )}
       <PanelActions>
         <Btn
           variant="primary"
           className="w-full"
-          disabled={!file || !approvalValid || submitDisabled}
+          disabled={!file}
           isLoading={isSubmitting}
-          onClick={() =>
-            file &&
-            approvalValid &&
-            !submitDisabled &&
-            onSubmit(file, approvalNumber)
-          }
+          onClick={() => file && onSubmit(file)}
         >
           제출
         </Btn>

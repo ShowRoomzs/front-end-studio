@@ -13,9 +13,6 @@ import type { SettlementDetail } from "@/features/settlement/types"
 import { isVatInclusive } from "@/features/settlement/utils/detail"
 import { formatMonthDay, formatWon } from "@/features/settlement/utils/format"
 
-/** 품목 — 시안 rev.5 ④ 「공동구매 리워드 (공동구매명)」(계약서 제6조 · 제4조①) */
-const itemName = (groupBuyTitle: string) => `공동구매 리워드 (${groupBuyTitle})`
-
 /** 홈택스 입력칸은 숫자만 받는다 — 등록번호 · 공급가액은 숫자만 복사한다 */
 const digitsOnly = (value: string) => value.replace(/\D/g, "")
 
@@ -24,7 +21,8 @@ const dash = <span className="text-sz-n-500">—</span>
 /**
  * 「세금계산서 발행 정보」(시안 D5 ~ D5c · rev.5 ④) — 홈택스 양식 순서대로 공급받는자 · 거래 내역 두 묶음.
  * ⧉는 등록번호 · 이메일 · 품목 · 공급가액에만 있고 그 값 하나만 복사한다(통째 복사 버튼은 삭제).
- * 작성일자는 발행 당일이라 값이 아니라 안내 문구다. 업태는 서버 응답에 없어 「—」로 둔다.
+ * 작성일자는 발행 당일이라 값이 아니라 안내 문구다. 공급받는자 = 공구 브랜드 · 품목 「공동구매 리워드 (공동구매명)」은
+ * 서버가 내린다(`BrandTaxInvoiceRecipient`).
  */
 export default function TaxInvoiceInfoCard(props: {
   detail: SettlementDetail
@@ -32,12 +30,12 @@ export default function TaxInvoiceInfoCard(props: {
   const { detail } = props
   const invoice = detail.taxInvoice
   if (!invoice) return null
-  const supplier = invoice.supplier
+  const supplier = invoice.recipient
   const recipient = supplier.name ?? detail.settlement.brandName
   const status = invoice.cardStatus
   const editable = status === "PENDING_INPUT" || status === "REJECTED"
   const { paidAt, payoutDueDate } = detail.timeline
-  const item = itemName(detail.settlement.groupBuyTitle)
+  const item = invoice.itemName
 
   const conclusion = (() => {
     switch (status) {
@@ -106,8 +104,7 @@ export default function TaxInvoiceInfoCard(props: {
         <InfRow label="상호">{supplier.name ?? dash}</InfRow>
         <InfRow label="대표자">{supplier.representative ?? dash}</InfRow>
         <InfRow label="사업장 주소">{supplier.address ?? dash}</InfRow>
-        {/* 업태 — 응답에 없다(서버 요청 대상) */}
-        <InfRow label="업태">{dash}</InfRow>
+        <InfRow label="업태">{supplier.businessCondition ?? dash}</InfRow>
         <InfRow label="이메일">
           {supplier.taxEmail?.trim() ? (
             <CopyValue label="이메일" copyText={supplier.taxEmail.trim()}>

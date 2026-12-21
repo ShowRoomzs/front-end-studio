@@ -12,7 +12,7 @@ import {
 import { subjectJosa } from "@/features/performance/utils/format"
 import type { SettlementDetail } from "@/features/settlement/types"
 import {
-  cashReceiptRecipient,
+  evidenceRecipientName,
   isCashReceipt,
   withSubject,
 } from "@/features/settlement/utils/detail"
@@ -28,36 +28,25 @@ const dash = <span className="text-sz-n-500">—</span>
  * 공구를 진행한 브랜드(사업자등록번호 · 상호) · 용도 = 지출증빙용 · 금액은 부가세 구분 없이 리워드 전액 한 줄.
  * ⧉는 사업자등록번호 · 금액에만 있고 그 값 하나만 복사한다(시안 `.cvw`).
  *
- * 서버에 현금영수증 블록이 아직 없다 — 블록이 없으면(배포본) 등록번호는 「—」, 금액은 실지급액, 결론은 「준비 중」.
+ * 서버 `cashReceipt` 블록은 증빙 = 현금영수증 ∧ 확정 후에만 온다(확정 전 · 0원 리워드는 null → 카드 없음).
  */
 export default function CashReceiptInfoCard(props: {
   detail: SettlementDetail
 }) {
   const { detail } = props
-  const status = detail.settlement.status
-  // 확정 전(확인 기간 · 조정 협의)에는 금액이 바뀔 수 있어 발급 정보를 보이지 않는다(세금계산서 카드와 같다)
-  if (
-    !isCashReceipt(detail) ||
-    status === "REVIEWING" ||
-    status === "ADJUSTING"
-  )
-    return null
+  const receipt = detail.cashReceipt
+  if (!isCashReceipt(detail) || !receipt) return null
 
-  const receipt = detail.cashReceipt ?? null
-  const brand = cashReceiptRecipient(detail)
-  const amount = receipt?.amount ?? detail.breakdown.creatorPayoutAmount
-  const registrationNumber = receipt?.recipientRegistrationNumber ?? null
+  const brand = evidenceRecipientName(detail)
+  const amount = receipt.amount
+  const registrationNumber = receipt.recipient.registrationNumber
   const editable =
-    !!receipt &&
-    (receipt.status === "REQUIRED" || receipt.status === "REJECTED")
+    receipt.cardStatus === "PENDING_INPUT" || receipt.cardStatus === "REJECTED"
   const { paidAt, payoutDueDate } = detail.timeline
 
   const conclusion = (() => {
-    if (!receipt) {
-      return <>현금영수증 확인 기능을 준비 중이에요</>
-    }
-    switch (receipt.status) {
-      case "REQUIRED":
+    switch (receipt.cardStatus) {
+      case "PENDING_INPUT":
         return (
           <>
             <Em>{brand}</Em> 사업자등록번호로 <Em>{formatWon(amount)}</Em>{" "}
@@ -78,7 +67,7 @@ export default function CashReceiptInfoCard(props: {
             발급해 주세요
           </>
         )
-      case "CONFIRMED": {
+      case "VERIFIED": {
         const date = paidAt ?? payoutDueDate
         const who =
           receipt.confirmedBy === "AUTO" ? (
@@ -125,7 +114,7 @@ export default function CashReceiptInfoCard(props: {
 
       <SubHead className="mt-3.5">발급 내용</SubHead>
       <InfGrid>
-        <InfRow label="용도">지출증빙용</InfRow>
+        <InfRow label="용도">{receipt.purpose}</InfRow>
         <InfRow label="금액">
           <CopyValue label="금액" copyText={digitsOnly(String(amount))}>
             {formatWon(amount)}

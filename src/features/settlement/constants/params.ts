@@ -91,36 +91,16 @@ export const SETTLEMENT_INITIAL_PARAMS: SettlementListParams = {
 /** 명세 전체 보기 한 쪽 크기(서버 상한 100) */
 export const SETTLEMENT_ITEMS_PAGE_SIZE = 20
 
-/** 세금계산서 파일 상한 — 서버 `settlement.tax-invoice-attachment-max-bytes` 기본값 · 시안 D5 「10MB 이하」 */
-export const TAX_INVOICE_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
-
 /**
- * 세금계산서 파일 형식 — 시안 D5는 「PDF · JPG · PNG」지만 서버(SettlementPdfUploads)가 아직 PDF만 받는다.
- * 서버가 JPG · PNG를 받으면 시안 값으로 되돌린다(백엔드 요청 · 2026-12-09).
+ * 증빙 파일(세금계산서 D5 · 현금영수증 D6) — PDF · JPG · PNG 파일 하나 · 10MB(서버 `SettlementEvidenceUploads`
+ * · `settlement.tax-invoice-attachment-max-bytes`). 승인번호 입력은 없다(12.09 폐기 · 운영팀이 파일에서 읽는다).
+ * 서버는 확장자가 아니라 파일 머리로 형식을 가린다.
  */
-export const TAX_INVOICE_ACCEPT = ".pdf,application/pdf"
-export const TAX_INVOICE_EXTENSIONS = ["pdf"] as const
-export const TAX_INVOICE_FORMAT_LABEL = "PDF"
-
-/**
- * 국세청 승인번호 — 서버 `APPROVAL_NUMBER` `^\d{8}-\d{8}-\d{8}$`.
- * 시안 rev.5는 승인번호 입력을 지웠지만 서버가 아직 필수로 받아(requireApprovalNumber) 지우면 제출이 막힌다.
- * 서버가 선택으로 바꾸면 이 칸을 지운다(백엔드 요청 · 2026-12-09 · 2026-12-19 origin/main 49247d3e 재확인 — 아직 필수).
- */
-export const TAX_INVOICE_APPROVAL_NUMBER_PATTERN = /^\d{8}-\d{8}-\d{8}$/
-
-/** 현금영수증 파일(시안 D6 · D6b) — PDF · JPG · PNG · 10MB · 승인번호 입력 없음 */
-export const CASH_RECEIPT_ACCEPT =
+export const EVIDENCE_ACCEPT =
   ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-export const CASH_RECEIPT_EXTENSIONS = ["pdf", "jpg", "jpeg", "png"] as const
-export const CASH_RECEIPT_FORMAT_LABEL = "PDF · JPG · PNG"
-export const CASH_RECEIPT_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
-
-/**
- * 현금영수증 제출 · 파일 내려받기 API — 서버에 아직 없다(12.10 백엔드용 2-2). 개발 서버는 목업으로 동작하고,
- * 배포본은 [제출] · [현금영수증 파일]을 잠그고 「준비 중」으로 적는다. API가 생기면 서비스에 붙이고 이 값을 지운다.
- */
-export const CASH_RECEIPT_API_READY = import.meta.env.DEV
+export const EVIDENCE_EXTENSIONS = ["pdf", "jpg", "jpeg", "png"] as const
+export const EVIDENCE_FORMAT_LABEL = "PDF · JPG · PNG"
+export const EVIDENCE_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
 
 /** 원천징수 신고 · 납부 — 12.10 문구(신고 주체는 세무 · 법률 회신 전까지 적지 않는다) */
 export const WITHHOLDING_FILING_TEXT = "지급 다음 달 10일 신고 · 납부"
