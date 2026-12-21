@@ -12,6 +12,7 @@ import {
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import { parseServerDateTime } from "@/common/utils/formatDate"
 import { Button } from "@/components/ui/button"
+import { fixedFeeTriggerLabel } from "@/features/contracts/constants/labels"
 import type { CreatorContractDetailResponse } from "@/features/contracts/types"
 import {
   CLOSED_VIEWS,
@@ -24,7 +25,10 @@ import {
   monthDayWeek,
   monthDayWeekTime,
 } from "@/features/contracts/utils/format"
-import { toHistoryItems } from "@/features/contracts/utils/history"
+import {
+  toHistoryItems,
+  withRequestsAndDrafts,
+} from "@/features/contracts/utils/history"
 import { cn } from "@/lib/utils"
 import dayjs from "dayjs"
 import type { ReactNode } from "react"
@@ -40,6 +44,10 @@ interface ContractPanelProps {
   onOpenThread: () => void
   onDecline: () => void
   onOpenGroupBuy: () => void
+  /** 내 운영팀 채널 — 브랜드 해지 요청(S6r)의 의견 창구 */
+  onOpenOperatorChannel: () => void
+  /** [초안 보내기](S6 · Z-5) — 브랜드 대화방의 보내기 창이 이 계약으로 열린다. 조건이 안 맞으면 undefined = 숨김 */
+  onSendDraft?: () => void
 }
 
 /** 서명 박스(시안 `.ck-sb`) — 완료는 성공 바탕 · 내 차례는 옅은 인디고 */
@@ -101,7 +109,15 @@ export default function ContractPanel(props: ContractPanelProps) {
     onOpenThread,
     onDecline,
     onOpenGroupBuy,
+    onOpenOperatorChannel,
+    onSendDraft,
   } = props
+  // 브랜드 해지 요청 · 운영팀 검토 중(S6r · Z-6) — 성립 뒤(공구 생성 대기 · 체결완료)에만 온다. 배지는 그대로다
+  const termination =
+    view === "concluded" || view === "conclusionPending"
+      ? (detail.terminationRequested ?? null)
+      : null
+  const triggerLabel = fixedFeeTriggerLabel(detail.fixedFee)
   const { signature, stepper, closure, permissions, content, period } = detail
   const isClosed = CLOSED_VIEWS.includes(view)
   const isSigning =
@@ -124,6 +140,12 @@ export default function ContractPanel(props: ContractPanelProps) {
           D-{Math.max(days, 0)}
         </DueBadge>
       ) : undefined
+    if (termination) {
+      return {
+        title: "브랜드가 계약 해지를 요청했어요",
+        sub: "운영팀 채널에 의견을 남겨 주세요 · 처리되기 전까지 계약은 그대로예요",
+      }
+    }
     switch (view) {
       case "signingNone":
       case "signingTheirs":
@@ -154,7 +176,7 @@ export default function ContractPanel(props: ContractPanelProps) {
       case "conclusionPending":
         return {
           title: "계약이 성립했어요",
-          sub: "운영자가 공구를 만드는 중 · 보통 영업일 1일",
+          sub: "운영팀이 공구를 만드는 중 · 보통 영업일 1일",
         }
       case "concluded":
         return {
@@ -198,7 +220,7 @@ export default function ContractPanel(props: ContractPanelProps) {
     value ? formatMonthDay(value) : undefined
   const steps: { label: string; meta?: string; state: PanelStepState }[] = [
     {
-      label: "운영자 검토",
+      label: "운영팀 검토",
       meta: isClosed ? undefined : md(stepper.reviewApprovedAt),
       state: "done",
     },
@@ -242,7 +264,7 @@ export default function ContractPanel(props: ContractPanelProps) {
               ? "기한 경과"
               : closure.actorType === "SELLER"
                 ? "브랜드 철회"
-                : "운영자 취소",
+                : "운영팀 취소",
         meta: md(closure.closedAt),
         state: "stopped",
       },
@@ -251,24 +273,27 @@ export default function ContractPanel(props: ContractPanelProps) {
   }
 
   const fine: ReactNode = (() => {
+    if (termination) {
+      return "해지되면 공구는 열리지 않고 계약이 끝나요 · 반려되면 계약이 그대로 이어져요"
+    }
     switch (view) {
       case "signingNone":
       case "signingTheirs":
-        return "서명은 메일 · 문자로 받은 전자서명 링크에서 해요 · 현황은 운영자가 확인한 시점 기준이라 방금 서명했다면 아직 반영 전일 수 있어요"
+        return "서명은 메일 · 문자로 받은 전자서명 링크에서 해요 · 현황은 운영팀이 확인한 시점 기준이라 방금 서명했다면 아직 반영 전일 수 있어요"
       case "signingMine":
         return "서명한 뒤에는 거절하거나 되돌릴 수 없어요 · 브랜드가 기한까지 서명하지 않으면 만료돼요"
       case "conclusionPending":
         return "여기서 할 일은 없어요 · 공구가 생성되면 알림을 받고, 그때부터 공구 게시물을 작성할 수 있어요"
       case "concluded":
         return (detail.fixedFee.amount ?? 0) > 0
-          ? `고정 지급비는 ${detail.fixedFee.triggerLabel ?? "계약서 기재 시점"}에 브랜드가 직접 지급해요 · 플랫폼은 지급 여부를 알 수 없어요`
+          ? `고정 지급비는 ${triggerLabel ?? "계약서 기재 시점에"} 브랜드가 직접 지급해요 · SHOWROOMZ는 지급 여부를 알 수 없어요`
           : null
       case "declined":
         return "새 계약은 브랜드가 보내요"
       case "expired":
         return "만료된 계약은 다시 살릴 수 없어요 · 계약이 여전히 필요하면 브랜드가 새 계약을 보내야 해요"
       case "canceled":
-        return "새 계약을 기다리거나 스레드에서 일정을 협의하세요"
+        return "새 계약을 기다리거나 대화방에서 일정을 협의해 주세요"
       case "terminated":
         return "공구 진행 중에 끝나는 경우는 해지가 아니라 공구 관리의 「중단」이에요"
     }
@@ -330,9 +355,20 @@ export default function ContractPanel(props: ContractPanelProps) {
               </Button>
             </SuspendedTooltip>
           )}
+          {/* S6r — 주 버튼은 [운영팀 채널 열기], 나머지는 보조로 내려간다 */}
+          {termination && (
+            <Button
+              type="button"
+              className="h-[34px] w-full"
+              onClick={onOpenOperatorChannel}
+            >
+              운영팀 채널 열기
+            </Button>
+          )}
           {view === "concluded" && (
             <Button
               type="button"
+              variant={termination ? "outline" : "default"}
               className="h-[34px] w-full"
               disabled={!permissions.canOpenGroupBuy}
               title={
@@ -345,6 +381,17 @@ export default function ContractPanel(props: ContractPanelProps) {
               공구 관리 열기
             </Button>
           )}
+          {/* S6 — 사전 검수 「있음」인 체결 계약 · 게시 기한까지(Z-4 · Z-5). 해지 검토 중(S6r)에는 없다 */}
+          {onSendDraft && !termination && (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-[34px] w-full"
+              onClick={onSendDraft}
+            >
+              초안 보내기
+            </Button>
+          )}
           {permissions.canOpenThread && (
             <Button
               type="button"
@@ -352,7 +399,7 @@ export default function ContractPanel(props: ContractPanelProps) {
               className="h-[34px] w-full"
               onClick={onOpenThread}
             >
-              브랜드 스레드 열기
+              브랜드 대화방 열기
             </Button>
           )}
           {view === "conclusionPending" && (
@@ -376,7 +423,7 @@ export default function ContractPanel(props: ContractPanelProps) {
 
       <PanelHistory
         items={toHistoryItems(
-          detail.history,
+          withRequestsAndDrafts(detail),
           detail.signature,
           myName === "나" ? undefined : myName,
           { status: detail.status, closure: detail.closure }

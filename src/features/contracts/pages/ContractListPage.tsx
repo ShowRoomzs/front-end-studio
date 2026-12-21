@@ -95,7 +95,7 @@ export default function ContractListPage() {
         <div className="min-w-0">
           <h1 className="text-[20px] font-semibold text-sz-n-900">계약 관리</h1>
           <p className="mt-0.5 text-[12px] text-sz-n-600">
-            브랜드가 보낸 공구 계약을 확인하고 서명하거나 거절합니다.
+            브랜드가 보낸 공구 계약을 확인하고 서명하거나 거절해요.
           </p>
         </div>
         <GuideButton menu="contract" />
