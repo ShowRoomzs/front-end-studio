@@ -7,6 +7,7 @@ import ThreadPanel from "@/features/connections/components/ThreadPanel/ThreadPan
 import { useGetConnectionRequests } from "@/features/connections/hooks/useGetConnectionRequests"
 import { useGetThreadList } from "@/features/connections/hooks/useGetThreadList"
 import { useGetThreadSummary } from "@/features/connections/hooks/useGetThreadSummary"
+import GuideButton from "@/features/guide/components/GuideButton"
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
 
@@ -54,9 +55,10 @@ export default function ConnectionsPage() {
   return (
     <>
       {/* 꽉 찬 화면이라 셸이 H1을 그리지 않는다 — 시안 04 `.page-h`(20/600 · 24 24 16) */}
-      <h1 className="shrink-0 px-6 pt-6 pb-4 text-[20px] font-semibold text-sz-n-900">
-        연결·소통
-      </h1>
+      <div className="flex shrink-0 items-end justify-between gap-4 px-6 pt-6 pb-4">
+        <h1 className="text-[20px] font-semibold text-sz-n-900">연결·소통</h1>
+        <GuideButton menu="connect" />
+      </div>
       <div className="flex min-h-0 flex-1 border-t border-sz-n-200">
         <ThreadListPanel
           activeTab={activeTab}

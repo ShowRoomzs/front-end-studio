@@ -1,6 +1,5 @@
 import { QUERY_KEYS } from "@/common/constants/queryKeys"
 import { copyText } from "@/common/utils/copyText"
-import { openGuide, useHasGuide } from "@/common/utils/guide"
 import { logout } from "@/common/utils/logout"
 import { showroomService } from "@/features/showroom/services/showroomService"
 import { cn } from "@/lib/utils"
@@ -35,10 +34,11 @@ function Avatar(props: { src?: string | null; name: string; large?: boolean }) {
 }
 
 /**
- * 탑바 프로필 칩 + 메뉴 — 시안 ui-studio-16 rev.2 · DS v1.4.
+ * 탑바 프로필 칩 + 메뉴 — 시안 ui-studio-16 rev.3 · DS v1.4.
  *
  * 칩 = 원형 사진 28 + 쇼룸명 + ▾(테두리 없음 · 올리거나 열리면 연회색). 메뉴 264px:
- * 내 쇼룸 보기 ↗(새 탭) · 쇼룸 링크 복사 · 연결코드 복사(코드 표시) · 사용 가이드 · 로그아웃.
+ * 내 쇼룸 보기 ↗(새 탭) · 쇼룸 링크 복사 · 로그아웃 3개. 연결코드(12.16 없앰)와 사용 가이드
+ * (12.20 · 메뉴마다 제목 줄 [사용 가이드]로 연다)는 뺐다.
  * 사이드바에 있는 메뉴(쇼룸 관리 · 기본정보 관리)와 운영팀 문의는 중복이라 넣지 않는다.
  * 바깥 클릭 · Esc로 닫히고 ↑↓로 항목을 옮긴다. 알림 드롭다운과 동시에 열리지 않는다(Header가 제어).
  */
@@ -51,15 +51,13 @@ export default function ProfileMenu(props: {
   const { showroomName, isSuspended, open, onOpenChange } = props
   const rootRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
-  // 가이드가 없는 화면에선 「사용 가이드」를 숨긴다(시안 15 S표)
-  const hasGuide = useHasGuide()
   // 부모가 매 렌더 새 함수를 넘겨도 열릴 때 한 번만 포커스를 옮기도록 ref로 든다
   const onOpenChangeRef = useRef(onOpenChange)
   useEffect(() => {
     onOpenChangeRef.current = onOpenChange
   })
 
-  // 쇼룸 관리(11)와 같은 조회 · 같은 캐시 — 사진 · 주소 · 연결코드가 함께 온다
+  // 쇼룸 관리(11)와 같은 조회 · 같은 캐시 — 사진 · 주소가 함께 온다
   const { data: profile } = useQuery({
     queryKey: [QUERY_KEYS.SHOWROOM_PROFILE],
     queryFn: showroomService.getProfile,
@@ -206,32 +204,6 @@ export default function ProfileMenu(props: {
             >
               쇼룸 링크 복사
             </button>
-            <button
-              type="button"
-              role="menuitem"
-              disabled={!profile?.connectionCode}
-              onClick={run(() =>
-                copyText(profile!.connectionCode, "연결코드를 복사했어요")
-              )}
-              className={itemClass}
-            >
-              연결코드 복사
-              {profile?.connectionCode && (
-                <small className="text-[12px] tracking-[.5px] text-sz-n-500 tabular-nums">
-                  {profile.connectionCode}
-                </small>
-              )}
-            </button>
-            {hasGuide && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={run(openGuide)}
-                className={itemClass}
-              >
-                사용 가이드
-              </button>
-            )}
           </div>
           <div className="border-t border-sz-n-100 py-1">
             <button
