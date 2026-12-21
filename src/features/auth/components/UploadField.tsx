@@ -58,7 +58,7 @@ export function UploadField({
       fail(
         file.name,
         "지원하지 않는 형식",
-        "jpg, png, pdf 파일만 업로드할 수 있습니다."
+        "jpg, png, pdf 파일만 올릴 수 있어요."
       )
       return
     }
@@ -66,7 +66,7 @@ export function UploadField({
       fail(
         file.name,
         `선택한 파일 ${(file.size / 1024 / 1024).toFixed(1)}MB`,
-        "파일 크기가 10MB를 초과했습니다. 10MB 이하의 파일을 선택해 주세요."
+        "파일 크기가 10MB를 넘었어요. 10MB 이하 파일을 선택해 주세요."
       )
       return
     }
@@ -77,11 +77,7 @@ export function UploadField({
       setFileName(file.name)
       onChange(res.imageUrl)
     } catch {
-      fail(
-        file.name,
-        "업로드 실패",
-        "업로드에 실패했습니다. 다시 시도해 주세요."
-      )
+      fail(file.name, "업로드 실패", "올리지 못했어요. 다시 시도해 주세요.")
     } finally {
       setUploading(false)
     }
@@ -106,7 +102,7 @@ export function UploadField({
             {uploaded && (
               <span className="mr-1 font-bold text-sz-success-text">✓</span>
             )}
-            {fileName || `📎 ${label}`}
+            {fileName || label}
           </div>
           <div
             className={cn(

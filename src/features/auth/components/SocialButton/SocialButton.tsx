@@ -113,6 +113,13 @@ export interface SocialButtonProps {
   /** provider별 SDK 실패(설정 누락·팝업 차단·사용자 취소)를 화면에 알린다 */
   onError: (message: string) => void
   disabled?: boolean
+  /**
+   * lg = 제안 초대 모바일 웹(01m I2) — 시안 `.sbtn` 52px · radius 12px · 15px/600 · 아이콘 left 18px.
+   * 기본(md)은 데스크톱 로그인의 38px 그대로.
+   */
+  size?: "md" | "lg"
+  /** 01m I2는 「카카오로 시작하기」 — 기본은 「카카오로 로그인」 */
+  verb?: "로그인" | "시작하기"
 }
 
 export default function SocialButton({
@@ -120,10 +127,19 @@ export default function SocialButton({
   onPress,
   onError,
   disabled,
+  size = "md",
+  verb = "로그인",
 }: SocialButtonProps) {
   const { login } = useSocialLogin(socialType)
   const [loading, setLoading] = useState(false)
-  const { label, icon, className, style } = SOCIAL_STYLES[socialType]
+  const {
+    label: loginLabel,
+    icon,
+    className,
+    style,
+  } = SOCIAL_STYLES[socialType]
+  const label = loginLabel.replace(/로그인$/, verb)
+  const isLarge = size === "lg"
 
   const handleClick = useCallback(async () => {
     setLoading(true)
@@ -150,14 +166,21 @@ export default function SocialButton({
       disabled={disabled || loading}
       style={style}
       className={cn(
-        "relative flex h-[38px] w-full cursor-pointer items-center justify-center gap-2.5",
-        "rounded-[6px] border text-[13px] font-medium",
+        "relative flex w-full cursor-pointer items-center justify-center gap-2.5 border",
+        isLarge
+          ? "h-[52px] rounded-[12px] text-[15px] font-semibold"
+          : "h-[38px] rounded-[6px] text-[13px] font-medium",
         "transition-[filter,background-color]",
         "hover:enabled:brightness-[0.96] disabled:cursor-not-allowed disabled:opacity-60",
         className
       )}
     >
-      <span className="absolute left-4 flex h-5 w-5 shrink-0 items-center justify-center">
+      <span
+        className={cn(
+          "absolute flex h-5 w-5 shrink-0 items-center justify-center",
+          isLarge ? "left-[18px]" : "left-4"
+        )}
+      >
         {loading ? (
           <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current/35 border-t-current" />
         ) : (
