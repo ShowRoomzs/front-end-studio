@@ -587,9 +587,11 @@ export function mockNotifications(scenario: Scenario) {
 }
 
 export function mockNotificationSummary(scenario: Scenario) {
+  const unreadCount =
+    scenario === "notif-empty" ? 0 : store().filter(n => !n.read).length
   const summary: NotificationSummary = {
-    unreadCount:
-      scenario === "notif-empty" ? 0 : store().filter(n => !n.read).length,
+    unreadCount,
+    hasUnread: unreadCount > 0,
   }
   return mockDelay(summary, 100)
 }

@@ -282,4 +282,6 @@ export interface NotificationItem {
 
 export interface NotificationSummary {
   unreadCount: number
+  /** 안 읽은 알림이 있는가 — 스튜디오 탑바 빨간 점(개수는 쓰지 않는다 · 개편정리 12-09 2-4) */
+  hasUnread: boolean
 }

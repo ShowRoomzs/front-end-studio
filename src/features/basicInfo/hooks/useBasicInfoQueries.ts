@@ -90,11 +90,8 @@ export function useChangeSettlementAccount() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (params: {
-      body: ChangeSettlementAccountRequest
-      bankName: string
-    }) =>
-      basicInfoService.changeSettlementAccount(params.body, params.bankName),
+    mutationFn: (body: ChangeSettlementAccountRequest) =>
+      basicInfoService.changeSettlementAccount(body),
     onSuccess: settlement => {
       queryClient.setQueryData([BASIC_INFO_QUERY_KEYS.SETTLEMENT], settlement)
     },
@@ -120,7 +117,7 @@ export function useCancelSettlementAccountChange() {
   })
 }
 
-/** 사업자 구분 변경 요청 · 취소 — 응답에 배너 · 버튼이 없어 다시 조회한다 */
+/** 사업자 여부 · 과세유형 변경 요청 · 취소 — 응답에 배너 · 버튼이 없어 다시 조회한다(409로 실패해도 상태가 바뀌었을 수 있다) */
 function useBusinessTypeMutation<TVariables, TData>(
   mutationFn: (variables: TVariables) => Promise<TData>
 ) {
@@ -147,8 +144,8 @@ export function useCancelBusinessTypeChange() {
 
 /**
  * 반려 배너 [확인](T4a · T9a) — 닫고 다시 조회해 T1 · T5로 돌아간다.
- * 승인 배너(T5 · T10)는 「한 번만 보입니다」라 보여 준 직후 조용히 부른다(`refetch = false`) —
- * 지금 화면에서는 배너가 그대로 남고, 다음 진입부터 사라진다.
+ * 승인 배너(T5 · T10 · 과세유형 T12b)는 「한 번만 보입니다」라 보여 준 직후 조용히 부른다(`refetch = false`) —
+ * 지금 화면에서는 배너가 그대로 남고, 다음 진입부터 사라진다. 과세유형 변경 결과도 서버는 같은 API로 닫는다.
  */
 export function useAcknowledgeBusinessTypeChange() {
   const queryClient = useQueryClient()
@@ -166,31 +163,10 @@ export function useAcknowledgeBusinessTypeChange() {
   })
 }
 
-/* ------------------------------------------------------------------ 과세유형(1210 · DEV 목업만) */
+/* ------------------------------------------------------------------ 과세유형(12.10) — 취소 · 닫기는 위 사업자 여부 훅을 같이 쓴다 */
 
 export function useRequestTaxTypeChange() {
   return useBusinessTypeMutation((body: TaxTypeChangeRequest) =>
     basicInfoService.requestTaxTypeChange(body)
   )
-}
-
-export function useCancelTaxTypeChange() {
-  return useBusinessTypeMutation(basicInfoService.cancelTaxTypeChange)
-}
-
-/** 완료 배너(T12b)는 보여 준 직후 조용히(`refetch = false`) — 사업자 구분 승인 배너와 같은 방식 */
-export function useAcknowledgeTaxTypeChange() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (params: { requestId: number; refetch: boolean }) =>
-      basicInfoService.acknowledgeTaxTypeChange(params.requestId),
-    onSettled: (_data, _error, params) => {
-      if (params.refetch) {
-        void queryClient.invalidateQueries({
-          queryKey: [BASIC_INFO_QUERY_KEYS.SETTLEMENT],
-        })
-      }
-    },
-  })
 }

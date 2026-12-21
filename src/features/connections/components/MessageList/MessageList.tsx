@@ -175,11 +175,13 @@ export default function MessageList(props: MessageListProps) {
           const previous = index > 0 ? messages[index - 1] : null
           const showDayMark =
             !previous || dayMark !== formatDayMark(previous.createdAt)
+          // 자동 안내(04b) — 시스템 카드 THREAD_EVENT의 `card.event`
+          const event = message.card?.event ?? null
           // 같은 시각 자동 안내 여러 개는 붙여 쌓는다(시안 04b W4 「간격」 — gap 16 → 4)
           const stacked =
             !showDayMark &&
-            !!message.event &&
-            !!previous?.event &&
+            !!event &&
+            !!previous?.card?.event &&
             formatMessageTime(previous.createdAt) ===
               formatMessageTime(message.createdAt)
 
@@ -190,9 +192,9 @@ export default function MessageList(props: MessageListProps) {
                   {dayMark}
                 </div>
               )}
-              {message.event ? (
+              {event ? (
                 <EventCard
-                  event={message.event}
+                  event={event}
                   createdAt={message.createdAt}
                   className={stacked ? "-mt-3" : undefined}
                 />

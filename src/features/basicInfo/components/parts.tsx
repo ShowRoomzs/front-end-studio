@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import type { RejectReason } from "@/features/basicInfo/types"
 import { cn } from "@/lib/utils"
 
 /*
@@ -137,6 +138,23 @@ export function BlockedReason(props: { children: ReactNode }) {
     <p className="mt-[5px] text-right text-[12px] leading-[1.6] text-sz-n-600 [&_b]:font-semibold [&_b]:text-sz-n-900">
       {props.children}
     </p>
+  )
+}
+
+/** 정형 반려 사유 라벨 + 상세(기타일 때 운영자 입력). 기타는 상세가 곧 사유다 */
+export function RejectReasonText(props: {
+  rejectReason: RejectReason | null
+  rejectReasonDetail: string | null
+}) {
+  const { rejectReason, rejectReasonDetail } = props
+  if (rejectReason?.code === "OTHER" && rejectReasonDetail) {
+    return <b>{rejectReasonDetail}</b>
+  }
+  return (
+    <>
+      <b>{rejectReason?.label ?? "—"}</b>
+      {rejectReasonDetail && <> · {rejectReasonDetail}</>}
+    </>
   )
 }
 

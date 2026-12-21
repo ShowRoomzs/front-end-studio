@@ -118,7 +118,8 @@ export default function NotificationBell(props: {
   const { mutate: markAllRead, isPending: isMarkingAll } =
     useMarkAllNotificationsRead()
 
-  const unreadCount = summary?.unreadCount ?? 0
+  // 탑바는 숫자 없이 빨간 점 — 서버의 존재 여부(hasUnread · 12-09 2-4)만 쓴다
+  const hasUnreadBadge = summary?.hasUnread ?? false
   const items = list.data?.content ?? []
 
   useEffect(() => {
@@ -162,14 +163,14 @@ export default function NotificationBell(props: {
     }
   }
 
-  const hasUnread = unreadCount > 0 || items.some(item => !item.read)
+  const hasUnread = hasUnreadBadge || items.some(item => !item.read)
 
   return (
     <div ref={rootRef} className={cn("relative", className)}>
       <button
         type="button"
         onClick={toggle}
-        aria-label={unreadCount > 0 ? "새 알림 있음" : "알림"}
+        aria-label={hasUnreadBadge ? "새 알림 있음" : "알림"}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         className={cn(
@@ -178,7 +179,7 @@ export default function NotificationBell(props: {
         )}
       >
         <Bell className="size-[18px]" strokeWidth={1.8} aria-hidden />
-        {unreadCount > 0 && (
+        {hasUnreadBadge && (
           <span
             aria-hidden
             className="absolute right-[7px] top-1.5 size-2 rounded-full bg-sz-danger-text shadow-[0_0_0_2px_#fff]"

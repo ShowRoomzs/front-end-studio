@@ -1,6 +1,5 @@
 import { apiInstance } from "@/common/lib/apiInstance"
 import type { PageResponse } from "@/common/types/page"
-import { mockScenario } from "@/common/utils/devMock"
 import { paramsToSearchParams } from "@/common/utils/paramsToSearchParams"
 import {
   SETTLEMENT_ALL_STATUSES,
@@ -8,15 +7,15 @@ import {
   type AdjustmentPreviewResponse,
   type AdjustmentRequestBody,
   type AdjustmentRequestResponse,
-  type CashReceiptSubmitBody,
+  type CashReceiptSubmitResponse,
   type CreatorProfileTaxInfo,
+  type EvidenceSubmitBody,
   type SettlementDetail,
   type SettlementItem,
   type SettlementListItem,
   type SettlementListParams,
   type SettlementStatus,
   type SettlementSummary,
-  type TaxInvoiceSubmitBody,
   type TaxInvoiceSubmitResponse,
 } from "@/features/settlement/types"
 import axios from "axios"
@@ -25,27 +24,12 @@ import axios from "axios"
   쇼룸 스튜디오 정산 관리 — back-end `CreatorSettlementController`(`/v1/creator/settlements`)
   · `CreatorSettlementAdjustmentController`(`/v1/creator`).
 
-  조회 전용 화면이다. 쓰기는 [정산 조정 요청](POST adjustment)과 사업자 세금계산서 파일 [제출](POST tax-invoice)
-  둘뿐이고, 협의 응답(proposals · accept · reject)은 이슈 스레드 화면의 몫이라 여기서 부르지 않는다.
-
-  간이과세자(세금계산서 발급 불가) 현금영수증(시안 10 rev.6 D6 ~ D6c)은 서버에 증빙 유형 · 상태 · 제출 · 파일
-  API가 아직 없다(12.10 백엔드용 2-2 요청). **개발 서버에서만** 상세 주소에 `?mock=d6 | d6a | d6b | d6c | d6c-auto`를
-  붙이면 목업(`settlement.mock.ts` · 동적 import라 배포 번들에 없다)으로 그리고, 제출 · 파일도 목업으로 동작한다.
-  배포본은 실 API만 부르고 제출 · 파일은 「준비 중」으로 잠근다(`CASH_RECEIPT_API_READY`).
+  조회 전용 화면이다. 쓰기는 [정산 조정 요청](POST adjustment)과 증빙 파일 [제출] — 세금계산서(POST tax-invoice
+  · 12.09) · 현금영수증(POST cash-receipt · 12.10) — 뿐이고, 협의 응답(동의 · 다른 금액 제안 · 철회)은 이슈 스레드
+  화면의 몫이라 여기서 부르지 않는다(「반대」는 12.09 폐기).
 */
 
 const BASE_URL = "/creator/settlements"
-
-/** 개발 서버 `?mock=` — 현금영수증 갈래(D6 ~ D6c) */
-const CASH_RECEIPT_MOCK = /^d6(a|b|c|c-auto)?$/
-
-/** 배포본에서 현금영수증 API를 부르면 — 서버에 아직 없다 */
-const cashReceiptNotReady = () =>
-  new SettlementApiError({
-    code: "CASH_RECEIPT_NOT_READY",
-    serverMessage: "현금영수증 제출은 준비 중이에요.",
-    fallback: "현금영수증 제출은 준비 중이에요.",
-  })
 
 const SORTS: ReadonlyArray<string> = ["CREATED_DESC", "PAYOUT_DESC"]
 
@@ -154,6 +138,20 @@ async function download(url: string, fallbackName: string) {
   }
 }
 
+/** 증빙 파일 제출 — multipart `attachment` 하나(승인번호 없음 · 12.09). 실패는 화면이 칸 아래에 그린다 */
+async function submitEvidence<T>(url: string, body: EvidenceSubmitBody) {
+  const formData = new FormData()
+  formData.append("attachment", body.attachment)
+  try {
+    const { data } = await apiInstance.post<T>(url, formData, {
+      suppressErrorToast: true,
+    })
+    return data
+  } catch (error) {
+    throw await toSettlementApiError(error)
+  }
+}
+
 export const settlementService = {
   getList: async (params: SettlementListParams) => {
     const { data } = await apiInstance.get<PageResponse<SettlementListItem>>(
@@ -172,14 +170,6 @@ export const settlementService = {
   },
 
   getDetail: async (settlementId: number) => {
-    const scenario = mockScenario()
-    if (import.meta.env.DEV && scenario && CASH_RECEIPT_MOCK.test(scenario)) {
-      const mock =
-        await import("@/features/settlement/services/settlement.mock")
-      if (mock.isCashReceiptMockScenario(scenario)) {
-        return mock.mockCashReceiptDetail(settlementId, scenario)
-      }
-    }
     const { data } = await apiInstance.get<SettlementDetail>(
       `${BASE_URL}/${settlementId}`,
       // 남의 정산 · 없음은 404 — 화면이 「찾을 수 없음」을 그린다
@@ -219,48 +209,29 @@ export const settlementService = {
     download(`${BASE_URL}/${settlementId}/tax-invoice/attachment`, fileName),
 
   /**
-   * 사업자 세금계산서 파일 제출(시안 D5 · rev.5) — multipart `attachment` 파트 + `approvalNumber`.
-   * 시안은 승인번호를 지웠지만 서버가 아직 필수로 받아 함께 보낸다(서버가 바뀌면 뺀다).
-   * 에러 문구는 화면이 그린다.
+   * 세금계산서 파일 제출(시안 D5 · 12.09) — multipart `attachment` 파일 하나(PDF · JPG · PNG · 10MB) · 운영팀 확인.
+   * 409 `SETTLEMENT_TAX_INVOICE_NOT_OPEN`(확정 전 · 이미 확인 중 · 승인) · `SETTLEMENT_TAX_DOCUMENT_STATE_CHANGED`
+   * · 400 `INVALID_INPUT_VALUE`(형식 · 크기). 에러 문구는 화면이 그린다.
    */
-  submitTaxInvoice: async (
-    settlementId: number,
-    body: TaxInvoiceSubmitBody
-  ) => {
-    const formData = new FormData()
-    formData.append("attachment", body.attachment)
-    formData.append("approvalNumber", body.approvalNumber)
-    try {
-      const { data } = await apiInstance.post<TaxInvoiceSubmitResponse>(
-        `${BASE_URL}/${settlementId}/tax-invoice`,
-        formData,
-        { suppressErrorToast: true }
-      )
-      return data
-    } catch (error) {
-      throw await toSettlementApiError(error)
-    }
-  },
+  submitTaxInvoice: (settlementId: number, body: EvidenceSubmitBody) =>
+    submitEvidence<TaxInvoiceSubmitResponse>(
+      `${BASE_URL}/${settlementId}/tax-invoice`,
+      body
+    ),
 
   /**
-   * 현금영수증 파일 제출(시안 D6 · D6b) — 승인번호 없이 파일 하나(PDF · JPG · PNG · 10MB) · 확인은 브랜드.
-   * 서버 API가 없어 개발 서버만 목업으로 받는다(배포본은 화면이 [제출]을 잠근다).
+   * 현금영수증 파일 제출(시안 D6 · D6b · 12.10) — 세금계산서와 같은 업로드 규칙 · 확인은 브랜드(제출일 + 2영업일
+   * 끝까지 반려가 없으면 자동 확인). 409 `SETTLEMENT_CASH_RECEIPT_NOT_REQUIRED` · `SETTLEMENT_TAX_INVOICE_NOT_OPEN`.
    */
-  submitCashReceipt: async (
-    settlementId: number,
-    body: CashReceiptSubmitBody
-  ) => {
-    if (!import.meta.env.DEV) throw cashReceiptNotReady()
-    const mock = await import("@/features/settlement/services/settlement.mock")
-    return mock.mockSubmitCashReceipt(settlementId, body)
-  },
+  submitCashReceipt: (settlementId: number, body: EvidenceSubmitBody) =>
+    submitEvidence<CashReceiptSubmitResponse>(
+      `${BASE_URL}/${settlementId}/cash-receipt`,
+      body
+    ),
 
-  /** 제출한 현금영수증 파일(D6c) — 서버 API가 없어 개발 서버만 목업 */
-  downloadCashReceiptAttachment: async (fileName: string) => {
-    if (!import.meta.env.DEV) throw cashReceiptNotReady()
-    const mock = await import("@/features/settlement/services/settlement.mock")
-    return mock.mockDownloadCashReceipt(fileName)
-  },
+  /** 제출한 현금영수증 파일(D6c) — 서버 파일명은 업로드한 원래 이름(`cashReceipt.attachmentName`) · 첨부 없으면 404 */
+  downloadCashReceiptAttachment: (settlementId: number, fileName: string) =>
+    download(`${BASE_URL}/${settlementId}/cash-receipt/attachment`, fileName),
 
   /**
    * 요청 모달의 자동 계산 — 절사 규칙을 FE가 들면 정산 화면과 1원이 어긋나서 서버가 계산한다.

@@ -70,10 +70,14 @@ export interface ThreadAdjustmentBadge {
   deadlineAt: string
   /** D-N — 종결 뒤 null */
   remainingBusinessDays: number | null
+  /** 최신 제안의 순번 — 제안이 없으면 null */
+  latestProposalSeq?: number | null
   /** 최신 제안 종류 — REQUEST(seq 1) · COUNTER(seq 2 이상). 제안이 없으면 null */
   latestProposalKind?: "REQUEST" | "COUNTER" | null
   /** 목록 줄 앞말 — 「정산 조정 요청」 · 「다른 금액 제안」(카드 제목과 같다) */
   latestProposalKindLabel?: string | null
+  /** 목록 미리보기의 종결 결과 — 「합의 완료」 · 「기한 만료」 · 「요청 철회」. 협의 중이면 null(12-09 2-3) */
+  resultLabel?: string | null
 }
 
 export interface ThreadListItem {
@@ -101,6 +105,29 @@ export interface ThreadListItem {
   adjustment: ThreadAdjustmentBadge | null
 }
 
+/**
+ * 대화 헤더(`ThreadHeaderResponse` · 개편정리 12-09 2-3) — 브랜드명 ▾ 드롭다운의 브랜드 정보와 [계약 보기] · [공구 보기] 노출 판단.
+ * 운영팀 채널은 `brand = null` · 목록은 빈 배열. 브랜드 활동 이력은 공개 근거 확인 전이라 서버가 내리지 않는다.
+ */
+export interface ThreadHeaderResponse {
+  threadId: number
+  kind: ThreadKind
+  operatorChannel: boolean
+  brand: {
+    marketId: number
+    /** 쇼룸 표시명 */
+    brandName: string
+    /** 상호(사업자등록증) — 없으면 서버가 브랜드명을 넣는다 */
+    companyName: string
+    /** 연결 요청이 수락된 시각(UTC) — 없을 수 있다 */
+    connectedAt: string | null
+  } | null
+  /** 이 브랜드와의 서명 진행 중 계약 id · 최근 순 — 비면 [계약 보기]를 숨긴다 */
+  activeContractIds: Array<number>
+  /** 이 브랜드와의 진행 중 공구(오픈 준비 ~ 주문 처리 중 · 정산 생성 전) id · 최근 순 — 비면 [공구 보기]를 숨긴다 */
+  activeGroupBuyIds: Array<number>
+}
+
 export interface ThreadSummaryResponse {
   unreadCount: number
   /** "요청함" 탭 배지 — 0건이면 배지를 숨긴다(§14-3) */
@@ -125,6 +152,8 @@ export type MessageCardType =
   | "GROUP_BUY_SUSPENSION_NOTICE"
   | "ACCOUNT_SUSPENDED"
   | "ACCOUNT_SUSPENSION_RELEASED"
+  /** 스레드 자동 안내(04b) — `card.event`에 내용이 온다 */
+  | "THREAD_EVENT"
 
 /** 정산 조정 카드의 사실(생성 시점 스냅샷) — 카드 종류마다 채워지는 칸이 다르다(빈 칸은 응답에서 빠진다) */
 export interface MessageCardAdjustment {
@@ -202,6 +231,46 @@ export interface MessageCardAction {
   respondable: boolean
 }
 
+/**
+ * 스레드 자동 안내 코드 — 백엔드 `ThreadEventCode`(12-10 2-4 · 틀만 먼저). 저장 값은 이름이고 기획 표 번호(E1 ~ E15)는
+ * `eventNumber`로 따로 온다(표 확정 전엔 null). 서버가 코드를 늘려도 깨지지 않게 문자열도 받는다.
+ * 운영팀 채널 안내(TAX_TYPE_* · BUSINESS_TYPE_*)는 `linkType = null`이고 [보기]는 12 기본정보다.
+ */
+export type ThreadEventCode =
+  | "CONTRACT_SIGNED"
+  | "GROUP_BUY_STARTED"
+  | "SETTLEMENT_CONFIRMED"
+  | "PAYOUT_COMPLETED"
+  | "CASH_RECEIPT_SUBMITTED"
+  | "CASH_RECEIPT_CONFIRMED"
+  | "CASH_RECEIPT_REJECTED"
+  | "TAX_TYPE_CHANGE_APPROVED"
+  | "TAX_TYPE_CHANGE_REJECTED"
+  | "BUSINESS_TYPE_CHANGE_APPROVED"
+  | "BUSINESS_TYPE_CHANGE_REJECTED"
+
+/** [보기]가 여는 곳 — 서버 `MessageRefType` 중 자동 안내가 쓰는 셋. 운영팀 채널 안내는 null */
+export type ThreadEventLinkType = "CONTRACT" | "GROUP_BUY" | "SETTLEMENT"
+
+/**
+ * 자동 안내(시안 04b W4 · `MessageCardResponse.EventDetail`) — `card.cardType = THREAD_EVENT`일 때만.
+ * 계약 · 공구 · 정산 일은 그 브랜드와의 1:1 스레드에, 플랫폼 ↔ 나 사이의 일은 운영팀 채널에 들어간다.
+ * 브랜드 · 인플루언서가 같은 문장을 본다 · 금액 · 계좌 · 세금 수치는 없다.
+ */
+export interface ThreadEvent {
+  eventCode: ThreadEventCode | (string & {})
+  /** 기획 표 번호(E1 ~ E15) — 표 확정 전에는 null */
+  eventNumber: string | null
+  /** 내 할 일이 남은 안내 — 연한 인디고 카드 · 이것만 안 읽음 수에 든다 */
+  actionable: boolean
+  /** 안내 문장(서버 잠정 문장) */
+  text: string
+  linkType: ThreadEventLinkType | (string & {}) | null
+  linkId: number | null
+  /** 링크 대상 표기 번호(계약번호 · 공구번호 · 정산번호) — 운영팀 채널 안내는 null */
+  linkNumber: string | null
+}
+
 /** 시스템 카드(`MessageCardResponse`) — 운영자 개인 정보는 담기지 않는다 */
 export interface MessageCard {
   cardType: MessageCardType
@@ -212,56 +281,8 @@ export interface MessageCard {
   groupBuyTitle: string | null
   detail: MessageCardDetail | null
   action: MessageCardAction | null
-}
-
-/**
- * 자동 안내 이벤트(시안 04b W4 · 1210 백엔드용 2-4) — 계약 · 공구 · 정산에서 일이 생기면 그 브랜드와의 1:1 스레드에,
- * 플랫폼 ↔ 나 사이의 일(사업자 여부 · 과세유형 · 계좌 변경 · 이용 정지 등)은 운영팀 채널에 들어간다.
- * 브랜드 · 인플루언서가 같은 문장을 본다 · 금액 · 계좌 · 세금 수치는 넣지 않는다.
- *
- * 서버 미구현(2026-12-19 back-end 49247d3e) — 필드명은 1210 백엔드용 문서(`event_code` · `actionable` · 링크 대상)를 따른다.
- */
-export type ThreadEventCode =
-  | "E1" // 연결 수락
-  | "E2" // 계약서 도착 (할 일)
-  | "E3" // 계약 체결
-  | "E4" // 계약 거절 · 취소 · 기한 만료
-  | "E5" // 계약 해지
-  | "E6" // 공구 오픈 확정
-  | "E7" // 공구 시작 · 종료
-  | "E8" // 공구 중단
-  | "E9" // 게시물 운영팀 반려 (할 일)
-  | "E10" // 정산 생성
-  | "E11" // 정산 조정 요청 — 이슈 스레드 (할 일)
-  | "E12" // 정산 확정 (+ 사업자 증빙 요청 · 할 일)
-  | "E13" // 증빙 제출 · 확인 · 반려 (반려 시 할 일)
-  | "E14" // 지급 완료
-  | "E15" // 고정 지급비 지급 기록
-
-/** [보기]가 여는 곳 — 운영팀 채널 안내는 ACCOUNT(12 기본정보) · SUSPENSION(13) */
-export type ThreadEventLinkType =
-  | "CONTRACT"
-  | "GROUP_BUY"
-  | "POST"
-  | "SETTLEMENT"
-  | "ISSUE_THREAD"
-  | "ACCOUNT"
-  | "SUSPENSION"
-
-export interface ThreadEvent {
-  /** E1 ~ E15 · 운영팀 채널 안내는 서버가 정할 코드(아직 없음)라 문자열로 받는다 */
-  eventCode: ThreadEventCode | (string & {})
-  /** 내 할 일이 생긴 안내 — 연한 인디고 카드 · 이것만 안 읽음 숫자 · 알림 벨에 들어간다 */
-  actionable: boolean
-  /** 안내 문장(W4 문장 틀로 서버가 만든다) — 대상 이름은 `targetName`으로 따로 내려 굵게 그린다 */
-  text: string
-  /** 계약명 · 공구명 · 브랜드명 — 문장 앞부분이 이 값이면 굵게 · 20자 말줄임 */
-  targetName: string | null
-  linkType: ThreadEventLinkType | null
-  /** 계약 · 공구 · 게시물 · 정산 · 이슈 스레드 id — ACCOUNT · SUSPENSION은 null */
-  linkId: number | null
-  /** [보기] 문구 — 없으면 FE가 링크 종류로 고른다(「계약 보기」 · 「정산 보기」 …) */
-  linkLabel: string | null
+  /** [자동 안내 · cardType = THREAD_EVENT] — 그 밖의 카드는 null */
+  event?: ThreadEvent | null
 }
 
 export interface MessageItem {
@@ -272,12 +293,10 @@ export interface MessageItem {
   content: string | null
   attachments: Array<AttachmentSummary>
   createdAt: string
-  /** TEXT 말풍선 · SYSTEM 시스템 카드 */
+  /** TEXT 말풍선 · SYSTEM 시스템 카드(자동 안내 포함) */
   messageType: "TEXT" | "SYSTEM"
   /** messageType = SYSTEM일 때만 */
   card: MessageCard | null
-  /** 자동 안내(04b) — messageType = SYSTEM이고 `card` 대신 온다(서버 예정) */
-  event?: ThreadEvent | null
 }
 
 export interface MessageListResponse {
@@ -334,6 +353,13 @@ export const threadService = {
   getSummary: async () => {
     const { data } = await apiInstance.get<ThreadSummaryResponse>(
       "/creator/connections/summary"
+    )
+    return data
+  },
+
+  getHeader: async (threadId: number) => {
+    const { data } = await apiInstance.get<ThreadHeaderResponse>(
+      `/creator/threads/${threadId}/header`
     )
     return data
   },

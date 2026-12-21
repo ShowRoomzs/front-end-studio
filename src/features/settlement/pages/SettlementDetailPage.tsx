@@ -40,7 +40,7 @@ import {
 import { settlementService } from "@/features/settlement/services/settlementService"
 import type { AdjustmentRequestBody } from "@/features/settlement/types"
 import {
-  cashReceiptRecipient,
+  evidenceRecipientName,
   withSubject,
 } from "@/features/settlement/utils/detail"
 import { formatPeriod } from "@/features/settlement/utils/format"
@@ -74,6 +74,13 @@ const TAX_INVOICE_STALE_CODES = new Set([
   "SETTLEMENT_NOT_FOUND",
 ])
 
+const CASH_RECEIPT_STALE_CODES = new Set([
+  "SETTLEMENT_TAX_INVOICE_NOT_OPEN",
+  "SETTLEMENT_CASH_RECEIPT_NOT_REQUIRED",
+  "SETTLEMENT_TAX_DOCUMENT_STATE_CHANGED",
+  "SETTLEMENT_NOT_FOUND",
+])
+
 /**
  * `/settlement/:settlementId` — 상세 D1 ~ D6c(시안 ui-studio-10 rev.6)가 모두 이 한 화면이다.
  *
@@ -81,7 +88,7 @@ const TAX_INVOICE_STALE_CODES = new Set([
  * 오른쪽 고정 패널 320(상태 문장 → 할 일 → 실지급액 → 진행 단계 → 버튼 → 이력). 행동 버튼은 패널에만 있다 —
  * [정산 조정 요청] · [협의 스레드 열기] · 세금계산서 · 현금영수증 파일 [제출] · [원천징수영수증] ·
  * [세금계산서 파일] · [현금영수증 파일] · [성과 관리에서 보기]. 블록은 서버가 상태에 따라 null로 내리고,
- * null인 블록은 그리지 않는다. 현금영수증 갈래(D6 ~ D6c)는 서버에 아직 없어 개발 서버 `?mock=d6…`로만 보인다.
+ * null인 블록은 그리지 않는다. 증빙 갈래(원천징수 · 세금계산서 D5 · 현금영수증 D6)는 서버 `evidenceType`으로 가른다.
  */
 export default function SettlementDetailPage() {
   const navigate = useNavigate()
@@ -124,6 +131,7 @@ function SettlementDetailView(props: {
   const [isAdjustOpen, setIsAdjustOpen] = useState(false)
   const [adjustErrors, setAdjustErrors] = useState<AdjustmentFieldErrors>({})
   const [invoiceError, setInvoiceError] = useState<string | null>(null)
+  const [cashReceiptError, setCashReceiptError] = useState<string | null>(null)
   const { mutate: requestAdjustment, isPending: isRequesting } =
     useRequestAdjustment()
   const { mutate: submitTaxInvoice, isPending: isSubmittingInvoice } =
@@ -222,13 +230,10 @@ function SettlementDetailView(props: {
     )
   }
 
-  const handleTaxInvoiceSubmit = (file: File, approvalNumber: string) => {
+  const handleTaxInvoiceSubmit = (file: File) => {
     setInvoiceError(null)
     submitTaxInvoice(
-      {
-        settlementId: settlement.settlementId,
-        body: { attachment: file, approvalNumber },
-      },
+      { settlementId: settlement.settlementId, body: { attachment: file } },
       {
         onSuccess: () =>
           notify.success("세금계산서를 제출했어요", {
@@ -250,17 +255,25 @@ function SettlementDetailView(props: {
   }
 
   const handleCashReceiptSubmit = (file: File) => {
+    setCashReceiptError(null)
     submitCashReceipt(
       { settlementId: settlement.settlementId, body: { attachment: file } },
       {
         onSuccess: () =>
           notify.success("현금영수증을 제출했어요", {
-            message: `${withSubject(cashReceiptRecipient(detail))} 확인하면 알림으로 알려드려요.`,
+            message: `${withSubject(evidenceRecipientName(detail))} 확인하면 알림으로 알려드려요.`,
           }),
-        onError: error =>
-          notify.danger("현금영수증을 제출하지 못했어요", {
-            message: settlementErrorText(error, "잠시 후 다시 시도해 주세요."),
-          }),
+        onError: error => {
+          const code = settlementErrorCode(error)
+          const text = settlementErrorText(error, "잠시 후 다시 시도해 주세요.")
+          if (code && CASH_RECEIPT_STALE_CODES.has(code)) {
+            notify.danger("현금영수증을 제출하지 못했어요", { message: text })
+            invalidate()
+            return
+          }
+          // 형식 · 크기 · 그 밖의 거절 — 파일 칸 아래에 적는다(D6b와 같은 자리)
+          setCashReceiptError(text)
+        },
       }
     )
   }
@@ -333,13 +346,20 @@ function SettlementDetailView(props: {
             onClearInvoiceError={() => setInvoiceError(null)}
             onSubmitCashReceipt={handleCashReceiptSubmit}
             isSubmittingCashReceipt={isSubmittingCashReceipt}
+            cashReceiptError={cashReceiptError}
+            onClearCashReceiptError={() => setCashReceiptError(null)}
             onDownloadCashReceiptFile={() =>
-              runDownload("cashReceipt", () =>
-                settlementService.downloadCashReceiptAttachment(
-                  detail.cashReceipt?.attachmentName ?? "현금영수증"
-                )
+              runDownload(
+                "cashReceipt",
+                () =>
+                  settlementService.downloadCashReceiptAttachment(
+                    settlement.settlementId,
+                    detail.cashReceipt?.attachmentName ?? "cash-receipt.pdf"
+                  ),
+                { notFoundText: "제출한 현금영수증 파일이 없어요." }
               )
             }
+            isDownloadingCashReceiptFile={pendingKey === "cashReceipt"}
           />
         }
       >

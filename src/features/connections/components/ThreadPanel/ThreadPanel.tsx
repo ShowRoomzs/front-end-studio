@@ -22,8 +22,7 @@ import {
   OPERATOR_CHANNEL_SUSPENDED_STATUS_TEXT,
   OPERATOR_NOTICE_TEXT,
 } from "@/features/connections/constants/params"
-import { useBrandInfo } from "@/features/connections/hooks/useBrandInfo"
-import { useBrandShortcuts } from "@/features/connections/hooks/useBrandShortcuts"
+import { useBrandHistory } from "@/features/connections/hooks/useBrandHistory"
 import { useGetThreadMessages } from "@/features/connections/hooks/useGetThreadMessages"
 import { useMarkThreadRead } from "@/features/connections/hooks/useMarkThreadRead"
 import { useOutgoingMessages } from "@/features/connections/hooks/useOutgoingMessages"
@@ -31,15 +30,18 @@ import {
   useAdjustmentActions,
   useGetThreadAdjustment,
 } from "@/features/connections/hooks/useThreadAdjustment"
+import {
+  brandShortcuts,
+  useThreadHeader,
+} from "@/features/connections/hooks/useThreadHeader"
 import type {
   AttachmentSummary,
   ThreadListItem,
 } from "@/features/connections/services/threadService"
-import { withDevThreadEvents } from "@/features/connections/services/threadEventDevMock"
 import { downloadAttachment } from "@/features/connections/utils/download"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import { SETTLEMENT_LIST_PATH } from "@/features/settlement/constants/params"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 
 interface ThreadPanelProps {
@@ -75,21 +77,19 @@ export default function ThreadPanel(props: ThreadPanelProps) {
 
   const { messages, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useGetThreadMessages(thread.threadId)
-  // 04b 자동 안내 — 서버 이벤트가 생기기 전엔 DEV에서만 목업을 섞는다(배포본은 그대로)
-  const { operatorChannel, kind, counterpartName } = thread
-  const shownMessages = useMemo(
-    () =>
-      withDevThreadEvents(messages, { operatorChannel, kind, counterpartName }),
-    [messages, operatorChannel, kind, counterpartName]
-  )
   const { outgoing, send, retry, cancel } = useOutgoingMessages(thread.threadId)
   useMarkThreadRead(thread.threadId, thread.unreadCount)
 
   const isIssue = thread.kind === "SETTLEMENT_ADJUSTMENT"
   // 브랜드와의 1:1 대화 — [계약 보기] · [공구 보기]가 붙는 줄(시안 04 S1)
   const isBrandChat = thread.kind === "CONNECTION" && !thread.operatorChannel
-  const brandInfo = useBrandInfo(thread.threadId, !thread.operatorChannel)
-  const shortcuts = useBrandShortcuts(thread.counterpartName, isBrandChat)
+  // 대화 헤더(12-09 2-3) — 브랜드 정보(상호 · 연결일)와 진행 중 계약 · 공구 id. 운영팀 채널은 부르지 않는다
+  const header = useThreadHeader(thread.threadId, !thread.operatorChannel)
+  const brand = header.data?.brand ?? null
+  const brandHistory = useBrandHistory(thread.threadId, !thread.operatorChannel)
+  const shortcuts = isBrandChat
+    ? brandShortcuts(header.data)
+    : { contract: null, groupBuy: null }
   const { isSuspended } = useAccountStatus()
   const { data: issueView } = useGetThreadAdjustment(thread.threadId, isIssue)
   const { counter, accept, withdraw } = useAdjustmentActions(thread.threadId)
@@ -136,8 +136,10 @@ export default function ThreadPanel(props: ThreadPanelProps) {
             ) : (
               <BrandMenu
                 brandName={thread.counterpartName}
-                info={brandInfo.data ?? null}
-                isLoading={brandInfo.isLoading}
+                brand={brand}
+                isBrandLoading={header.isLoading}
+                history={brandHistory.data ?? null}
+                isHistoryLoading={brandHistory.isLoading}
               />
             )}
             <div className="mt-0.5 truncate text-[11px] text-sz-n-500">
@@ -147,8 +149,8 @@ export default function ThreadPanel(props: ThreadPanelProps) {
                   ? isSuspended
                     ? OPERATOR_CHANNEL_SUSPENDED_STATUS_TEXT
                     : OPERATOR_CHANNEL_STATUS_TEXT
-                  : brandInfo.data
-                    ? CONNECTED_THREAD_DATE_TEXT(brandInfo.data.connectedAt)
+                  : brand?.connectedAt
+                    ? CONNECTED_THREAD_DATE_TEXT(brand.connectedAt)
                     : CONNECTED_THREAD_STATUS_TEXT}
             </div>
           </div>
@@ -191,7 +193,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
         </div>
 
         <MessageList
-          messages={shownMessages}
+          messages={messages}
           outgoing={outgoing}
           counterpartName={thread.counterpartName}
           notice={

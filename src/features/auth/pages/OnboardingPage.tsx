@@ -16,11 +16,7 @@ import { useCookie } from "@/common/hooks/useCookie"
 import { useGetBanks } from "@/common/hooks/useGetBanks"
 import { COOKIE_NAME } from "@/common/constants/cookie"
 import TaxTypeRadio from "@/common/components/TaxTypeRadio/TaxTypeRadio"
-import {
-  issuesCashReceipt,
-  TAX_TYPE_AVAILABLE,
-  type TaxType,
-} from "@/common/constants/taxType"
+import { issuesCashReceipt, type TaxType } from "@/common/constants/taxType"
 import { QUERY_KEYS } from "@/common/constants/queryKeys"
 import { AcctNumberField } from "@/features/auth/components/AcctNumberField"
 import { NoticeBox } from "@/features/auth/components/NoticeBox"
@@ -60,7 +56,7 @@ type OnboardingForm = {
   businessType: CreatorBusinessType
   businessRegistrationNumber: string
   businessLicenseImageUrl: string
-  /** 사업자만 · 12.10 과세유형 3값 — 서버 미구현이라 DEV에서만 노출 · 필수(TAX_TYPE_AVAILABLE) */
+  /** 사업자만 · 12.10 과세유형 3값 — 필수(서버 `CreatorCompleteRegistrationRequest.taxType`) */
   taxType: TaxType | null
   /** 비사업자만 — 사업자로 바꾸면 등록 해제된다(shouldUnregister) */
   residentNumber: ResidentNumberValue
@@ -238,9 +234,7 @@ export default function OnboardingPage() {
           ? {
               businessRegistrationNumber: values.businessRegistrationNumber,
               businessLicenseImageUrl: values.businessLicenseImageUrl,
-              ...(TAX_TYPE_AVAILABLE && values.taxType
-                ? { taxType: values.taxType }
-                : {}),
+              ...(values.taxType ? { taxType: values.taxType } : {}),
             }
           : {
               // 숫자 13자리(서버는 하이픈도 받지만 정제된 값으로 보낸다)
@@ -461,31 +455,27 @@ export default function OnboardingPage() {
               )}
             />
 
-            {/* rev.4 — 과세유형 3값(12.10). 서버 필드가 생기기 전엔 DEV에서만 보인다 */}
-            {TAX_TYPE_AVAILABLE && (
-              <>
-                <label className="mb-1.5 block text-[12px] font-medium text-sz-n-600">
-                  과세유형
-                  <RequiredMark />
-                  <OptionalNote>(사업자 선택 시)</OptionalNote>
-                </label>
-                <Controller
-                  control={control}
-                  name="taxType"
-                  shouldUnregister
-                  defaultValue={null}
-                  rules={{ validate: value => value !== null }}
-                  render={({ field }) => (
-                    <TaxTypeRadio
-                      className="mb-4"
-                      value={field.value}
-                      onChange={field.onChange}
-                      disabled={isSubmitting}
-                    />
-                  )}
+            {/* rev.4 — 과세유형 3값(12.10) */}
+            <label className="mb-1.5 block text-[12px] font-medium text-sz-n-600">
+              과세유형
+              <RequiredMark />
+              <OptionalNote>(사업자 선택 시)</OptionalNote>
+            </label>
+            <Controller
+              control={control}
+              name="taxType"
+              shouldUnregister
+              defaultValue={null}
+              rules={{ validate: value => value !== null }}
+              render={({ field }) => (
+                <TaxTypeRadio
+                  className="mb-4"
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={isSubmitting}
                 />
-              </>
-            )}
+              )}
+            />
 
             {/* rev.4 — 사업자는 주민번호 대신 증빙 안내 1회 · 간이(발급 불가)는 현금영수증 */}
             {issuesCashReceipt(taxType) ? (

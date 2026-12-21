@@ -40,22 +40,23 @@ export function canWithdrawOf(view: AdjustmentView) {
   return view.permissions.canWithdraw === true
 }
 
-/** 종결 결과 한 마디 — 목록 미리보기 「종결 · …」 */
+/** 종결 결과 한 마디 — 서버 `resultLabel`이 없을 때(옛 응답)만 쓴다. 시안 05 T4 「종결 · 기한 만료」 */
 const CLOSED_RESULT_LABEL: Record<Exclude<AdjustmentStatus, "OPEN">, string> = {
   AGREED: "합의 완료",
-  EXPIRED: "원래 금액 확정",
+  EXPIRED: "기한 만료",
   WITHDRAWN: "요청 철회",
 }
 
 /**
  * 목록 줄 미리보기(시안 05 rev.4 ①) — 노란 「이슈」 칩 뒤에 차례만 적는다.
  * 「내가 답할 차례 · D-10」 · 「브랜드 응답 대기 · D-10」 · 「종결 · 합의 완료」.
+ * 차례 = `turn` · D-N = `remainingBusinessDays` · 종결 결과 = `resultLabel`(서버 · 12-09 2-3).
  * 반대 뒤 양측 모두 제안할 수 있던 옛 상태(OPEN_FLOOR)는 「협의 중」이다.
  */
 export function issueListPreview(badge: ThreadAdjustmentBadge | null) {
   if (!badge) return "정산 조정"
   if (badge.status !== "OPEN") {
-    return `종결 · ${CLOSED_RESULT_LABEL[badge.status]}`
+    return `종결 · ${badge.resultLabel ?? CLOSED_RESULT_LABEL[badge.status]}`
   }
   const turn =
     badge.turn === "MY_TURN"
