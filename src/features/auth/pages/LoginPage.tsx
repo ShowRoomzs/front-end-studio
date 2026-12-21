@@ -8,6 +8,7 @@ import {
   EmptyInboxIcon,
   ModalButton,
 } from "@/features/auth/components/AlertModal"
+import { RejectedApplicationModal } from "@/features/auth/components/RejectedApplicationModal"
 import SocialButton from "@/features/auth/components/SocialButton/SocialButton"
 import { SOCIAL_TYPES } from "@/features/auth/constants/socialProviders"
 import { useAuth } from "@/features/auth/hooks/useAuth"
@@ -19,7 +20,6 @@ import {
   type LoginResult,
 } from "@/features/auth/utils/resolveLoginResult"
 import { useCookie } from "@/common/hooks/useCookie"
-import { formatDateOnly } from "@/common/utils/formatDate"
 import { COOKIE_NAME } from "@/common/constants/cookie"
 
 /**
@@ -151,38 +151,18 @@ export default function LoginPage() {
         >
           신청 내용을 검토하고 있습니다.
           <br />
-          영업일 기준 3~7일 이내
+          영업일 기준 3일 이내
           <br />
           이메일로 결과를 안내해 드립니다.
         </AlertModal>
       )}
 
       {result?.kind === "rejected" && (
-        <AlertModal
-          tone="danger"
-          icon="!"
-          title="신청이 반려되었습니다"
-          actions={
-            <ModalButton variant="primary" onClick={closeModal} wide>
-              확인
-            </ModalButton>
-          }
-        >
-          <p>
-            {/* 기-36 — 정형 사유(통지 라벨) 1개만. 운영자 상세 사유는 보이지 않는다. */}
-            <b className="text-sz-n-900">반려 사유:</b> {result.reasonLabel}
-            <br />
-            이번 신청 건은 종료되었으며,{" "}
-            <b className="text-sz-n-900">반려일로부터 14일 후</b>
-            <br />
-            새로운 신청서를 다시 제출할 수 있습니다.
-          </p>
-          {result.reapplyAvailableAt && (
-            <p className="mt-2 text-sz-n-500">
-              재신청 가능일: {formatDateOnly(result.reapplyAvailableAt)}
-            </p>
-          )}
-        </AlertModal>
+        <RejectedApplicationModal
+          reasonLabel={result.reasonLabel}
+          reapplyAvailableAt={result.reapplyAvailableAt}
+          onClose={closeModal}
+        />
       )}
 
       {result?.kind === "noApplication" && (

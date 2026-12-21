@@ -49,7 +49,7 @@ const BANK_PLACEHOLDER = ""
 // 서버는 "이미 사용 중인 쇼룸명입니다."까지만 준다. 시안 state C는 다음 행동까지 안내하므로
 // 중복일 때만 시안 문구를 쓰고, 그 외 사유는 서버 메시지를 그대로 보여준다.
 const SHOWROOM_NAME_DUPLICATED_MESSAGE =
-  "이미 사용 중인 쇼룸명입니다. 다른 이름을 입력해 주세요."
+  "이미 사용 중인 쇼룸명이에요. 다른 이름을 입력해 주세요."
 
 type OnboardingForm = {
   showroomName: string
@@ -68,7 +68,7 @@ type OnboardingForm = {
 const EMPTY_RESIDENT_NUMBER: ResidentNumberValue = { front: "", back: "" }
 
 /**
- * ui-studio-02-onboarding (rev.4) — 승인 후 첫 로그인 시 강제 진입하는 활성화 게이트.
+ * ui-studio-02-onboarding (rev.6 · 12.20 해요체 · 이모지 삭제 · 「은행을 선택해 주세요」 · 예시 「뷰티 소연」) — 승인 후 첫 로그인 시 강제 진입하는 활성화 게이트.
  *
  * 상태 4종은 별도 라우팅이 아니라 같은 화면의 유효성 결과 차이다:
  *   A 초기(개인·비사업자 기본값) · B 사업자 선택(사업자등록번호 · 등록증 · 과세유형 조건부 노출)
@@ -160,7 +160,7 @@ export default function OnboardingPage() {
       navigate("/login", {
         replace: true,
         state: {
-          info: "정보 입력 유효 시간이 만료되었습니다. 다시 로그인해주세요.",
+          info: "정보 입력 유효 시간이 지났어요. 다시 로그인해 주세요.",
         },
       })
       return
@@ -279,7 +279,7 @@ export default function OnboardingPage() {
         navigate("/login", {
           replace: true,
           state: {
-            info: "정보 입력 유효 시간이 만료되었습니다. 다시 로그인해주세요.",
+            info: "정보 입력 유효 시간이 지났어요. 다시 로그인해 주세요.",
           },
         })
         return
@@ -292,7 +292,7 @@ export default function OnboardingPage() {
     <AuthShell variant="onboarding" subtitle="쇼룸 스튜디오 · 필수 정보 입력">
       <div className="mb-6 text-center">
         <h1 className="mb-1.5 text-[16px] font-semibold text-sz-n-900">
-          승인이 완료되었습니다
+          승인이 완료됐어요
         </h1>
         <p className="text-[12px] text-sz-n-600">
           활동 시작 전 아래 정보를 입력해 주세요. 입력을 완료해야 스튜디오를
@@ -349,7 +349,7 @@ export default function OnboardingPage() {
 
         <FormField
           label="쇼룸 주소"
-          help="계정 아이디(인스타그램 핸들) 기준 자동 생성 · MVP는 수정 불가"
+          help="신청할 때 적은 계정 아이디로 만들어져요 · 바꿀 수 없어요"
         >
           <div className={authReadonlyBoxClass("sm")}>
             <span className="truncate">
@@ -527,7 +527,7 @@ export default function OnboardingPage() {
                 }
                 htmlFor="residentNumberFront"
                 error={errors.residentNumber?.message || undefined}
-                help="원천징수 신고(지급명세서 제출)를 위해 소득세법에 따라 수집하며 암호화해 보관합니다."
+                help="원천징수 신고(지급명세서 제출)를 위해 소득세법에 따라 받고, 암호화해 보관해요."
               >
                 <ResidentNumberField
                   id="residentNumberFront"
@@ -567,7 +567,9 @@ export default function OnboardingPage() {
                 {...field}
               >
                 <option value={BANK_PLACEHOLDER} disabled>
-                  {banksLoading ? "은행 목록 불러오는 중…" : "은행 선택"}
+                  {banksLoading
+                    ? "은행 목록 불러오는 중…"
+                    : "은행을 선택해 주세요"}
                 </option>
                 {banks?.map(bank => (
                   <option key={bank.code} value={bank.code}>
@@ -595,7 +597,7 @@ export default function OnboardingPage() {
               }
               htmlFor="accountNumber"
               error={errors.accountNumber?.message}
-              help="10~16자리 숫자로 입력해 주세요. (붙여넣기 시 하이픈은 자동으로 제거됩니다)"
+              help="10~16자리 숫자로 입력해 주세요. 붙여 넣으면 하이픈은 자동으로 빠져요."
             >
               <AcctNumberField
                 id="accountNumber"
@@ -619,8 +621,8 @@ export default function OnboardingPage() {
           }
           help={
             isBusiness
-              ? "사업자는 대표자명 또는 상호로 등록된 예금주여야 합니다."
-              : "본인 인증한 실명과 일치해야 합니다. 사업자는 대표자명 또는 상호."
+              ? "사업자는 대표자명 또는 상호로 된 계좌여야 해요."
+              : "본인 인증한 실명과 같아야 해요. 사업자는 대표자명 또는 상호로 된 계좌여야 해요."
           }
         >
           <div className={authReadonlyBoxClass("sm")}>
@@ -690,26 +692,10 @@ function OptionalNote({ children }: { children: React.ReactNode }) {
   return <span className="ml-1 font-normal text-sz-n-400">{children}</span>
 }
 
+/** 읽기 전용 칸 오른쪽 작은 글자 — rev.5에서 자물쇠 그림을 뺐다(글자만) */
 function LockBadge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="flex shrink-0 items-center gap-1 text-[11px] whitespace-nowrap text-sz-n-500">
-      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" aria-hidden>
-        <rect
-          x="5"
-          y="10.5"
-          width="14"
-          height="9"
-          rx="2"
-          stroke="currentColor"
-          strokeWidth="1.8"
-        />
-        <path
-          d="M8.5 10.5V7.8a3.5 3.5 0 1 1 7 0v2.7"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-      </svg>
+    <span className="flex shrink-0 items-center text-[11px] whitespace-nowrap text-sz-n-500">
       {children}
     </span>
   )

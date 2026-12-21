@@ -20,6 +20,16 @@ import SettlementDetailPage from "@/features/settlement/pages/SettlementDetailPa
 import PerformanceListPage from "@/features/performance/pages/PerformanceListPage"
 import PerformanceDetailPage from "@/features/performance/pages/PerformanceDetailPage"
 import BasicInfoPage from "@/features/basicInfo/pages/BasicInfoPage"
+import InvitePage from "@/features/invite/pages/InvitePage"
+
+/**
+ * 01m 제안 초대(모바일) — 로그인 없이 열리는 공개 주소. 파트너센터 제안서의 QR · 링크가 여기로 온다.
+ * role과 상관없이 열려야 해서 두 라우트 묶음에 모두 넣는다(메인 셸 밖).
+ */
+const inviteRoute: RouteObject = {
+  path: "/invite/:code",
+  element: <InvitePage />,
+}
 
 /**
  * 크리에이터 권한을 아직 갖지 않은 사용자용 라우트.
@@ -37,11 +47,13 @@ export const authRoutes: Array<RouteObject> = [
   // 경로가 문자 그대로 일치해야 한다.
   { path: "/oauth/naver/callback", element: <NaverCallbackPage /> },
   { path: "/oauth/kakao/callback", element: <KakaoCallbackPage /> },
+  inviteRoute,
   { path: "*", element: <LoginPage /> },
 ]
 
 /** 승인된 크리에이터(role=CREATOR)용 라우트 — 메인 셸(GNB+탑바) 안에 들어간다. */
 export const mainRoutes: Array<RouteObject> = [
+  inviteRoute,
   {
     path: "/",
     element: <MainLayout />,
