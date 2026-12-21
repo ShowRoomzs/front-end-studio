@@ -93,8 +93,15 @@ export default function Sidebar(props: SidebarProps) {
               </span>
               <span className="flex-1">{item.label}</span>
               {badgeCount > 0 && (
-                // 시안 `.gcnt` — 활성 항목(파란 배경) 위에서도 빨간색을 유지한다
-                <span className="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[9px] bg-sz-danger-text px-[5px] text-[10px] font-semibold text-white">
+                // 시안 `.gcnt` — 회색 배지(1220 Z-10 · DS v1.4). 선택 메뉴에선 흰색 반투명 · 빨강은 알림 벨 점만
+                <span
+                  className={cn(
+                    "flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[9px] px-[5px] text-[10px] font-semibold",
+                    isActive
+                      ? "bg-white/24 text-white"
+                      : "bg-sz-n-200 text-sz-n-700"
+                  )}
+                >
                   {badgeCount}
                 </span>
               )}
