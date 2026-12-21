@@ -48,14 +48,14 @@ export default function ResultBanner(props: {
         badge={<StatusBadge variant="success">승인</StatusBadge>}
         title={
           cashReceipt
-            ? "개인사업자로 변경되었어요 · 지출증빙용 현금영수증은 공구를 진행한 브랜드 사업자등록번호로 발급해요"
-            : "개인사업자로 변경되었어요 · 세금계산서는 공구를 진행한 브랜드 앞으로 발행해요(리워드에 부가세 포함)"
+            ? "개인사업자로 변경됐어요 · 지출증빙용 현금영수증은 공구를 진행한 브랜드 사업자등록번호로 발급해요"
+            : "개인사업자로 변경됐어요 · 세금계산서는 공구를 진행한 브랜드 앞으로 발행해요(리워드에 부가세 포함)"
         }
       >
         정산이 자동 확정되면 <b>정산 관리</b>에 {cashReceipt ? "발급" : "발행"}{" "}
-        카드가 나타납니다 · 홈택스에서 {cashReceipt ? "발급" : "발행"}한 뒤{" "}
+        카드가 나타나요 · 홈택스에서 {cashReceipt ? "발급" : "발행"}한 뒤{" "}
         <b>파일을 올리면</b> {cashReceipt ? "브랜드" : "운영팀"} 확인 후
-        지급됩니다 · 이 안내는 <b>한 번만</b> 보입니다.
+        지급돼요 · 이 안내는 <b>한 번만</b> 보여요.
       </RequestBox>
     )
   }
@@ -70,14 +70,14 @@ export default function ResultBanner(props: {
       tone="success"
       className="mb-3.5"
       badge={<StatusBadge variant="success">승인</StatusBadge>}
-      title="비사업자로 변경되었어요"
+      title="비사업자로 변경됐어요"
     >
       <b>다음 정산부터</b> SHOWROOMZ가 브랜드의 위임을 받아 3.3%를 원천징수한 뒤
-      입금합니다
+      입금해요
       {needsAccountChange ? (
         <>
           {" "}
-          · 지금 계좌는 상호 명의라 <b>본인 실명 계좌로 바꿔야 지급</b>됩니다.
+          · 지금 계좌는 상호 명의라 <b>본인 실명 계좌로 바꿔야 지급</b>돼요.
         </>
       ) : (
         "."
@@ -125,7 +125,7 @@ export function TaxTypeResultBanner(props: {
       {toReceipt
         ? " · 이미 확정된 정산은 원래대로 세금계산서를 발행해 주세요"
         : " · 이미 확정된 정산은 확정 당시 방식 그대로 증빙해 주세요"}{" "}
-      · 이 안내는 <b>한 번만</b> 보입니다.
+      · 이 안내는 <b>한 번만</b> 보여요.
     </RequestBox>
   )
 }

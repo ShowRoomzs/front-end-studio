@@ -47,12 +47,12 @@ export const PROFILE_IMAGE_HINT =
 
 /** 시안 `.err` 3종 — 이 화면에서 문구를 띄우는 건 중복·형식·파일뿐이다 */
 export const ERROR_MESSAGE = {
-  NAME_DUPLICATE: "이미 사용 중인 쇼룸명입니다. 다른 이름을 입력해주세요.",
+  NAME_DUPLICATE: "이미 사용 중인 쇼룸명이에요. 다른 이름을 입력해 주세요.",
   INSTAGRAM_URL_FORMAT: "https://로 시작하는 올바른 URL을 입력해 주세요.",
   IMAGE_TOO_LARGE:
-    "20MB를 초과했습니다. 20MB 이하 JPG · PNG · GIF 파일을 올려주세요.",
-  IMAGE_TYPE: "JPG · PNG · GIF 파일만 올릴 수 있습니다.",
-  IMAGE_TOO_SMALL: "최소 160×160 이상 이미지를 올려주세요.",
+    "20MB를 넘었어요. 20MB 이하 JPG · PNG · GIF 파일을 올려 주세요.",
+  IMAGE_TYPE: "JPG · PNG · GIF 파일만 올릴 수 있어요.",
+  IMAGE_TOO_SMALL: "최소 160×160 이상 이미지를 올려 주세요.",
 } as const
 
 /** 시안 `.sel-sm` 갈매기표 — 셀렉트 배경 이미지 */

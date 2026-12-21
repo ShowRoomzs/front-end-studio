@@ -2,10 +2,12 @@ import { useEffect } from "react"
 import { useOutletContext } from "react-router-dom"
 
 /**
- * 셸이 자식 화면에 내려주는 것 — 탑바 crumb와 H1을 바꿀 수 있는 손잡이 하나뿐이다.
+ * 셸이 자식 화면에 내려주는 것 — 탑바 crumb와 H1을 바꿀 수 있는 손잡이.
  */
 export interface ShellOutletContext {
   setSubtitle: (subtitle: string | null) => void
+  /** true면 하위 이름은 탑바 crumb에만 오르고, H1 · [사용 가이드]는 메뉴 그대로 둔다 */
+  setKeepMenuTitle: (keep: boolean) => void
 }
 
 /**
@@ -17,14 +19,26 @@ export interface ShellOutletContext {
  * 제목이 상태에 따라 갈리기 때문이다(같은 `/posts/:id`가 수정이기도 하고
  * 노출 중지 조치 화면이기도 하다).
  *
+ * `keepMenuTitle` — crumb만 「게시물 › 노출 중지」로 바꾸고 H1은 「게시물」 + [사용 가이드] 그대로
+ * (시안 08 rev.4 S8 · S10 · S11).
+ *
  * `null`을 넘기면 메뉴 라벨로 되돌아간다.
  */
-export function usePageSubtitle(subtitle: string | null) {
-  const { setSubtitle } = useOutletContext<ShellOutletContext>()
+export function usePageSubtitle(
+  subtitle: string | null,
+  options?: { keepMenuTitle?: boolean }
+) {
+  const { setSubtitle, setKeepMenuTitle } =
+    useOutletContext<ShellOutletContext>()
+  const keepMenuTitle = options?.keepMenuTitle ?? false
 
   useEffect(() => {
     setSubtitle(subtitle)
+    setKeepMenuTitle(keepMenuTitle)
     // 화면을 떠날 때 되돌리지 않으면 목록으로 돌아가서도 `수정`이 남는다
-    return () => setSubtitle(null)
-  }, [setSubtitle, subtitle])
+    return () => {
+      setSubtitle(null)
+      setKeepMenuTitle(false)
+    }
+  }, [setSubtitle, setKeepMenuTitle, subtitle, keepMenuTitle])
 }

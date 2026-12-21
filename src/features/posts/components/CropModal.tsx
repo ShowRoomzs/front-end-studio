@@ -259,9 +259,9 @@ export default function CropModal(props: {
 
           <p className="mt-3 rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-[9px] text-[11px] leading-[1.7] text-sz-n-600">
             고른 비율은 이 게시물의{" "}
-            <b className="text-sz-n-900">모든 사진에 똑같이</b> 적용됩니다.
-            「원본」은 첫 번째 사진 비율을 따르며, 첫 번째를 바꾸면 이미 조정한
-            영역이 다시 계산됩니다.
+            <b className="text-sz-n-900">모든 사진에 똑같이</b> 적용돼요.
+            「원본」은 첫 번째 사진 비율을 따르고, 첫 번째를 바꾸면 이미 조정한
+            영역이 다시 계산돼요.
           </p>
         </div>
 

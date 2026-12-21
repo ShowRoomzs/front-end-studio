@@ -193,15 +193,6 @@ export function FileBox(props: {
   )
 }
 
-/** 시안 `.tag-tbd` — 「[정책값 미정]」 */
-export function PolicyTbdTag() {
-  return (
-    <span className="whitespace-nowrap rounded-[4px] bg-sz-n-100 px-1.5 py-px text-[10px] font-medium text-sz-n-500">
-      [정책값 미정]
-    </span>
-  )
-}
-
 /** 시안 `.field` + `.flabel` */
 export function Field(props: {
   label: string
@@ -257,13 +248,16 @@ export function Hint(props: { children: ReactNode; className?: string }) {
 }
 
 /** 시안 `.inp.ro` + `.lk` — 읽기 전용 값과 자물쇠 표기 */
-export function ReadonlyInput(props: { value: ReactNode; lock: string }) {
+/** 읽기 전용 칸 — 오른쪽 작은 글자 「인증값」 · 「수정 불가」(12.20 자물쇠 이모지 삭제 · 칸 색과 글자로 충분) */
+export function ReadonlyInput(props: { value: ReactNode; lock?: string }) {
   return (
     <div className="flex h-9 w-full items-center rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 text-[13px] text-sz-n-600">
       <span className="min-w-0 truncate">{props.value}</span>
-      <span className="ml-auto whitespace-nowrap pl-2 text-[11px] text-sz-n-400">
-        {props.lock}
-      </span>
+      {props.lock && (
+        <span className="ml-auto whitespace-nowrap pl-2 text-[11px] text-sz-n-400">
+          {props.lock}
+        </span>
+      )}
     </div>
   )
 }
@@ -281,7 +275,7 @@ export function CheckList(props: { children: ReactNode }) {
 export function LoadingBlock(props: { isLoading: boolean }) {
   return (
     <div className="rounded-[8px] border border-sz-n-200 bg-white px-5 py-10 text-center text-[12px] text-sz-n-500">
-      {props.isLoading ? "불러오는 중…" : "정보를 불러오지 못했습니다."}
+      {props.isLoading ? "불러오는 중…" : "정보를 불러오지 못했어요."}
     </div>
   )
 }

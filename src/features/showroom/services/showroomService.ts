@@ -1,6 +1,5 @@
 import { apiInstance } from "@/common/lib/apiInstance"
 import type {
-  ConnectionCode,
   ImageUploadResult,
   ShowroomNameCheckResult,
   ShowroomProfile,
@@ -45,19 +44,6 @@ export const showroomService = {
     const { data } = await apiInstance.get<ShowroomStats>(
       "/creator/showroom/stats",
       { params }
-    )
-    return data
-  },
-
-  /**
-   * 연결코드 재발급.
-   *
-   * 조회는 따로 부르지 않는다 — 프로필 응답에 `connectionCode`가 함께 온다.
-   * 재발급 응답도 새 코드를 돌려주지만, 프로필 캐시를 무효화해 한 곳에서만 읽는다.
-   */
-  reissueConnectionCode: async () => {
-    const { data } = await apiInstance.post<ConnectionCode>(
-      "/creator/connections/code/reissue"
     )
     return data
   },

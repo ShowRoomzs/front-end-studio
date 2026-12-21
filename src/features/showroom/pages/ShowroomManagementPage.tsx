@@ -1,6 +1,5 @@
 import { DS_SELECT_CLASS } from "@/common/styles/formControls"
 import GuideButton from "@/features/guide/components/GuideButton"
-import ConnectionCodeCard from "@/features/showroom/components/ConnectionCodeCard/ConnectionCodeCard"
 import ProfileForm from "@/features/showroom/components/ProfileForm/ProfileForm"
 import ShowroomTabs, {
   type ShowroomTab,
@@ -102,13 +101,9 @@ export default function ShowroomManagementPage() {
         isProfileLoading || !profile ? (
           <LoadingBlock isLoading={isProfileLoading} />
         ) : (
-          <div className="flex items-start gap-4">
-            <div className="min-w-0 flex-1">
-              <ProfileForm profile={profile} />
-            </div>
-            <div className="w-[400px] shrink-0">
-              <ConnectionCodeCard connectionCode={profile.connectionCode} />
-            </div>
+          // 시안 11 `.cols .col-l:only-child` — 연결코드 카드(12.16 없앰)가 빠져 한 열 · 최대 760px
+          <div className="max-w-[760px]">
+            <ProfileForm profile={profile} />
           </div>
         )
       ) : isStatsLoading || !stats ? (
@@ -126,7 +121,7 @@ export default function ShowroomManagementPage() {
 function LoadingBlock(props: { isLoading: boolean }) {
   return (
     <div className="rounded-[8px] border border-sz-n-200 bg-white px-5 py-10 text-center text-[12px] text-sz-n-500">
-      {props.isLoading ? "불러오는 중…" : "정보를 불러오지 못했습니다."}
+      {props.isLoading ? "불러오는 중…" : "정보를 불러오지 못했어요."}
     </div>
   )
 }

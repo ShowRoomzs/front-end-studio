@@ -251,7 +251,11 @@ export interface BusinessTypeChangeBanner {
   accountChangeRequiredOnApproval: boolean
 }
 
-/** 계좌 변경 잠금(12.10 2-3 · T2b) — 지급 예정 · 지급 처리 중 금액이 있으면 입금될 때까지 바꿀 수 없다 */
+/**
+ * 계좌 변경 잠금(12.10 2-3 · T2b) — 지급 예정 · 지급 처리 중 금액이 있으면 입금될 때까지 바꿀 수 없다.
+ * T2b 예외(12.20 Z-8 ④ · 시안 12 rev.4): 지급 실패 · 재지급 예정 건만 있으면 막지 않는다 — 서버가 이미 그렇게 센다
+ * (`aggregateCreatorAccountLockPayouts` = SCHEDULED · REQUESTED만, BLOCKED · FAILED 제외). 화면은 이 값 그대로 그린다.
+ */
 export interface AccountChangeLock {
   payoutCount: number
   payoutAmount: number

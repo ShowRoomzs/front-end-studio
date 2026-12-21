@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button"
+import { APPEAL_REVIEW_BUSINESS_DAYS } from "@/features/posts/constants/params"
 import type {
   AppealResponse,
   SuspensionResponse,
@@ -9,7 +10,7 @@ import {
 } from "@/features/posts/utils/format"
 
 /**
- * 운영자 조치 고지 (§24-5).
+ * 운영팀 조치 고지 (§24-5 · 시안 08 rev.4 S8 · S11).
  *
  * **알리지 않고 사라지는 경우는 없다** — 사유 · 근거 규정 · 조치 시각 · 처리자 · 기한을
  * 화면에 그대로 남긴다. 심사 중에는 같은 자리를 정보색 배너가 대신한다. 대기는 정보색이지만
@@ -30,8 +31,8 @@ export default function AlertBanner(props: {
           i
         </span>
         <div className="flex-1 text-[12px] leading-[1.7] text-sz-n-700">
-          <b className="text-sz-n-900">이의 신청이 접수되었습니다.</b> 운영자가
-          다시 확인하는 동안 게시물은 계속 노출되지 않습니다.
+          <b className="text-sz-n-900">이의 신청을 접수했어요.</b> 운영팀이 다시
+          확인하는 동안 게시물은 계속 노출되지 않아요.
           <div className="mt-[5px] text-[11px] text-sz-n-500">
             신청 {formatDateTime(appeal.submittedAt)} · 사유{" "}
             <em className="font-medium text-sz-danger-text not-italic">
@@ -40,17 +41,14 @@ export default function AlertBanner(props: {
             에 대한 이의
           </div>
           <div className="mt-2 inline-flex items-center gap-1.5 rounded-[10px] bg-sz-info-bg px-2.5 py-[3px] text-[11px] font-medium text-sz-info-text">
-            심사 중
-            {appeal.expectedReviewBusinessDays !== null && (
-              <>
-                {" "}
-                · 보통 {appeal.expectedReviewBusinessDays}영업일 이내 결과 통지
-              </>
-            )}
+            {/* AA-9 — 「보통」 없이 「3영업일 이내 결과 통지」. 서버 값이 없으면 확정값 3 */}
+            심사 중 ·{" "}
+            {appeal.expectedReviewBusinessDays ?? APPEAL_REVIEW_BUSINESS_DAYS}
+            영업일 이내 결과 통지
           </div>
           <div className="mt-[5px] text-[11px] text-sz-n-500">
-            받아들여지면 좋아요 · 인사이트를 유지한 채 다시 노출되고, 반려되면{" "}
-            <b className="text-sz-n-900">영구 삭제</b>됩니다.
+            받아들여지면 좋아요 · 인사이트를 그대로 둔 채 다시 노출되고,
+            반려되면 <b className="text-sz-n-900">영구 삭제</b>돼요.
           </div>
         </div>
       </div>
@@ -63,15 +61,16 @@ export default function AlertBanner(props: {
         !
       </span>
       <div className="flex-1 text-[12px] leading-[1.7] text-sz-n-700">
-        <b className="text-sz-n-900">이 게시물의 노출이 중지되었습니다.</b>{" "}
-        소비자 쇼룸에서 보이지 않습니다.
+        <b className="text-sz-n-900">이 게시물은 노출이 중지됐어요.</b> 소비자
+        쇼룸에서 보이지 않아요.
         <div className="mt-[5px] text-[11px] text-sz-n-500">
           사유{" "}
           <em className="font-medium text-sz-danger-text not-italic">
             {suspension.reasonLabel}
             {suspension.policyRef && ` (${suspension.policyRef})`}
           </em>{" "}
-          · 조치 {formatDateTime(suspension.suspendedAt)} · 알림 발송됨
+          · 조치 {formatDateTime(suspension.suspendedAt)} · 처리자 운영팀 · 알림
+          발송됨
         </div>
         {suspension.reasonDetail && (
           <div className="mt-[5px] text-[11px] text-sz-n-600">
@@ -84,8 +83,8 @@ export default function AlertBanner(props: {
         </div>
         <div className="mt-[5px] text-[11px] text-sz-n-500">
           기한 안에 신청하지 않거나 신청이 반려되면{" "}
-          <b className="text-sz-n-900">영구 삭제</b>됩니다. 신청이 받아들여지면
-          좋아요 · 인사이트를 유지한 채 다시 노출됩니다.
+          <b className="text-sz-n-900">영구 삭제</b>돼요. 신청이 받아들여지면
+          좋아요 · 인사이트를 그대로 둔 채 다시 노출돼요.
         </div>
       </div>
 

@@ -10,8 +10,8 @@ import {
 } from "@/features/basicInfo/constants/params"
 import { useUpdateBusinessEmail } from "@/features/basicInfo/hooks/useBasicInfoQueries"
 
-const FORMAT_ERROR = "이메일 형식이 올바르지 않습니다."
-const SAVE_FAILED = "저장하지 못했습니다. 잠시 후 다시 시도해 주세요."
+const FORMAT_ERROR = "이메일 형식이 올바르지 않아요."
+const SAVE_FAILED = "저장하지 못했어요. 잠시 후 다시 시도해 주세요."
 
 /**
  * 「활동 채널」 — 업무 이메일 하나(S1 · S2 · S3). 이 탭에서 셀프 수정하는 유일한 값이다.
@@ -41,7 +41,7 @@ export default function BusinessEmailCard(props: {
   const save = () => {
     if (!canSave || isPending) return
     mutate(trimmed, {
-      onSuccess: () => toast.success("업무 이메일을 저장했습니다."),
+      onSuccess: () => toast.success("업무 이메일을 저장했어요."),
       onError: failure => {
         const message = axios.isAxiosError<{ message?: string }>(failure)
           ? failure.response?.data?.message
@@ -59,7 +59,7 @@ export default function BusinessEmailCard(props: {
         label="업무 이메일"
         required
         htmlFor="basic-info-business-email"
-        hint="승인 · 계약 · 정산 알림을 받는 주소입니다."
+        hint="승인 · 계약 · 정산 알림을 받는 주소예요."
         error={error}
       >
         <input

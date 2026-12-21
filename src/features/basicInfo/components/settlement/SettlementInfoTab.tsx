@@ -127,8 +127,8 @@ export default function SettlementInfoTab() {
       {isMismatchSuspension && (
         <SuspensionNotice tone="neutral" className="mb-3">
           <b>정지 중에도 정산 계좌를 변경할 수 있어요.</b> 정산 정보 불일치로
-          정지된 경우, 변경 요청이 확인되면 정지가 해제되고 다음 영업일에
-          지급됩니다.
+          정지된 경우, 변경 요청이 확인되면 정지가 풀리고 다음 영업일에
+          지급돼요.
         </SuspensionNotice>
       )}
 
