@@ -3,13 +3,11 @@ import {
   UnreadBadge,
 } from "@/common/components/CountBadge/CountBadge"
 import { Input } from "@/components/ui/input"
+import BrandAvatar from "@/features/connections/components/BrandAvatar/BrandAvatar"
 import { issueListPreview } from "@/features/connections/components/IssueThread/issueView"
 import type { ConnectionRequestItem } from "@/features/connections/services/connectionService"
 import type { ThreadListItem } from "@/features/connections/services/threadService"
-import {
-  formatElapsedDays,
-  formatRelativeTime,
-} from "@/features/connections/utils/format"
+import { formatListTime } from "@/features/connections/utils/format"
 import { cn } from "@/lib/utils"
 import type { ReactNode } from "react"
 
@@ -33,6 +31,9 @@ interface ThreadListPanelProps {
   pendingRequests: Array<ConnectionRequestItem>
   /** 이미 수락·거절한 요청 — 「처리함」 구역에 회색 이력으로만 보여준다 */
   resolvedRequests: Array<ConnectionRequestItem>
+  /** 오른쪽에 열린 요청(시안 04 S12 · 요청함에 들어오면 가장 최근 대기 요청이 골라진다) */
+  selectedRequestId: number | null
+  onSelectRequest: (connectionId: number) => void
 }
 
 /** 이름 앞 작은 태그 — 운영팀 「운영」(회색) · 정산 조정 이슈 「이슈」(노랑) · 시안 04 `.optg` */
@@ -61,17 +62,29 @@ function SectionLabel(props: { children: ReactNode }) {
 }
 
 interface RowProps {
+  /** 브랜드 프로필 이미지 32px — 운영팀 채널은 「운영」 태그라 없다 */
+  avatar?: ReactNode
   name: ReactNode
   time: string
   preview: ReactNode
+  previewClassName?: string
   unread?: number
   isActive?: boolean
   onClick?: () => void
 }
 
-/** 목록 한 줄(시안 `.cs-item`) — 아바타 없이 이름 · 시각 / 미리보기 · 안 읽음 */
+/** 목록 한 줄(시안 `.cs-item`) — 브랜드 이미지 · 이름 · 시각 / 미리보기 · 안 읽음 */
 function Row(props: RowProps) {
-  const { name, time, preview, unread = 0, isActive = false, onClick } = props
+  const {
+    avatar,
+    name,
+    time,
+    preview,
+    previewClassName,
+    unread = 0,
+    isActive = false,
+    onClick,
+  } = props
   const content = (
     <div className="min-w-0 flex-1">
       <div className="flex items-center justify-between gap-1.5">
@@ -81,7 +94,12 @@ function Row(props: RowProps) {
         <span className="shrink-0 text-[11px] text-sz-n-400">{time}</span>
       </div>
       <div className="mt-[3px] flex items-center justify-between gap-2">
-        <span className="min-w-0 flex-1 truncate text-[12px] text-sz-n-500">
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate text-[12px] text-sz-n-500",
+            previewClassName
+          )}
+        >
           {preview}
         </span>
         <UnreadBadge count={unread} />
@@ -90,7 +108,12 @@ function Row(props: RowProps) {
   )
 
   if (!onClick) {
-    return <div className="flex px-3.5 py-2.5">{content}</div>
+    return (
+      <div className="flex items-center gap-2.5 px-3.5 py-2.5">
+        {avatar}
+        {content}
+      </div>
+    )
   }
   return (
     <button
@@ -98,15 +121,17 @@ function Row(props: RowProps) {
       onClick={onClick}
       aria-current={isActive || undefined}
       className={cn(
-        "flex w-full cursor-pointer px-3.5 py-2.5 text-left",
+        "flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-left",
         isActive ? "bg-sz-accent-50" : "hover:bg-sz-n-50"
       )}
     >
+      {avatar}
       {content}
     </button>
   )
 }
 
+/** 요청 줄 미리보기 — 제안서 제목은 서버에 아직 없어(AB) 대기 줄은 「연결 요청이 왔어요」 */
 const REQUEST_STATUS_TEXT: Record<ConnectionRequestItem["status"], string> = {
   REQUESTED: "연결 요청이 왔어요",
   CONNECTED: "수락함",
@@ -119,7 +144,7 @@ const REQUEST_STATUS_TEXT: Record<ConnectionRequestItem["status"], string> = {
  *
  * 파트너센터와 달리 **연결 요청 발신 버튼이 없다** — 연결은 항상 브랜드가 발신하고 인플루언서는 수락/거절만 한다(§14-2).
  * 세그먼트 탭(연결됨 · 요청함 + 파란 숫자) · 운영팀 「운영」 맨 위 · 「브랜드 N」 구역 · 선택 행은 옅은 인디고 바탕만(왼쪽 막대 없음).
- * 브랜드는 프로필 이미지가 없어 아바타 자리를 두지 않는다(DS v1.4).
+ * 브랜드 줄은 프로필 이미지 32px(12.15 추가 · 없으면 기본 그림). 시각은 알림 규칙(오늘 「N분 전 · N시간 전」 · 「어제」 · 「MM.DD」 · 1220 §2).
  */
 export default function ThreadListPanel(props: ThreadListPanelProps) {
   const {
@@ -134,6 +159,8 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
     onSelectThread,
     pendingRequests,
     resolvedRequests,
+    selectedRequestId,
+    onSelectRequest,
   } = props
 
   const isConnected = activeTab === "connected"
@@ -151,6 +178,14 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
     return (
       <Row
         key={thread.threadId}
+        avatar={
+          thread.operatorChannel ? undefined : (
+            <BrandAvatar
+              imageUrl={thread.counterpartImageUrl}
+              name={thread.counterpartName}
+            />
+          )
+        }
         name={
           <>
             {thread.operatorChannel && <NameTag tone="neutral">운영</NameTag>}
@@ -158,7 +193,7 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
             {thread.counterpartName}
           </>
         }
-        time={formatRelativeTime(thread.lastMessageAt)}
+        time={formatListTime(thread.lastMessageAt)}
         preview={
           isIssue
             ? issueListPreview(thread.adjustment)
@@ -174,9 +209,20 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
   const renderRequest = (request: ConnectionRequestItem) => (
     <Row
       key={request.connectionId}
+      avatar={
+        <BrandAvatar
+          imageUrl={request.marketImageUrl}
+          name={request.marketName}
+        />
+      }
       name={request.marketName}
-      time={formatElapsedDays(request.requestedAt)}
+      time={formatListTime(request.requestedAt)}
       preview={REQUEST_STATUS_TEXT[request.status]}
+      previewClassName={
+        request.status === "CONNECTED" ? "text-sz-success-text" : undefined
+      }
+      isActive={request.connectionId === selectedRequestId}
+      onClick={() => onSelectRequest(request.connectionId)}
     />
   )
 
@@ -261,7 +307,7 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
           </>
         )}
 
-        {/* 요청함 — 대기 건과 처리 이력을 구역으로 나눈다. 이력은 좌측에만 두고 우측 패널에는 띄우지 않는다(§14-4) */}
+        {/* 요청함 — 대기 · 처리함 구역. 처리한 요청을 고르면 오른쪽에 같은 상세를 읽기만(S12) */}
         {!isLoading && !isConnected && hasRequests && (
           <>
             {pendingRequests.length > 0 && (

@@ -138,8 +138,8 @@ export function CounterModal(props: {
         />
       </div>
       <Para className="mt-3">
-        제안하면 <b>{COUNTERPART_LABEL}가 응답할 차례</b>가 됩니다. 합의 기한은{" "}
-        <b>늘어나지 않습니다</b>.
+        제안하면 <b>{COUNTERPART_LABEL}가 응답할 차례</b>가 돼요. 합의 기한은{" "}
+        <b>늘어나지 않아요</b>.
       </Para>
     </ModalShell>
   )
@@ -182,14 +182,14 @@ export function AcceptModal(props: {
     >
       <DecisionTarget view={view} proposal={proposal} />
       <Para>
-        동의하면 <b>되돌릴 수 없습니다</b>.
+        동의하면 <b>되돌릴 수 없어요</b>.
         <br />· 내 리워드가{" "}
         <b>
           {formatWon(view.originalRewardAmount)} →{" "}
           {formatWon(proposal.rewardAmount)}
         </b>
-        으로 바뀌고 <b>보류가 해제</b>됩니다
-        <br />· 이슈가 바로 종결되며 같은 사안으로 다시 요청할 수 없습니다
+        으로 바뀌고 <b>보류가 풀려요</b>
+        <br />· 이슈가 바로 종결되고 같은 사안으로 다시 요청할 수 없어요
       </Para>
     </ModalShell>
   )
@@ -241,10 +241,10 @@ export function WithdrawModal(props: {
       <Para>
         철회하면{" "}
         <b>원래 금액 {formatWon(view.originalRewardAmount)}으로 바로 확정</b>
-        됩니다.
-        <br />· 정산 <b>보류가 해제</b>되고 이슈가 <b>종결</b>됩니다
-        <br />· 같은 사안으로 <b>다시 조정을 요청할 수 없습니다</b>
-        <br />· 지급 예정일은 확정일 기준으로 다시 계산됩니다
+        돼요.
+        <br />· 정산 <b>보류가 풀리고</b> 이슈가 <b>종결</b>돼요
+        <br />· 같은 사안으로 <b>다시 조정을 요청할 수 없어요</b>
+        <br />· 지급 예정일은 확정일 기준으로 다시 계산돼요
       </Para>
     </ModalShell>
   )

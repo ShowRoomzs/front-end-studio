@@ -12,7 +12,21 @@ import {
   formatDayMark,
   formatMessageTime,
 } from "@/features/connections/utils/format"
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react"
+
+/** 메시지 사이에 시각 순서로 끼우는 항목 — 대화방의 받은 제안서 카드(S14) 등 */
+export interface TimelineItem {
+  key: string
+  /** 이 시각보다 늦은 첫 메시지 앞에 놓인다 */
+  at: string
+  node: ReactNode
+}
 
 interface MessageListProps {
   messages: Array<MessageItem>
@@ -34,6 +48,65 @@ interface MessageListProps {
   onPlayVideo: (attachment: AttachmentSummary) => void
   /** 이슈 스레드의 조정 상태 — 시스템 한 줄의 이름 · 금액을 보탠다(1:1 스레드면 null) */
   issueView?: AdjustmentView | null
+  /** 안내 한 줄 아래 · 메시지 위 — 수락한 연결 요청 첫 카드(S14) */
+  leading?: ReactNode
+  /** 메시지 사이에 시각 순서로 끼우는 카드 */
+  timeline?: Array<TimelineItem>
+  /** 메시지 하나를 다른 모양으로 그린다(초안 카드 S21 ~ S23a) — null이면 기본 말풍선 */
+  renderMessage?: (message: MessageItem) => ReactNode | null
+  /** 이 메시지로 스크롤하고 강조한다(계약 상세 「초안 승인 기록」에서 넘어올 때) — 불러온 범위에 없으면 무시 */
+  highlightMessageId?: number | null
+}
+
+/** 기본 모양 — 자동 안내(04b) · 시스템 카드 · 말풍선 */
+function DefaultMessage(props: {
+  message: MessageItem
+  stacked: boolean
+  counterpartName: string
+  issueView: AdjustmentView | null
+  onClickImage: MessageListProps["onClickImage"]
+  onPlayVideo: MessageListProps["onPlayVideo"]
+}) {
+  const {
+    message,
+    stacked,
+    counterpartName,
+    issueView,
+    onClickImage,
+    onPlayVideo,
+  } = props
+  const event = message.card?.event ?? null
+  if (event) {
+    return (
+      <EventCard
+        event={event}
+        createdAt={message.createdAt}
+        className={stacked ? "-mt-3" : undefined}
+      />
+    )
+  }
+  if (message.messageType === "SYSTEM") {
+    return <SystemCard message={message} view={issueView} />
+  }
+  return (
+    <MessageBubble
+      isMine={message.mine}
+      senderName={counterpartName}
+      content={message.content}
+      attachments={message.attachments}
+      timestamp={formatMessageTime(message.createdAt)}
+      onClickImage={(images, imageIndex) =>
+        onClickImage(
+          images,
+          imageIndex,
+          `${message.mine ? "나" : counterpartName} · ${formatMessageTime(
+            message.createdAt
+          )}`
+        )
+      }
+      onPlayVideo={onPlayVideo}
+    />
+  )
 }
 
 /** 맨 아래에서 이만큼(px) 안쪽이면 「맨 아래를 보는 중」으로 친다 */
@@ -63,7 +136,28 @@ export default function MessageList(props: MessageListProps) {
     onClickImage,
     onPlayVideo,
     issueView = null,
+    leading = null,
+    timeline = [],
+    renderMessage,
+    highlightMessageId = null,
   } = props
+
+  const sortedTimeline = [...timeline].sort((a, b) => a.at.localeCompare(b.at))
+  let timelineCursor = 0
+  const takeTimelineUntil = (at: string | null) => {
+    const start = timelineCursor
+    while (
+      timelineCursor < sortedTimeline.length &&
+      (at === null || sortedTimeline[timelineCursor].at <= at)
+    ) {
+      timelineCursor += 1
+    }
+    return sortedTimeline.slice(start, timelineCursor).map(item => (
+      <div key={item.key} className="contents">
+        {item.node}
+      </div>
+    ))
+  }
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -131,6 +225,22 @@ export default function MessageList(props: MessageListProps) {
     previousScrollHeight.current = null
   }, [isFetchingOlder, messages.length])
 
+  // 넘어온 메시지로 한 번만 스크롤 — 그 뒤로는 맨 아래에 붙지 않는다
+  const highlightRef = useRef<HTMLDivElement>(null)
+  const highlightedId = useRef<number | null>(null)
+  useEffect(() => {
+    if (
+      highlightMessageId === null ||
+      highlightedId.current === highlightMessageId ||
+      !highlightRef.current
+    ) {
+      return
+    }
+    highlightedId.current = highlightMessageId
+    stickToBottom.current = false
+    highlightRef.current.scrollIntoView({ block: "center" })
+  }, [highlightMessageId, messages.length])
+
   const handleScroll = useCallback(() => {
     const element = scrollRef.current
     if (!element) {
@@ -170,6 +280,8 @@ export default function MessageList(props: MessageListProps) {
           </div>
         )}
 
+        {leading}
+
         {messages.map((message, index) => {
           const dayMark = formatDayMark(message.createdAt)
           const previous = index > 0 ? messages[index - 1] : null
@@ -185,43 +297,42 @@ export default function MessageList(props: MessageListProps) {
             formatMessageTime(previous.createdAt) ===
               formatMessageTime(message.createdAt)
 
+          const custom = renderMessage?.(message) ?? null
+          const isHighlighted = message.messageId === highlightMessageId
+          const body = custom ?? (
+            <DefaultMessage
+              message={message}
+              stacked={stacked}
+              counterpartName={counterpartName}
+              issueView={issueView}
+              onClickImage={onClickImage}
+              onPlayVideo={onPlayVideo}
+            />
+          )
+
           return (
             <div key={message.messageId} className="contents">
+              {takeTimelineUntil(message.createdAt)}
               {showDayMark && (
                 <div className="self-center text-center text-[11px] text-sz-n-400">
                   {dayMark}
                 </div>
               )}
-              {event ? (
-                <EventCard
-                  event={event}
-                  createdAt={message.createdAt}
-                  className={stacked ? "-mt-3" : undefined}
-                />
-              ) : message.messageType === "SYSTEM" ? (
-                <SystemCard message={message} view={issueView} />
+              {isHighlighted ? (
+                <div
+                  ref={highlightRef}
+                  className="-mx-2 flex w-[calc(100%+16px)] flex-col items-start rounded-[8px] bg-sz-accent-50 p-2"
+                >
+                  {body}
+                </div>
               ) : (
-                <MessageBubble
-                  isMine={message.mine}
-                  senderName={counterpartName}
-                  content={message.content}
-                  attachments={message.attachments}
-                  timestamp={formatMessageTime(message.createdAt)}
-                  onClickImage={(images, imageIndex) =>
-                    onClickImage(
-                      images,
-                      imageIndex,
-                      `${message.mine ? "나" : counterpartName} · ${formatMessageTime(
-                        message.createdAt
-                      )}`
-                    )
-                  }
-                  onPlayVideo={onPlayVideo}
-                />
+                body
               )}
             </div>
           )
         })}
+
+        {takeTimelineUntil(null)}
 
         {outgoing.map(message => (
           <MessageBubble

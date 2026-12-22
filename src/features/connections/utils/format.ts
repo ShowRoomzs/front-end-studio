@@ -41,59 +41,49 @@ export function formatDayMark(date: string) {
 }
 
 /**
- * 목록의 최근 메시지 시각 — 시안 `.cs-time`("방금", "1시간", "3일전").
- * 좁은 칸이라 절대 시각 대신 상대 표기를 쓴다.
+ * 왼쪽 목록 시각(연결·소통 · 이슈 스레드 · Y-21) — 알림 창과 같은 규칙.
+ * 오늘 「N분 전 · N시간 전」(1분이 안 되면 「1분 전」) · 어제 「어제」 · 그 전 「MM.DD」.
+ * 「방금」 · 「N일 전」은 쓰지 않는다.
  */
-export function formatRelativeTime(date: string | null) {
+export function formatListTime(date: string | null) {
   if (!date) {
     return ""
   }
 
   const target = parseServerDateTime(date)
   const now = dayjs()
-  const minutes = now.diff(target, "minute")
+  const dayDiff = now.startOf("day").diff(target.startOf("day"), "day")
 
-  if (minutes < 1) {
-    return "방금"
+  if (dayDiff <= 0) {
+    const minutes = Math.max(now.diff(target, "minute"), 1)
+    if (minutes < 60) {
+      return `${minutes}분 전`
+    }
+    return `${now.diff(target, "hour")}시간 전`
   }
-  if (minutes < 60) {
-    return `${minutes}분`
-  }
-
-  const hours = now.diff(target, "hour")
-  if (hours < 24) {
-    return `${hours}시간`
-  }
-
-  const days = now.diff(target, "day")
-  if (days < 7) {
-    return `${days}일전`
-  }
-  return target.format("YYYY.MM.DD")
-}
-
-/**
- * 연결 요청 경과 시각 — 시안 `.req-sub`("어제 요청", "2일 전 요청").
- * 목록의 상대 시각(`formatRelativeTime`)과 문구 규칙이 달라 따로 둔다.
- */
-export function formatElapsedDays(date: string) {
-  const days = dayjs()
-    .startOf("day")
-    .diff(parseServerDateTime(date).startOf("day"), "day")
-
-  if (days <= 0) {
-    return "오늘"
-  }
-  if (days === 1) {
+  if (dayDiff === 1) {
     return "어제"
   }
-  if (days < 7) {
-    return `${days}일 전`
-  }
-  if (days < 30) {
-    return `${Math.floor(days / 7)}주 전`
-  }
-  return parseServerDateTime(date).format("YYYY.MM.DD")
+  return target.format("MM.DD")
+}
+
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"]
+
+/** 「12.15」 */
+export function formatMonthDay(date: string) {
+  return parseServerDateTime(date).format("MM.DD")
+}
+
+/** 「08.21 (금)」 — 회신 기한 */
+export function formatMonthDayWeekday(date: string) {
+  const target = parseServerDateTime(date)
+  return `${target.format("MM.DD")} (${WEEKDAYS[target.day()]})`
+}
+
+/** 「2027.01.19(화)」 — 제안서 공구 기간 */
+export function formatDateWeekday(date: string) {
+  const target = parseServerDateTime(date)
+  return `${target.format("YYYY.MM.DD")}(${WEEKDAYS[target.day()]})`
 }
 
 /** 금액 — "1,240,000원" */

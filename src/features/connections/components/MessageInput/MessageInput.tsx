@@ -54,7 +54,7 @@ export default function MessageInput(props: MessageInputProps) {
     )
     if (rejected.length > 0) {
       toast.error(
-        `첨부할 수 없는 형식입니다: ${rejected.map(file => file.name).join(", ")}`
+        `첨부할 수 없는 형식이에요: ${rejected.map(file => file.name).join(", ")}`
       )
     }
 
@@ -101,8 +101,8 @@ export default function MessageInput(props: MessageInputProps) {
           <span>⚠</span>
           <span>
             {isOverCount
-              ? `첨부는 최대 ${ATTACHMENT_COUNT_MAX}개까지 가능합니다.`
-              : "최대 500MB를 초과했습니다. 일부 파일을 제거하거나 나눠서 보내주세요."}
+              ? `첨부는 최대 ${ATTACHMENT_COUNT_MAX}개까지 보낼 수 있어요`
+              : "최대 500MB를 넘었어요. 일부 파일을 빼거나 나눠서 보내 주세요."}
           </span>
         </div>
       )}
