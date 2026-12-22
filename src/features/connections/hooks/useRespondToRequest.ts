@@ -51,7 +51,10 @@ export function useRespondToRequest() {
         }
 
         const { proposalId } = options
-        if (proposalId != null && (action === "reject" || options.acceptProposal)) {
+        if (
+          proposalId != null &&
+          (action === "reject" || options.acceptProposal)
+        ) {
           await proposalService.respond(proposalId, action).catch(() => {})
         }
 

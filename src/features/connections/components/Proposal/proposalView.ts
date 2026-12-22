@@ -57,8 +57,7 @@ export function periodLongText(proposal: ReceivedProposal) {
   const days =
     parseServerDateTime(proposal.periodEnd)
       .startOf("day")
-      .diff(parseServerDateTime(proposal.periodStart).startOf("day"), "day") +
-    1
+      .diff(parseServerDateTime(proposal.periodStart).startOf("day"), "day") + 1
   return `${periodText(proposal)} · ${days}일`
 }
 

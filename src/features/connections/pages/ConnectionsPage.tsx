@@ -12,7 +12,7 @@ import { CREATOR_CONTRACT_QUERY_KEYS } from "@/features/contracts/constants/quer
 import { creatorContractService } from "@/features/contracts/services/creatorContractService"
 import GuideButton from "@/features/guide/components/GuideButton"
 import { useQuery } from "@tanstack/react-query"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 
 /** 쿼리 값 → 양의 정수 id. 없거나 이상하면 null */
@@ -49,7 +49,7 @@ export default function ConnectionsPage() {
     isLoading: isRequestsLoading,
   } = useGetConnectionRequests(debouncedKeyword)
 
-  const threads = threadPage?.content ?? []
+  const threads = useMemo(() => threadPage?.content ?? [], [threadPage])
   const threadIdParam = idParam(searchParams.get("threadId"))
   const draftParam = idParam(searchParams.get("draft"))
   const messageIdParam = idParam(searchParams.get("messageId"))

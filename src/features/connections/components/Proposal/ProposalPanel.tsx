@@ -78,8 +78,7 @@ export default function ProposalPanel(props: {
   const statusLine =
     status === "PENDING"
       ? `${PROPOSAL_STATUS_TEXT.PENDING} · ${replyDueText(selected.replyDueAt)}`
-      : selected.respondedAt &&
-          (status === "ACCEPTED" || status === "REJECTED")
+      : selected.respondedAt && (status === "ACCEPTED" || status === "REJECTED")
         ? `${PROPOSAL_STATUS_TEXT[status]} · ${formatMonthDay(selected.respondedAt)}`
         : PROPOSAL_STATUS_TEXT[status]
 

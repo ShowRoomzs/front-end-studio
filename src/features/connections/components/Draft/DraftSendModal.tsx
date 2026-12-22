@@ -1,6 +1,5 @@
 import { notify } from "@/common/lib/notify"
 import { ModalShell } from "@/common/components/ModalShell/ModalShell"
-import { formatDeadline } from "@/features/connections/utils/format"
 import {
   ALLOWED_EXTENSIONS,
   ATTACHMENT_COUNT_MAX,
@@ -19,6 +18,7 @@ import {
 } from "@/features/connections/utils/attachmentIcon"
 import {
   formatBytes,
+  formatDeadline,
   formatMonthDayWeekday,
 } from "@/features/connections/utils/format"
 import Btn from "@/features/contracts/components/shared/Btn"
@@ -45,7 +45,11 @@ interface StagedDraftFile {
 }
 
 /** 시안 `.mlab` — 라벨 + 오른쪽 작은 보조 글(필수 · 글자 수) */
-function Label(props: { children: ReactNode; aside?: string; first?: boolean }) {
+function Label(props: {
+  children: ReactNode
+  aside?: string
+  first?: boolean
+}) {
   return (
     <div
       className={cn(
@@ -93,7 +97,6 @@ export default function DraftSendModal(props: {
     props
   const queryClient = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const sentMessageId = useRef<number | null>(null)
   const [contractId, setContractId] = useState<number | null>(() => {
     if (
       initialContractId != null &&
@@ -108,6 +111,9 @@ export default function DraftSendModal(props: {
   const [files, setFiles] = useState<Array<StagedDraftFile>>([])
   const [isSending, setIsSending] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
+  /** 대화방에 이미 올린 초안 메시지 — 제출만 실패했으면 다시 [보내기]가 이 메시지로 제출만 한다 */
+  const [sentMessageId, setSentMessageId] = useState<number | null>(null)
+  const isLocked = isSending || sentMessageId !== null
 
   const contract =
     contracts.find(item => item.contractId === contractId) ?? null
@@ -164,7 +170,8 @@ export default function DraftSendModal(props: {
     setIsSending(true)
     const trimmedTitle = title.trim()
     try {
-      if (sentMessageId.current === null) {
+      let messageId = sentMessageId
+      if (messageId === null) {
         const summaries = []
         for (const item of files) {
           const summary = await uploadAttachment({
@@ -189,12 +196,13 @@ export default function DraftSendModal(props: {
           content: `콘텐츠 초안 · ${trimmedTitle}`,
           attachmentIds: summaries.map(summary => summary.attachmentId),
         })
-        sentMessageId.current = sent.messageId
+        messageId = sent.messageId
+        setSentMessageId(messageId)
       }
 
       await draftService.submit(contract.contractId, {
         title: trimmedTitle,
-        threadMessageId: sentMessageId.current,
+        threadMessageId: messageId,
         note: note.trim() || undefined,
       })
 
@@ -239,7 +247,11 @@ export default function DraftSendModal(props: {
         onClose={requestClose}
         footer={
           <>
-            <Btn variant="secondary" onClick={requestClose} disabled={isSending}>
+            <Btn
+              variant="secondary"
+              onClick={requestClose}
+              disabled={isSending}
+            >
               취소
             </Btn>
             <Btn
@@ -269,7 +281,7 @@ export default function DraftSendModal(props: {
               aria-label="계약"
               className={cn(SELECT_CLASS, "w-full")}
               value={contractId ?? ""}
-              disabled={isSending || sentMessageId.current !== null}
+              disabled={isLocked}
               onChange={event =>
                 setContractId(
                   event.target.value ? Number(event.target.value) : null
@@ -297,7 +309,7 @@ export default function DraftSendModal(props: {
           className={cn(INPUT_CLASS, "w-full")}
           value={title}
           maxLength={TITLE_MAX}
-          disabled={isSending || sentMessageId.current !== null}
+          disabled={isLocked}
           placeholder="초안 제목을 입력해 주세요"
           onChange={event => setTitle(event.target.value)}
         />
@@ -345,7 +357,7 @@ export default function DraftSendModal(props: {
                         : formatBytes(item.file.size)}
                     </span>
                   </span>
-                  {!isSending && sentMessageId.current === null && (
+                  {!isLocked && (
                     <button
                       type="button"
                       aria-label={`${item.file.name} 빼기`}
@@ -376,7 +388,9 @@ export default function DraftSendModal(props: {
           type="file"
           multiple
           hidden
-          accept={ALLOWED_EXTENSIONS.map(extension => `.${extension}`).join(",")}
+          accept={ALLOWED_EXTENSIONS.map(extension => `.${extension}`).join(
+            ","
+          )}
           onChange={event => {
             pickFiles(event.target.files)
             event.target.value = ""
@@ -385,7 +399,7 @@ export default function DraftSendModal(props: {
         <Btn
           variant="secondary"
           className="mt-2 h-[30px]"
-          disabled={isSending || sentMessageId.current !== null}
+          disabled={isLocked}
           onClick={() => fileInputRef.current?.click()}
         >
           파일 추가

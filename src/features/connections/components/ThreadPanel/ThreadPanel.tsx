@@ -307,56 +307,56 @@ export default function ThreadPanel(props: ThreadPanelProps) {
               shortcuts.groupBuy ||
               allProposals.length > 0 ||
               drafts.sendable.length > 0) && (
-            <div className="ml-auto flex shrink-0 gap-1.5">
-              {allProposals.length > 0 && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  aria-pressed={isProposalPanelOpen}
-                  className={
-                    isProposalPanelOpen
-                      ? "border-sz-n-900 bg-sz-n-100"
-                      : undefined
-                  }
-                  onClick={() => {
-                    if (!isProposalPanelOpen && selectedProposalId === null) {
-                      setSelectedProposalId(allProposals[0].proposalId)
+              <div className="ml-auto flex shrink-0 gap-1.5">
+                {allProposals.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-pressed={isProposalPanelOpen}
+                    className={
+                      isProposalPanelOpen
+                        ? "border-sz-n-900 bg-sz-n-100"
+                        : undefined
                     }
-                    setProposalPanelOpen(open => !open)
-                  }}
-                >
-                  제안서
-                </Button>
-              )}
-              {drafts.sendable.length > 0 && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setDraftModal({ contractId: null })}
-                >
-                  초안 보내기
-                </Button>
-              )}
-              {shortcuts.contract && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => navigate(shortcuts.contract!.to)}
-                >
-                  계약 보기
-                </Button>
-              )}
-              {shortcuts.groupBuy && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => navigate(shortcuts.groupBuy!.to)}
-                >
-                  공구 보기
-                </Button>
-              )}
-            </div>
-          )}
+                    onClick={() => {
+                      if (!isProposalPanelOpen && selectedProposalId === null) {
+                        setSelectedProposalId(allProposals[0].proposalId)
+                      }
+                      setProposalPanelOpen(open => !open)
+                    }}
+                  >
+                    제안서
+                  </Button>
+                )}
+                {drafts.sendable.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setDraftModal({ contractId: null })}
+                  >
+                    초안 보내기
+                  </Button>
+                )}
+                {shortcuts.contract && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => navigate(shortcuts.contract!.to)}
+                  >
+                    계약 보기
+                  </Button>
+                )}
+                {shortcuts.groupBuy && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => navigate(shortcuts.groupBuy!.to)}
+                  >
+                    공구 보기
+                  </Button>
+                )}
+              </div>
+            )}
         </div>
 
         <MessageList
@@ -391,7 +391,9 @@ export default function ThreadPanel(props: ThreadPanelProps) {
           timeline={(proposalData?.proposals ?? []).map(proposal => ({
             key: `proposal-${proposal.proposalId}`,
             at: proposal.receivedAt,
-            node: <ThreadProposalCard proposal={proposal} {...proposalActions} />,
+            node: (
+              <ThreadProposalCard proposal={proposal} {...proposalActions} />
+            ),
           }))}
           renderMessage={message => {
             const draft = drafts.byMessageId.get(message.messageId)

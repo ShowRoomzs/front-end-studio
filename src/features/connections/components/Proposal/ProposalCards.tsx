@@ -66,7 +66,11 @@ export function RequestFirstCard(
         {card.files.length > 0 && (
           <div className="mt-2 flex gap-2">
             {card.files.map(file => (
-              <ProposalFileChip key={file.fileId} file={file} className="flex-1" />
+              <ProposalFileChip
+                key={file.fileId}
+                file={file}
+                className="flex-1"
+              />
             ))}
           </div>
         )}
@@ -80,7 +84,9 @@ export function RequestFirstCard(
           />
         )}
       </div>
-      <SysLine>{formatMonthDay(card.connectedAt)} 연결 요청을 수락했어요</SysLine>
+      <SysLine>
+        {formatMonthDay(card.connectedAt)} 연결 요청을 수락했어요
+      </SysLine>
     </>
   )
 }

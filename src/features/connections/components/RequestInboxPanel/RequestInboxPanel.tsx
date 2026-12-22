@@ -69,7 +69,13 @@ export default function RequestInboxPanel(props: RequestInboxPanelProps) {
   if (!request) {
     return <EmptyInbox />
   }
-  return <RequestDetailView key={request.connectionId} {...props} request={request} />
+  return (
+    <RequestDetailView
+      key={request.connectionId}
+      {...props}
+      request={request}
+    />
+  )
 }
 
 function RequestDetailView(
@@ -115,10 +121,7 @@ function RequestDetailView(
     .filter(Boolean)
     .join(" · ")
 
-  const run = async (
-    action: "accept" | "reject",
-    acceptProposal?: boolean
-  ) => {
+  const run = async (action: "accept" | "reject", acceptProposal?: boolean) => {
     const done = await respond(request.connectionId, action, {
       proposalId: proposal?.proposalId ?? null,
       acceptProposal,
@@ -141,7 +144,10 @@ function RequestDetailView(
   return (
     <div className="flex min-w-0 flex-1 flex-col bg-white">
       <div className="flex shrink-0 items-center gap-3 border-b border-sz-n-200 px-6 py-4">
-        <BrandAvatar imageUrl={request.marketImageUrl} name={request.marketName} />
+        <BrandAvatar
+          imageUrl={request.marketImageUrl}
+          name={request.marketName}
+        />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[13px] font-semibold text-sz-n-900">
             {request.marketName}

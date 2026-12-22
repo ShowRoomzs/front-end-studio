@@ -58,6 +58,22 @@ interface MessageListProps {
   highlightMessageId?: number | null
 }
 
+function splitTimeline(
+  timeline: Array<TimelineItem>,
+  messages: Array<MessageItem>
+) {
+  const sorted = [...timeline].sort((a, b) => a.at.localeCompare(b.at))
+  let cursor = 0
+  const timelineBefore = messages.map(message => {
+    const start = cursor
+    while (cursor < sorted.length && sorted[cursor].at <= message.createdAt) {
+      cursor += 1
+    }
+    return sorted.slice(start, cursor)
+  })
+  return { timelineBefore, timelineRest: sorted.slice(cursor) }
+}
+
 /** 기본 모양 — 자동 안내(04b) · 시스템 카드 · 말풍선 */
 function DefaultMessage(props: {
   message: MessageItem
@@ -142,22 +158,14 @@ export default function MessageList(props: MessageListProps) {
     highlightMessageId = null,
   } = props
 
-  const sortedTimeline = [...timeline].sort((a, b) => a.at.localeCompare(b.at))
-  let timelineCursor = 0
-  const takeTimelineUntil = (at: string | null) => {
-    const start = timelineCursor
-    while (
-      timelineCursor < sortedTimeline.length &&
-      (at === null || sortedTimeline[timelineCursor].at <= at)
-    ) {
-      timelineCursor += 1
-    }
-    return sortedTimeline.slice(start, timelineCursor).map(item => (
+  // 메시지마다 그 앞에 끼울 카드 — 메시지 시각보다 이르거나 같은 것. 남은 것은 맨 끝
+  const { timelineBefore, timelineRest } = splitTimeline(timeline, messages)
+  const renderTimeline = (items: Array<TimelineItem>) =>
+    items.map(item => (
       <div key={item.key} className="contents">
         {item.node}
       </div>
     ))
-  }
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -312,7 +320,7 @@ export default function MessageList(props: MessageListProps) {
 
           return (
             <div key={message.messageId} className="contents">
-              {takeTimelineUntil(message.createdAt)}
+              {renderTimeline(timelineBefore[index])}
               {showDayMark && (
                 <div className="self-center text-center text-[11px] text-sz-n-400">
                   {dayMark}
@@ -332,7 +340,7 @@ export default function MessageList(props: MessageListProps) {
           )
         })}
 
-        {takeTimelineUntil(null)}
+        {renderTimeline(timelineRest)}
 
         {outgoing.map(message => (
           <MessageBubble

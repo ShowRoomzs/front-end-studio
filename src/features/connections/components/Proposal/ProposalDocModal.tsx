@@ -87,10 +87,7 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
       key: "products",
       label: "상품 소개",
       body: (
-        <div
-          className="border-t-[1.5px]"
-          style={{ borderTopColor: DOC_BLUE }}
-        >
+        <div className="border-t-[1.5px]" style={{ borderTopColor: DOC_BLUE }}>
           {doc.products.map(product => (
             <div
               key={product.name}
@@ -132,19 +129,24 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
           >
             <thead>
               <tr className="bg-[#EEF1FC] text-[11px] font-semibold text-[#2E48B0]">
-                {["상품", "정가", "공구가", "할인", "리워드율", "1개당 리워드"].map(
-                  (head, index) => (
-                    <th
-                      key={head}
-                      className={cn(
-                        "border-b border-[#DCE2F8] px-2.5 py-1.5",
-                        index === 0 && "w-[34%] text-left"
-                      )}
-                    >
-                      {head}
-                    </th>
-                  )
-                )}
+                {[
+                  "상품",
+                  "정가",
+                  "공구가",
+                  "할인",
+                  "리워드율",
+                  "1개당 리워드",
+                ].map((head, index) => (
+                  <th
+                    key={head}
+                    className={cn(
+                      "border-b border-[#DCE2F8] px-2.5 py-1.5",
+                      index === 0 && "w-[34%] text-left"
+                    )}
+                  >
+                    {head}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="text-[12px]">
@@ -211,7 +213,10 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
           <thead>
             <tr className="bg-[#EEF1FC] text-left text-[11.5px] font-semibold text-[#2E48B0]">
               {["구분", "일정", "비고"].map(head => (
-                <th key={head} className="border-b border-[#DCE2F8] px-3 py-[5px]">
+                <th
+                  key={head}
+                  className="border-b border-[#DCE2F8] px-3 py-[5px]"
+                >
                   {head}
                 </th>
               ))}
@@ -457,7 +462,9 @@ export default function ProposalDocModal(props: {
                     <th className="py-[5px] text-left align-top font-medium text-[#4A4E57]">
                       담당
                     </th>
-                    <td className="py-[5px] font-medium">{doc.manager ?? "-"}</td>
+                    <td className="py-[5px] font-medium">
+                      {doc.manager ?? "-"}
+                    </td>
                     <th className="py-[5px] text-left align-top font-medium text-[#4A4E57]">
                       회신 기한
                     </th>

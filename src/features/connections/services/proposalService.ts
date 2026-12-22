@@ -58,7 +58,11 @@ export interface ProposalDocument {
   manager: string | null
   greeting: string | null
   brandIntro: Array<ProposalKv>
-  products: Array<{ name: string; tagline: string | null; points: Array<string> }>
+  products: Array<{
+    name: string
+    tagline: string | null
+    points: Array<string>
+  }>
   prices: Array<ProposalPriceRow>
   priceNote: string | null
   priceExtras: Array<ProposalKv>
@@ -214,8 +218,16 @@ const WINTER_DOCUMENT: ProposalDocument = {
       value: "300,000원",
       sub: "판매 리워드와 별도로 드려요",
     },
-    { label: "공구 기간", value: "01.12 ~ 01.18 (7일)", sub: "조율할 수 있어요" },
-    { label: "샘플", value: "먼저 보내 드려요", sub: "수분 크림 60ml 본품 1개" },
+    {
+      label: "공구 기간",
+      value: "01.12 ~ 01.18 (7일)",
+      sub: "조율할 수 있어요",
+    },
+    {
+      label: "샘플",
+      value: "먼저 보내 드려요",
+      sub: "수분 크림 60ml 본품 1개",
+    },
     {
       label: "판매 방식",
       value: "쇼룸 링크로 판매",
@@ -224,19 +236,41 @@ const WINTER_DOCUMENT: ProposalDocument = {
   ],
   schedule: [
     { label: "제안 검토 · 회신", date: "회신 기한까지", note: null },
-    { label: "샘플 발송", date: "회신 뒤 3일 안", note: "수분 크림 60ml 본품 1개" },
-    { label: "콘텐츠 초안 공유", date: "01.08까지", note: "올리기 전에 보내 주세요" },
+    {
+      label: "샘플 발송",
+      date: "회신 뒤 3일 안",
+      note: "수분 크림 60ml 본품 1개",
+    },
+    {
+      label: "콘텐츠 초안 공유",
+      date: "01.08까지",
+      note: "올리기 전에 보내 주세요",
+    },
     { label: "계약", date: "01.09까지", note: "전자 서명" },
-    { label: "콘텐츠 게시", date: "01.12 오픈 당일", note: "예고 스토리 01.10" },
+    {
+      label: "콘텐츠 게시",
+      date: "01.12 오픈 당일",
+      note: "예고 스토리 01.10",
+    },
     { label: "공구 오픈 ~ 마감", date: "01.12 ~ 01.18", note: "7일" },
-    { label: "리워드 지급", date: "공구 마감 뒤", note: "정산이 확정되면 지급" },
+    {
+      label: "리워드 지급",
+      date: "공구 마감 뒤",
+      note: "정산이 확정되면 지급",
+    },
   ],
   contentGuide: [
     { label: "콘텐츠 · 수량", value: "릴스 1 · 스토리 2" },
     { label: "게시 유지", value: "공구 마감 뒤 30일" },
     { label: "강조할 점", value: "세안 직후 바르는 루틴, 건조한 날 전후 비교" },
-    { label: "꼭 넣어 주세요", value: "@oobrand 계정 태그 · #○○브랜드 #겨울보습" },
-    { label: "구매 링크", value: "스토리 링크 스티커 · 프로필 링크에 쇼룸 링크" },
+    {
+      label: "꼭 넣어 주세요",
+      value: "@oobrand 계정 태그 · #○○브랜드 #겨울보습",
+    },
+    {
+      label: "구매 링크",
+      value: "스토리 링크 스티커 · 프로필 링크에 쇼룸 링크",
+    },
     { label: "초안 수정", value: "초안 확인 뒤 수정 요청 1회" },
     { label: "피해야 할 표현", value: "「아토피 개선」 「여드름 치료」" },
     { label: "가격 공개", value: "게시물에 공구가를 적어도 돼요" },
@@ -245,7 +279,10 @@ const WINTER_DOCUMENT: ProposalDocument = {
   ],
   shipping: [
     { label: "배송비", value: "무료 (제주 · 도서산간 3,000원 추가)" },
-    { label: "발송 기한", value: "공구 마감 후 3영업일 이내 (주말 · 공휴일 빼고)" },
+    {
+      label: "발송 기한",
+      value: "공구 마감 후 3영업일 이내 (주말 · 공휴일 빼고)",
+    },
     { label: "준비 수량", value: "500개 (상품 합계)" },
   ],
   remarks:

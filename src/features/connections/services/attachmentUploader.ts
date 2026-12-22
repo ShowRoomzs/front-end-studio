@@ -63,8 +63,7 @@ function putToStorage(params: {
       xhr.status >= 200 && xhr.status < 300
         ? resolve()
         : reject(new Error(`파일을 올리지 못했어요 (${xhr.status})`))
-    xhr.onerror = () =>
-      reject(new Error("파일을 올리는 중에 연결이 끊겼어요"))
+    xhr.onerror = () => reject(new Error("파일을 올리는 중에 연결이 끊겼어요"))
     xhr.onabort = () =>
       reject(new DOMException("파일 올리기를 취소했어요", "AbortError"))
 

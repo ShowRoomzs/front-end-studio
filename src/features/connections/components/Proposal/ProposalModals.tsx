@@ -87,8 +87,8 @@ export function AcceptRequestModal(props: {
       }
     >
       <Body>
-        {josa(brandName, "과", "와")} 대화가 열려요. 붙어 온 제안서는 대화 맨
-        위 카드에서 따로 답할 수 있어요.
+        {josa(brandName, "과", "와")} 대화가 열려요. 붙어 온 제안서는 대화 맨 위
+        카드에서 따로 답할 수 있어요.
       </Body>
       <button
         type="button"
@@ -213,8 +213,10 @@ export function AcceptProposalModal(props: {
     >
       <Body>
         <b>{proposal.title}</b>
-        {josa(proposal.title, "을", "를").slice(proposal.title.length)} 수락하면{" "}
-        {proposal.brandName}에 알려지고, 수락한 뒤에는 되돌릴 수 없어요.
+        {josa(proposal.title, "을", "를").slice(
+          proposal.title.length
+        )} 수락하면 {proposal.brandName}에 알려지고, 수락한 뒤에는 되돌릴 수
+        없어요.
         <KeyTerms proposal={proposal} />
         {NOT_A_CONTRACT}
       </Body>
@@ -255,9 +257,10 @@ export function RejectProposalModal(props: {
     >
       <Body>
         <b>{proposal.title}</b>
-        {josa(proposal.title, "을", "를").slice(proposal.title.length)} 거절하면{" "}
-        {proposal.brandName}에 알려지고, 거절한 뒤에는 되돌릴 수 없어요. 대화와
-        연결은 그대로예요.
+        {josa(proposal.title, "을", "를").slice(
+          proposal.title.length
+        )} 거절하면 {proposal.brandName}에 알려지고, 거절한 뒤에는 되돌릴 수
+        없어요. 대화와 연결은 그대로예요.
       </Body>
     </ModalShell>
   )

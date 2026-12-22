@@ -25,9 +25,7 @@ function Foot(props: {
     <div
       className={cn(
         "flex items-center gap-1.5 px-3.5",
-        props.tone === "plain"
-          ? "border-t border-sz-n-200 py-2.5"
-          : "py-2",
+        props.tone === "plain" ? "border-t border-sz-n-200 py-2.5" : "py-2",
         props.tone === "note" && "border-t border-sz-n-200",
         props.tone === "done" && "rounded-b-[8px] bg-sz-success-bg"
       )}
