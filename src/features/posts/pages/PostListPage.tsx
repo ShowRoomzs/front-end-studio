@@ -7,7 +7,6 @@ import type { PostStatus } from "@/features/posts/services/postService"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import { Image as ImageIcon, Plus } from "lucide-react"
 import { useNavigate, useSearchParams } from "react-router-dom"
-import GuideCard from "@/features/guide/components/GuideCard"
 
 const TAB_PARAM_TO_STATUS: Record<string, PostStatus> = {
   published: "PUBLISHED",
@@ -58,7 +57,6 @@ export default function PostListPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <GuideCard menu="posts" />
       <div className="mb-4 flex items-end justify-between gap-4 border-b border-sz-n-200">
         <FilterTabs active={status} counts={counts} onChange={changeTab} />
         {/*
@@ -120,9 +118,9 @@ export default function PostListPage() {
       )}
 
       <p className="mt-4 rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-[9px] text-[11px] leading-[1.7] text-sz-n-600">
-        여기에는 <b className="text-sz-n-900">일반 게시물</b>만 표시됩니다. 공구
+        여기에는 <b className="text-sz-n-900">일반 게시물</b>만 보여요. 공구
         게시물은 공구별로 1개씩 묶여 있어{" "}
-        <b className="text-sz-n-900">공구 관리</b>에서 작성 · 확인합니다.
+        <b className="text-sz-n-900">공구 관리</b>에서 쓰고 확인해요.
       </p>
     </div>
   )
@@ -143,20 +141,12 @@ function EmptyState(props: {
           <ImageIcon className="size-5 text-sz-n-400" aria-hidden />
         </div>
         <div className="mb-1.5 text-[13px] font-semibold text-sz-n-900">
-          {isEmptyAccount
-            ? "아직 게시물이 없습니다"
-            : "해당하는 게시물이 없습니다"}
+          {isEmptyAccount ? "아직 게시물이 없어요" : "해당하는 게시물이 없어요"}
         </div>
         <div className="mb-[18px] text-[12px] leading-[1.75] text-sz-n-500">
-          {isEmptyAccount ? (
-            <>
-              사진과 글을 올리면 내 쇼룸에 바로 보이고,
-              <br />
-              팔로워에게 새 게시물 알림이 갑니다.
-            </>
-          ) : (
-            "다른 상태 탭을 확인해 보세요."
-          )}
+          {isEmptyAccount
+            ? "사진과 글을 올리면 내 쇼룸에 바로 보여요"
+            : "다른 상태 탭을 확인해 보세요."}
         </div>
         {isEmptyAccount && (
           <SuspendedTooltip active={isCreateBlocked}>

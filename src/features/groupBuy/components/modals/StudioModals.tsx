@@ -77,29 +77,28 @@ export function AcceptExtensionModal(
       <Notice tone="consent" className="flex flex-col gap-2">
         <div>
           <B className="text-sz-n-900">
-            수락하면 즉시 반영되고 되돌릴 수 없습니다
+            수락하면 바로 반영되고 되돌릴 수 없어요
           </B>
         </div>
         <div className="leading-[1.8]">
           · 종료일이 <B className="text-sz-n-900">{dt(extension.afterEndAt)}</B>
-          로 바뀌고 소비자에게도 즉시 반영됩니다
+          로 바뀌고 소비자에게도 바로 반영돼요
           <br />· 게시물이{" "}
           <B className="text-sz-n-900">
             {extension.days === 7 ? "일주일" : `${extension.days}일`} 더 노출
           </B>
           되고 그동안의 판매도{" "}
-          <B className="text-sz-n-900">예상 리워드에 포함</B>
-          됩니다
+          <B className="text-sz-n-900">예상 리워드에 포함</B>돼요
           <br />· 계약의{" "}
-          <B className="text-sz-n-900">고정 지급비와 리워드율은 그대로</B>입니다
-          — 연장으로 늘어나지 않습니다
+          <B className="text-sz-n-900">고정 지급비와 리워드율은 그대로</B>예요 —
+          연장으로 늘어나지 않아요
           <br />· 콘텐츠 의무를{" "}
-          <B className="text-sz-n-900">이미 이행했다면 추가 의무는 없습니다</B>
+          <B className="text-sz-n-900">이미 이행했다면 추가 의무는 없어요</B>
         </div>
       </Notice>
       <MHint>
         연장 조건을 바꾸고 싶다면 수락하지 말고{" "}
-        <B className="text-sz-n-700">스레드에서 먼저 이야기</B>하세요.
+        <B className="text-sz-n-700">대화방에서 먼저 이야기</B>해 주세요.
       </MHint>
     </GbModal>
   )
@@ -163,7 +162,7 @@ export function RejectExtensionModal(
           setReasonCode(event.target.value as ExtensionRejectReason | "")
         }
       >
-        <option value="">선택하세요</option>
+        <option value="">거절 사유를 선택해 주세요</option>
         {EXTENSION_REJECT_OPTIONS.map(option => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -174,18 +173,18 @@ export function RejectExtensionModal(
         브랜드에게 남길 메모
       </MLabel>
       <MTextarea
-        placeholder="브랜드가 다시 제안할 수 있도록 이유를 적어주면 좋습니다."
+        placeholder="거절하는 이유를 적어 주면 브랜드가 참고해요."
         maxLength={1000}
         value={memo}
         onChange={event => setMemo(event.target.value)}
       />
       <MWarn>
         <B className="text-sz-n-900">
-          거절해도 공구는 원래 일정대로 계속 진행됩니다.
+          거절해도 공구는 원래 일정대로 계속 진행돼요.
         </B>{" "}
         종료일은 {dt(extension.beforeEndAt)} 그대로이고, 지금까지의 판매
-        리워드에도 영향이 없습니다. 연장 요청은 공구당 한 번이라 브랜드가 다시
-        요청할 수는 없습니다.
+        리워드에도 영향이 없어요. 연장 요청은 공구당 한 번이라 거절하면 브랜드가
+        다시 요청할 수 없어요.
       </MWarn>
     </GbModal>
   )
@@ -285,8 +284,8 @@ export function PostEditorModal(
       }
     >
       <div className="rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-[9px] text-[11px] leading-[1.7] text-sz-n-600">
-        계약에서 넘어온 값이라 <B className="text-sz-n-900">바꿀 수 없습니다</B>{" "}
-        — 공구 기간{" "}
+        계약에서 넘어온 값이라 <B className="text-sz-n-900">바꿀 수 없어요</B> —
+        공구 기간{" "}
         <B className="text-sz-n-900">
           {dt(timeline.startAt)} ~ {md(timeline.endAt)}
         </B>{" "}
@@ -329,7 +328,7 @@ export function PostEditorModal(
       <MLabel required>본문</MLabel>
       <MTextarea
         className="min-h-[132px]"
-        placeholder="어떤 제품인지, 왜 추천하는지 적어주세요. 사진은 넣을 수 없고 글만 올라갑니다."
+        placeholder="어떤 제품인지, 왜 추천하는지 적어 주세요. 사진은 넣을 수 없고 글만 올라가요."
         maxLength={POST_CONTENT_MAX}
         value={content}
         onChange={event => setContent(event.target.value)}
@@ -340,9 +339,8 @@ export function PostEditorModal(
 
       <div className="mt-4 flex items-start gap-2 rounded-[6px] border border-dashed border-sz-n-300 px-3 py-2.5 text-[11px] leading-[1.7] text-sz-n-600">
         <div>
-          게시할 때 아래 문구가{" "}
-          <B className="text-sz-n-900">자동으로 붙습니다</B> — 직접 지우거나
-          고칠 수 없습니다.
+          게시할 때 아래 문구가 <B className="text-sz-n-900">자동으로 붙어요</B>{" "}
+          — 직접 지우거나 고칠 수 없어요.
           <br />
           <span className="inline-block rounded-[4px] bg-sz-n-100 px-1.5 py-px text-sz-n-700">
             {post.disclosureText ??
@@ -350,35 +348,35 @@ export function PostEditorModal(
           </span>
           <br />
           판매자 정보(상호 · 사업자등록번호 · 교환 · 반품 안내)도 게시물 하단에{" "}
-          <B className="text-sz-n-900">브랜드 정보로 자동 표기</B>됩니다.
+          <B className="text-sz-n-900">브랜드 정보로 자동 표기</B>돼요.
         </div>
       </div>
       <MHint>
         {isEdit && isTitleLocked ? (
           <>
             진행 중에는 <B className="text-sz-n-700">본문만 수정</B>할 수 있고{" "}
-            <B className="text-sz-n-700">재승인 없이 바로 반영</B>됩니다.{" "}
+            <B className="text-sz-n-700">재승인 없이 바로 반영</B>돼요.{" "}
             <B className="text-sz-n-700">제목</B>과{" "}
             <B className="text-sz-n-700">가격 · 상품 구성</B>(계약 확정값)은
-            바꿀 수 없습니다.
+            바꿀 수 없어요.
           </>
         ) : isEdit ? (
           <>
             승인 후 수정은{" "}
             <B className="text-sz-n-700">재승인 없이 바로 반영</B>
-            됩니다.{" "}
+            돼요.{" "}
             <B className="text-sz-n-700">
               수정한 내용으로 생기는 법적 책임은 나에게
             </B>{" "}
-            있습니다.
+            있어요.
           </>
         ) : (
           <>
-            등록하면 <B className="text-sz-n-700">운영자 검토</B>가 시작되고{" "}
-            <B className="text-sz-n-700">검토 중에는 수정할 수 없습니다</B>
+            등록하면 <B className="text-sz-n-700">운영팀 검토</B>가 시작되고{" "}
+            <B className="text-sz-n-700">검토 중에는 수정할 수 없어요</B>
             (영업일 {detail.readiness?.reviewSlaBusinessDays ?? 3}일). 승인되면
-            공구가 <B className="text-sz-n-700">준비완료</B>로 바뀝니다.
-            {isRewrite && " [임시저장]은 검토를 시작하지 않습니다."}
+            공구가 <B className="text-sz-n-700">준비완료</B>로 바뀌어요.
+            {isRewrite && " [임시저장]은 검토를 시작하지 않아요."}
           </>
         )}
       </MHint>
@@ -443,33 +441,33 @@ export function SuspensionModal(
           setReasonCode(event.target.value as CreatorSuspensionReason | "")
         }
       >
-        <option value="">선택하세요</option>
+        <option value="">중단 사유를 선택해 주세요</option>
         {SUSPENSION_REASON_OPTIONS.map(option => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
       </MSelect>
-      <MLabel required>운영자에게 전달할 내용</MLabel>
+      <MLabel required>운영팀에 전달할 내용</MLabel>
       <MTextarea
-        placeholder="언제부터 어떤 문제가 있었는지, 브랜드와 어떤 이야기를 나눴는지 적어주세요."
+        placeholder="언제부터 어떤 문제가 있었는지, 브랜드와 어떤 이야기를 나눴는지 적어 주세요."
         maxLength={1000}
         value={memo}
         onChange={event => setMemo(event.target.value)}
       />
-      {/* 기-05 【잠정】 — 시작 전 종료는 계약 관리의 해지, 진행 중 종료만 중단이다 */}
+      {/* 시안 07 rev.7 ② — 시작 전 공구는 브랜드가 계약 해지를 요청해 끝낸다(서버는 브랜드만 해지 요청 가능) */}
       <MHint>
         이 요청은 <B className="text-sz-n-700">진행 중인 공구의 「중단」</B>
-        입니다 — 시작 전 공구를 끝내는 것은 계약 관리의{" "}
-        <B className="text-sz-n-700">「해지」</B>로 처리됩니다.
+        이에요 — 시작 전 공구는 브랜드가 계약{" "}
+        <B className="text-sz-n-700">「해지」</B>를 요청해 끝내요.
       </MHint>
       <MHint>
-        브랜드와 먼저 <B className="text-sz-n-700">스레드에서 협의</B>했다면 그
-        내용도 함께 적어주세요 — 운영자가 판단하는 근거가 됩니다.
+        브랜드와 먼저 <B className="text-sz-n-700">대화방에서 협의</B>했다면 그
+        내용도 함께 적어 주세요 — 운영팀이 판단하는 근거가 돼요.
       </MHint>
       <Notice tone="consent" className="mt-4 flex flex-col gap-2">
         <div>
-          <B className="text-sz-n-900">중단이 승인되면 되돌릴 수 없습니다</B>
+          <B className="text-sz-n-900">중단이 승인되면 되돌릴 수 없어요</B>
         </div>
         <div className="leading-[1.8]">
           {/* 지급비가 없으면(0원) 회수 문장 자체가 의미 없다 */}
@@ -477,11 +475,11 @@ export function SuspensionModal(
             <>
               · 이미 받은 고정 지급비{" "}
               <B className="text-sz-n-900">
-                {won(fee)}은 플랫폼이 회수해 주지 않습니다
+                {won(fee)}은 SHOWROOMZ가 회수하지 않아요
               </B>{" "}
               — 브랜드가 직접 지급한 돈이라{" "}
               <B className="text-sz-n-900">
-                플랫폼을 지나가지 않았고 되돌릴 대상이 없습니다
+                SHOWROOMZ를 거치지 않았고 되돌릴 대상이 없어요
               </B>
               <br />
             </>
@@ -491,19 +489,19 @@ export function SuspensionModal(
             중단 집행 시점 이전까지 결제 완료된 정상 주문
           </B>
           {orders !== undefined && `(현재 ${num(orders)}건)`}의 리워드는{" "}
-          <B className="text-sz-n-900">그대로 정산</B>됩니다
+          <B className="text-sz-n-900">그대로 정산</B>돼요
           <br />·{" "}
           <B className="text-sz-n-900">
             중단 이후 잔여 기간에 관한 리워드 청구권은 소멸
           </B>
-          합니다 — 남은 기간에 팔렸을 리워드는 받을 수 없습니다
-          <br />· 내 게시물도 <B className="text-sz-n-900">함께 종료</B>되어
-          쇼룸에서 내려갑니다
+          해요 — 남은 기간에 팔렸을 리워드는 받을 수 없어요
+          <br />· 내 게시물도 <B className="text-sz-n-900">함께 종료</B>돼
+          쇼룸에서 내려가요
           <br />· 접수된 주문의{" "}
           <B className="text-sz-n-900">배송 · 환불은 브랜드가 계속 처리</B>
-          합니다
+          해요
           <br />· 다시 진행하려면{" "}
-          <B className="text-sz-n-900">브랜드가 새 계약</B>을 보내야 합니다
+          <B className="text-sz-n-900">브랜드가 새 계약</B>을 보내야 해요
         </div>
       </Notice>
     </GbModal>

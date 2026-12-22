@@ -13,6 +13,9 @@ export const POST_CONTENT_MAX = 2000
  */
 export const APPEAL_CONTENT_MAX = 500
 
+/** 이의 심사 기한(12.20 대표 확정 · AA-9) — 서버 `expectedReviewBusinessDays`가 없을 때만 쓴다 */
+export const APPEAL_REVIEW_BUSINESS_DAYS = 3
+
 /** 장당 20MB — 서버 `ImageService.MAX_FILE_SIZE` */
 export const POST_IMAGE_MAX_BYTES = 20 * 1024 * 1024
 

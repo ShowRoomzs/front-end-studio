@@ -118,7 +118,7 @@ export default function StudioAccountCard(props: { account: AccountResponse }) {
           <WithdrawalRow
             title="탈퇴 요청이 반려됐어요"
             meta={monthDay(rejection.rejectedAt)}
-            description="자동 확인 조건(공구 · 계약 · 정산)은 충족했지만, 운영자 확인에서 남은 건이 있어 반려됐어요. 정리되면 다시 요청할 수 있어요."
+            description="자동 확인 조건(공구 · 계약 · 정산)은 충족했지만, 운영팀 확인에서 남은 건이 있어 반려됐어요. 정리되면 다시 요청할 수 있어요."
             button={
               <WithdrawalButton
                 label="탈퇴 요청"
@@ -133,7 +133,7 @@ export default function StudioAccountCard(props: { account: AccountResponse }) {
           />
           <div className="mt-2.5 rounded-[6px] bg-sz-n-50 px-3 py-2.5 text-[12px] leading-[1.6] text-sz-n-700">
             <b className="mb-0.5 block text-[11px] font-medium text-sz-n-500">
-              반려 사유 · 운영자
+              반려 사유 · 운영팀
             </b>
             {rejection.note ?? rejection.reasonLabel}
           </div>
@@ -147,7 +147,7 @@ export default function StudioAccountCard(props: { account: AccountResponse }) {
           title="탈퇴"
           description={
             allSatisfied
-              ? `남은 공구 · 계약 · 정산이 없어요. 요청하면 운영자가 확인한 뒤 처리해요(영업일 ${days}일 이내).`
+              ? `남은 공구 · 계약 · 정산이 없어요. 요청하면 운영팀이 확인한 뒤 처리해요(영업일 ${days}일 이내).`
               : "공구 · 계약 · 정산이 모두 끝나야 탈퇴를 요청할 수 있어요."
           }
           button={
@@ -197,12 +197,9 @@ export default function StudioAccountCard(props: { account: AccountResponse }) {
   return (
     <InfoCard title="계정">
       <Field label="로그인 수단">
-        <ReadonlyInput
-          value={`${login.providerLabel} (소셜 로그인)`}
-          lock="🔒 "
-        />
+        <ReadonlyInput value={`${login.providerLabel} (소셜 로그인)`} />
         <div className="mt-[5px] text-[11px] leading-[1.7] text-sz-n-500">
-          비밀번호가 없습니다 — 소비자 앱과 같은 계정으로 로그인합니다.
+          비밀번호가 없어요 — 소비자 앱과 같은 계정으로 로그인해요.
         </div>
       </Field>
 

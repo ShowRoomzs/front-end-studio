@@ -4,10 +4,8 @@ import RecordNav from "@/common/components/RecordNav/RecordNav"
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
 import SanctionHoldBadge from "@/common/components/Suspension/SanctionHoldBadge"
 import SuspensionNotice from "@/common/components/Suspension/SuspensionNotice"
-import WarnBox from "@/common/components/WarnBox/WarnBox"
 import { useGetShowroomName } from "@/common/hooks/useGetShowroomName"
 import { notify } from "@/common/lib/notify"
-import { formatDateTimeShort } from "@/common/utils/formatDate"
 import { Button } from "@/components/ui/button"
 import ContractPanel from "@/features/contracts/components/detail/k3/ContractPanel"
 import {
@@ -15,12 +13,11 @@ import {
   ClosureCard,
   ConditionsCard,
   DocumentsCard,
+  DraftApprovalsCard,
+  TerminationRequestCard,
 } from "@/features/contracts/components/detail/k3/ContractLeftCards"
 import DeclineModal from "@/features/contracts/components/modals/DeclineModal"
-import {
-  ACTOR_LABEL,
-  contractStatusLabel,
-} from "@/features/contracts/constants/labels"
+import { contractStatusLabel } from "@/features/contracts/constants/labels"
 import {
   CREATOR_CONTRACT_INITIAL_PARAMS,
   CREATOR_CONTRACT_LIST_PATH,
@@ -30,6 +27,7 @@ import {
   useRequestResend,
 } from "@/features/contracts/hooks/useCreatorContractMutations"
 import { useGetCreatorContractDetail } from "@/features/contracts/hooks/useCreatorContractQueries"
+import { useOperatorChannelThreadId } from "@/features/contracts/hooks/useOperatorChannelThreadId"
 import type {
   ContractDeclineReason,
   CreatorContractNavigationParams,
@@ -40,9 +38,11 @@ import {
   CLOSED_VIEWS,
   deriveCreatorView,
 } from "@/features/contracts/utils/contractView"
+import { withDevScenario } from "@/features/contracts/utils/devFill"
 import { formatMonthDay } from "@/features/contracts/utils/format"
 import { toneToVariant } from "@/features/contracts/utils/statusBadge"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
+import dayjs from "dayjs"
 import { useCallback, useMemo, useState } from "react"
 import {
   useLocation,
@@ -52,9 +52,10 @@ import {
 } from "react-router-dom"
 
 /**
- * 받은 계약 상세(시안 06 rev.7 · K3) — 왼쪽 카드(종결 사유 · 계약 문서 · 계약 조건) + 오른쪽 고정 패널.
+ * 받은 계약 상세(시안 06 rev.12 · K3) — 왼쪽 카드(브랜드 해지 요청 · 종결 사유 · 계약 문서 · 계약 조건 · 초안 승인 기록)
+ * + 오른쪽 고정 패널.
  *
- * 인플루언서가 할 수 있는 일은 **거절 · 서명 안내 재발송 요청 · 스레드 이동 · 문서 다운로드**뿐이다.
+ * 인플루언서가 할 수 있는 일은 **거절 · 서명 안내 재발송 요청 · 대화방 이동(초안 보내기 포함) · 문서 다운로드**뿐이다.
  * 조건 입력 필드는 어디에도 없다(§27-4). 서명은 이 화면 밖(전자서명 링크)에서 일어난다.
  * 행동 버튼은 오른쪽 패널에만 둔다(DS v1.4 K3).
  */
@@ -81,10 +82,15 @@ export default function ContractDetailPage() {
   )
 
   const {
-    data: detail,
+    data: fetched,
     isLoading,
     isError,
   } = useGetCreatorContractDetail(contractId, navParams)
+  // 개발 서버의 `?mock=s6a | s6r` 시안 미리보기 — 배포본은 응답 그대로
+  const detail = useMemo(
+    () => (fetched ? withDevScenario(fetched) : undefined),
+    [fetched]
+  )
   const { data: showroom } = useGetShowroomName()
   const { isSuspended } = useAccountStatus()
   const { mutateAsync: decline, isPending: isDeclining } = useDeclineContract()
@@ -114,6 +120,47 @@ export default function ContractDetailPage() {
     )
   }, [threadId, navigate])
 
+  /*
+    [초안 보내기](S6 · Z-5) — 브랜드 1:1 대화방으로 가서 보내기 창(04 S20)이 이 계약으로 열린다.
+    창은 연결·소통이 `draft` 값을 보고 연다. 대화방 id를 모르면(아직 없음) 연결·소통 첫 화면에 `draft`만 넘긴다.
+  */
+  const sendDraft = useCallback(() => {
+    const query = new URLSearchParams()
+    if (threadId !== null) {
+      query.set("threadId", String(threadId))
+    }
+    query.set("draft", String(contractId))
+    navigate(`/connections?${query.toString()}`)
+  }, [threadId, contractId, navigate])
+
+  // 초안 승인 기록 줄의 ↗ — 대화방의 그 초안 카드(메시지 id를 알면 함께 넘긴다)
+  const openDraft = useCallback(
+    (threadMessageId: number | null) => {
+      const query = new URLSearchParams()
+      if (threadId !== null) {
+        query.set("threadId", String(threadId))
+      }
+      if (threadMessageId !== null) {
+        query.set("messageId", String(threadMessageId))
+      }
+      const search = query.toString()
+      navigate(search ? `/connections?${search}` : "/connections")
+    },
+    [threadId, navigate]
+  )
+
+  // [운영팀 채널 열기](S6r) — 해지 요청이 있을 때만 운영팀 채널 스레드를 찾는다
+  const operatorThreadId = useOperatorChannelThreadId(
+    !!detail?.terminationRequested
+  )
+  const openOperatorChannel = useCallback(() => {
+    navigate(
+      operatorThreadId !== null
+        ? `/connections?threadId=${operatorThreadId}`
+        : "/connections"
+    )
+  }, [operatorThreadId, navigate])
+
   // [공구 관리 열기] — 체결 시 자동 생성된 공구 상세로 간다(GNB #4 공구 관리)
   const groupBuyId = detail?.groupBuy.groupBuyId ?? null
   const openGroupBuy = useCallback(() => {
@@ -128,14 +175,14 @@ export default function ContractDetailPage() {
     }
     try {
       const result = await requestResend(detail.contractId)
-      // 「재발송했어요」가 아니라 「요청했어요」 — 실제 재발송은 운영자가 모두싸인에서 한다
+      // 「재발송했어요」가 아니라 「요청했어요」 — 실제 재발송은 운영팀이 전자계약 서비스에서 한다
       if (result.alreadyRequested) {
         notify.info("이미 접수된 재발송 요청이 있어요", {
-          message: "운영자 확인을 기다려 주세요",
+          message: "운영팀 확인을 기다려 주세요",
         })
       } else {
         notify.success("서명 안내 재발송을 요청했어요", {
-          message: "운영자가 확인한 뒤 모두싸인에서 다시 보내요",
+          message: "운영팀이 확인한 뒤 전자계약 서비스에서 다시 보내요",
         })
       }
     } catch {
@@ -220,7 +267,19 @@ export default function ContractDetailPage() {
     }
   })()
 
-  const termination = detail.terminationRequested
+  // 브랜드 해지 요청 · 운영팀 검토 중(S6r · Z-6) — 성립 뒤(공구 생성 대기 · 체결완료)에만 · 배지는 그대로
+  const termination =
+    view === "concluded" || view === "conclusionPending"
+      ? (detail.terminationRequested ?? null)
+      : null
+  // 초안 승인 기록 · [초안 보내기](S6 · Z-5) — 사전 검수 「있음」인 체결 계약
+  const showDrafts = view === "concluded" && detail.content.preReview === true
+  // [초안 보내기]는 게시 기한까지(Z-4 「체결 ~ 게시 기한」) · 해지 검토 중에는 없다(S6r)
+  const draftOpen =
+    showDrafts &&
+    !termination &&
+    (!detail.content.dueDate ||
+      dayjs().format("YYYY-MM-DD") <= detail.content.dueDate)
 
   return (
     <>
@@ -236,6 +295,7 @@ export default function ContractDetailPage() {
           </h1>
           <p className="mt-0.5 text-[12px] tabular-nums text-sz-n-600">
             {detail.brand.name} · {detail.contractNumber} · {headerEvent}
+            {termination && " · 해지 요청 검토 중"}
           </p>
         </div>
         <RecordNav
@@ -265,6 +325,8 @@ export default function ContractDetailPage() {
             onOpenThread={openThread}
             onDecline={() => setIsDeclineOpen(true)}
             onOpenGroupBuy={openGroupBuy}
+            onOpenOperatorChannel={openOperatorChannel}
+            onSendDraft={draftOpen ? sendDraft : undefined}
           />
         }
       >
@@ -272,7 +334,7 @@ export default function ContractDetailPage() {
         {isSigning && detail.sanctionHold?.kind === "MINE" && (
           <SuspensionNotice tone="warning">
             <b>계정 이용 정지 중이라 체결이 보류돼요.</b> 서명은 해 둘 수 있지만
-            정지가 풀리기 전에는 운영자가 체결 처리를 하지 않고, 서명 기한도
+            정지가 풀리기 전에는 운영팀이 체결 처리를 하지 않고, 서명 기한도
             멈춰요.
           </SuspensionNotice>
         )}
@@ -283,19 +345,8 @@ export default function ContractDetailPage() {
             있고, 서명 기한은 보류 기간 동안 멈춰요. 재개되면 알려 드릴게요.
           </SuspensionNotice>
         )}
-        {/* 브랜드의 해지 요청이 처리 대기 중(1021 기-05) — 시안에 없는 안내라 문구를 최소로 둔다 */}
-        {termination && (
-          <WarnBox
-            title={`${ACTOR_LABEL[termination.requesterType ?? "SELLER"]}가 이 계약의 해지를 요청했어요`}
-            meta={formatDateTimeShort(termination.requestedAt)}
-          >
-            사유 {termination.reasonLabel}
-            {termination.memo && ` · ${termination.memo}`}
-            <br />
-            의견은 <b>운영팀 채널</b>에서 받아요 · 운영자가 처리하기 전까지
-            계약은 그대로 유지돼요
-          </WarnBox>
-        )}
+        {/* 시안 06 S6r — 브랜드 해지 요청 · 운영팀 검토 중 카드가 맨 위(요청서 Z-6) */}
+        {termination && <TerminationRequestCard detail={detail} />}
 
         {isClosed ? (
           <>
@@ -305,7 +356,11 @@ export default function ContractDetailPage() {
         ) : (
           <>
             {view === "concluded" && <DocumentsCard detail={detail} />}
-            <ConditionsCard detail={detail} />
+            <ConditionsCard detail={detail} view={view} />
+            {/* 시안 06 S6 · S6a — 초안 승인 기록(기록 전용 · ↗ = 대화방의 그 초안 카드) */}
+            {showDrafts && (
+              <DraftApprovalsCard detail={detail} onOpenDraft={openDraft} />
+            )}
           </>
         )}
       </DetailLayout>

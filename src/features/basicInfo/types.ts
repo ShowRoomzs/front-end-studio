@@ -6,10 +6,9 @@
     → UTC 순간 → `parseServerDateTime`.
   - `LocalDate` 기한(`dueDate`) · 생년월일(`birthday`) — 날짜 그대로(KST 달력 날짜).
 
-  12.10 업데이트(과세유형 · 계좌 잠금 · 계좌 변경 반려 · 요청 1건)는 서버에 아직 없다(back-end 49247d3e 기준).
-  아래에 `?`로 붙인 필드가 그것이다 — 이름은 1210 백엔드용 문서(`tax_type` · `tax_type_status` · `tax_type_verified_at` ·
-  요청 type `TAX_TYPE`)를 camelCase로 옮겼고, 문서에 이름이 없는 것(잠금 사유 · 반려 계좌 · 대기 요청 종류)은 FE 제안이다.
-  서버가 내리지 않으면 `undefined`라 화면은 12.09 이전처럼 그린다. DEV 목업만 채운다.
+  12.10 업데이트(과세유형 · 계좌 잠금 · 계좌 변경 반려 · 요청 1건)는 back-end b9b386b3(V241)에서 들어왔다.
+  과세유형 변경 요청 배너는 따로 오지 않고 `businessTypeChange`에 `type = CREATOR_TAX_TYPE`으로 실린다
+  (취소 · 닫기도 같은 API) — 화면은 `utils/taxType.ts`의 `splitProfileChange`로 나눠 그린다.
 */
 
 import type { TaxType, TaxTypeStatus } from "@/common/constants/taxType"
@@ -149,12 +148,28 @@ export interface BusinessInfo {
   /** 하이픈 포함 — 「123-45-67890」 */
   registrationNumber: string
   license: DocumentFile | null
-  /** [서버 미구현 · 1210] `influencer.tax_type` — 사업자만 */
-  taxType?: TaxType | null
-  /** [서버 미구현 · 1210] `tax_type_status` — 운영팀 홈택스 확인 상태 */
-  taxTypeStatus?: TaxTypeStatus | null
-  /** [서버 미구현 · 1210] `tax_type_verified_at` — UTC 순간 */
-  taxTypeVerifiedAt?: string | null
+}
+
+/** 정산 증빙 방식 — 서버 `SettlementEvidenceType`(사업자는 TAX_INVOICE · CASH_RECEIPT) */
+export type SettlementEvidenceType =
+  "WITHHOLDING" | "TAX_INVOICE" | "CASH_RECEIPT"
+
+/** 과세유형 블록(12.10 2-1) — 사업자만, 비사업자는 응답 `taxType = null` */
+export interface TaxTypeInfo {
+  /** 온보딩에서 받지 않은 기존 사업자는 null — 서버는 일반과세자로 보고 세금계산서로 정산한다 */
+  value: TaxType | null
+  /** 서버 라벨 「간이과세자(세금계산서 발급 불가)」 — 화면은 `TAX_TYPE_LABEL`(시안 문구)을 쓴다 */
+  label: string | null
+  /** PENDING(운영팀 확인 전) · VERIFIED · REJECTED */
+  status: TaxTypeStatus | null
+  statusLabel: string | null
+  /** 운영팀 확인 시각(UTC 순간) */
+  verifiedAt: string | null
+  /** 온보딩 값 반려 사유 — REJECTED일 때만 */
+  rejectNote: string | null
+  /** 변경 요청 승인으로 적용 시작한 날(`LocalDate` · KST) — 이날 이후 확정되는 정산부터. 온보딩 값이면 null */
+  effectiveFrom: string | null
+  evidenceType: SettlementEvidenceType | null
 }
 
 /** 세금계산서 공급받는자(SHOWROOMZ) — [발행 정보 복사] 재료 */
@@ -198,7 +213,9 @@ export interface AccountInfo {
   verification: AccountVerification
 }
 
-export type BusinessTypeChangeType = "TO_BUSINESS" | "TO_INDIVIDUAL"
+/** 사업자 정보 변경 요청 종류 — CREATOR_TAX_TYPE은 과세유형 변경(12.10 · 배너 · 취소 · 닫기 API를 같이 쓴다) */
+export type BusinessTypeChangeType =
+  "TO_BUSINESS" | "TO_INDIVIDUAL" | "CREATOR_TAX_TYPE"
 export type BusinessTypeChangeStatus = "PENDING" | "APPROVED" | "REJECTED"
 
 export interface RejectReason {
@@ -206,7 +223,7 @@ export interface RejectReason {
   label: string
 }
 
-/** 사업자 구분 변경 배너(T4 · T4a · T5 · T9 · T9a · T10) */
+/** 사업자 구분 변경 배너(T4 · T4a · T5 · T9 · T9a · T10) · 과세유형 변경 배너(T12 · T12a · T12b · type = CREATOR_TAX_TYPE) */
 export interface BusinessTypeChangeBanner {
   requestId: number
   requestCode: string
@@ -220,7 +237,11 @@ export interface BusinessTypeChangeBanner {
   businessRegistrationNumber: string | null
   /** TO_INDIVIDUAL 요청 값(마스킹) */
   maskedResidentNumber: string | null
-  /** 제출한 증빙 — 사업자등록증 · 폐업사실증명원 */
+  /** TO_BUSINESS · CREATOR_TAX_TYPE 요청 과세유형 */
+  requestedTaxType: TaxType | null
+  /** 서버 라벨 — 화면은 `TAX_TYPE_LABEL`을 쓴다 */
+  requestedTaxTypeLabel: string | null
+  /** 제출한 증빙 — 사업자등록증 · 폐업사실증명원 · 과세유형 근거 파일 */
   evidence: DocumentFile | null
   /** REJECTED일 때만 */
   rejectReason: RejectReason | null
@@ -228,78 +249,54 @@ export interface BusinessTypeChangeBanner {
   rejectReasonDetail: string | null
   /** 승인 후 예금주 규칙 위반 — 상호 명의 계좌를 받기 전에는 항상 false */
   accountChangeRequiredOnApproval: boolean
-  /** [서버 미구현 · 1210] TO_BUSINESS 요청에 함께 낸 과세유형 */
-  taxType?: TaxType | null
 }
 
 /**
- * [서버 미구현 · 1210] 과세유형 변경 요청(T12 · T12a · T12b) — 사업자 여부 변경 요청과 같은 구조(요청 type = `TAX_TYPE`).
- * 승인되면 `business.taxType`이 바뀌고 `effectiveDate`(적용 시작일)부터 확정되는 정산에 쓰인다.
+ * 계좌 변경 잠금(12.10 2-3 · T2b) — 지급 예정 · 지급 처리 중 금액이 있으면 입금될 때까지 바꿀 수 없다.
+ * T2b 예외(12.20 Z-8 ④ · 시안 12 rev.4): 지급 실패 · 재지급 예정 건만 있으면 막지 않는다 — 서버가 이미 그렇게 센다
+ * (`aggregateCreatorAccountLockPayouts` = SCHEDULED · REQUESTED만, BLOCKED · FAILED 제외). 화면은 이 값 그대로 그린다.
  */
-export interface TaxTypeChangeBanner {
+export interface AccountChangeLock {
+  payoutCount: number
+  payoutAmount: number
+  /** 가장 이른 입금 예정일(`LocalDate` · KST) */
+  earliestDueDate: string | null
+  /** 「지급 예정 2건(1,240,000원)의 입금이 끝난 뒤 계좌를 바꿀 수 있어요 · 입금 예정일 12월 24일」 */
+  message: string
+}
+
+/** 최근 계좌 변경 반려(12.10 2-3 · T2c) — 다시 요청하지 않았을 때만. 지급은 지금 계좌로 계속 */
+export interface AccountChangeRejection {
   requestId: number
   requestCode: string
-  status: BusinessTypeChangeStatus
-  /** 요청 당시 과세유형 */
-  fromTaxType: TaxType
-  /** 요청값 */
-  taxType: TaxType
   /** UTC 순간 */
-  requestedAt: string
-  /** 승인 · 반려 시각(UTC 순간) — PENDING이면 null */
   processedAt: string | null
-  /** 적용 시작일(`LocalDate` · KST) — 이날 이후 확정되는 정산부터. APPROVED일 때만 */
-  effectiveDate: string | null
-  /** 근거 파일 */
-  evidence: DocumentFile | null
   rejectReason: RejectReason | null
   rejectReasonDetail: string | null
-}
-
-/** [서버 미구현 · 1210] 계좌 변경 잠금 사유(T2b) — 지급 예정 금액이 있으면 입금될 때까지 바꿀 수 없다 */
-export interface AccountChangeLock {
-  /** 지급 예정 건수 */
-  payoutCount: number
-  /** 지급 예정 금액 합 */
-  payoutAmount: number
-  /** 입금 예정일(`LocalDate` · KST) — 여러 건이면 가장 늦은 날 */
-  expectedPayoutDate: string
-}
-
-/** [서버 미구현 · 1210] 대기 중인 변경 요청 종류 — 사업자 여부 · 과세유형은 한 번에 하나(계좌 변경은 별개) */
-export type PendingChangeRequestType = "BUSINESS_TYPE" | "TAX_TYPE"
-
-/** [서버 미구현 · 1210] 반려된 계좌 변경 요청(T2c) — 지급은 지금 계좌로 계속 */
-export interface RejectedAccountChange {
-  requestId: number
-  requestCode: string
-  bankName: string
-  maskedAccountNumber: string
-  bankbookFileName: string | null
-  /** UTC 순간 */
-  requestedAt: string
-  /** UTC 순간 */
-  rejectedAt: string
-  /** 운영자가 쓴 사유 */
-  rejectReason: string
 }
 
 /** REQUEST_TO_BUSINESS · REQUEST_TO_INDIVIDUAL · CANCEL — 모든 상태에서 같은 자리 */
 export type BusinessTypeChangeAction =
   "REQUEST_TO_BUSINESS" | "REQUEST_TO_INDIVIDUAL" | "CANCEL"
 
-/** 버튼 상태 — 사업자 구분 변경과 계좌 변경은 동시에 요청할 수 없다(1021 Q24) */
+/**
+ * 버튼 상태(12.10 2-3) — 사업자 여부 · 과세유형 변경 요청은 한 번에 하나, 계좌 변경은 병행할 수 있다.
+ * 버튼은 숨기지 않고 비활성 사유를 싣는다.
+ */
 export interface SettlementActions {
   businessTypeChange: BusinessTypeChangeAction
-  /** 계좌 변경 확인 중일 때만 — 「정산 계좌 확인이 끝난 뒤 요청할 수 있어요」 */
+  /** 과세유형 변경 요청이 확인 중일 때만 — 「과세유형 변경 요청이 확인 중이에요. 처리 후 요청할 수 있어요」 */
   businessTypeChangeBlockedReason: string | null
+  /** [과세유형 변경 요청] REQUEST · CANCEL — 비사업자면 null */
+  taxTypeChange: "REQUEST" | "CANCEL" | null
+  /** 사업자 여부 변경 요청이 확인 중일 때만 */
+  taxTypeChangeBlockedReason: string | null
+  /** 대기 중인 사업자 정보 변경 요청 종류 — 없으면 null */
+  pendingProfileRequestType: BusinessTypeChangeType | null
+  /** 계좌 변경 요청이 확인 중이거나 지급 예정 금액이 있으면(잠금) false */
   accountChange: boolean
-  /** `accountChange = false`일 때만 — 「사업자 구분 확인이 끝난 뒤 요청할 수 있어요」 */
+  /** `accountChange = false`일 때만 — 「계좌 변경 요청이 확인 중이에요」 · 잠금이면 `accountChangeLock.message` */
   accountChangeBlockedReason: string | null
-  /** [서버 미구현 · 1210] 지급 예정 금액이 있어 [계좌 변경]이 막힌 이유(T2b) — 없으면 null */
-  accountChangeLock?: AccountChangeLock | null
-  /** [서버 미구현 · 1210] 대기 중인 변경 요청 종류 — 다른 쪽 [변경 요청]을 막는다 */
-  pendingChangeRequestType?: PendingChangeRequestType | null
 }
 
 /** 확인 중인 정산 계좌 변경 요청(1021 기-22 · T2a) */
@@ -330,15 +327,17 @@ export interface SettlementInfoResponse {
   /** 사업자일 때만 */
   taxInvoiceRecipient: TaxInvoiceRecipient | null
   account: AccountInfo
-  /** 배너가 보이는 최근 사업자 구분 변경 요청 — 없으면 null */
+  /** 배너가 보이는 최근 사업자 정보 변경 요청(사업자 여부 · 과세유형) — 없으면 null */
   businessTypeChange: BusinessTypeChangeBanner | null
   actions: SettlementActions
   /** 확인 중인 계좌 변경 요청 — 없으면 null */
   pendingAccountChange: PendingAccountChange | null
-  /** [서버 미구현 · 1210] 배너가 보이는 최근 과세유형 변경 요청 — 없으면 null */
-  taxTypeChange?: TaxTypeChangeBanner | null
-  /** [서버 미구현 · 1210] 반려된 계좌 변경 요청(T2c) — 다시 요청하면 사라진다 */
-  rejectedAccountChange?: RejectedAccountChange | null
+  /** 과세유형(12.10 2-1) — 사업자일 때만, 비사업자면 null */
+  taxType: TaxTypeInfo | null
+  /** 계좌 변경 잠금(T2b) — 열린 계좌 변경 요청이 없고 지급 예정 금액이 있을 때만 */
+  accountChangeLock: AccountChangeLock | null
+  /** 최근 계좌 변경 반려(T2c) — 다시 요청하면 사라진다 */
+  accountChangeRejection: AccountChangeRejection | null
 }
 
 /** 계좌 변경 확인 모달(T6) 재료 */
@@ -368,13 +367,13 @@ export interface BusinessTypeChangeRequest {
   evidenceFileUrl: string
   evidenceFileName: string
   evidenceFileSize: number
-  /** [서버 미구현 · 1210] TO_BUSINESS일 때 과세유형 — 목업에서만 보낸다 */
+  /** T7(BUSINESS) 필수 — 없으면 400 `CREATOR_TAX_TYPE_REQUIRED` · T8이면 무시 */
   taxType?: TaxType
 }
 
-/** [서버 미구현 · 1210] 과세유형 변경 요청(T11) — 사업자 여부 변경 요청과 같은 규격 */
+/** 과세유형 변경 요청(T11) — `POST …/tax-type-change-requests` · 지금 값과 같으면 409 */
 export interface TaxTypeChangeRequest {
-  taxType: TaxType
+  targetTaxType: TaxType
   evidenceFileUrl: string
   evidenceFileName: string
   evidenceFileSize: number

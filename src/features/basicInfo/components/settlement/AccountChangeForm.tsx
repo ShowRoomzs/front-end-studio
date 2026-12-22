@@ -88,7 +88,7 @@ export default function AccountChangeForm(props: {
         htmlFor="basic-info-account-number"
         hint={
           <>
-            <b>숫자만 입력</b>됩니다 — 하이픈(-)과 문자는 입력되지 않습니다 ·{" "}
+            <b>숫자만 입력</b>돼요 — 하이픈(-)과 문자는 입력되지 않아요 ·{" "}
             <b>10~16자리</b> · 현재 등록: {account.accountNumber}
           </>
         }
@@ -115,11 +115,11 @@ export default function AccountChangeForm(props: {
         required
         hint={
           <>
-            <b>본인 명의 계좌만</b> 등록할 수 있습니다.
+            <b>본인 명의 계좌만</b> 등록할 수 있어요.
           </>
         }
       >
-        <ReadonlyInput value={account.holderName} lock="🔒 본인 인증값" />
+        <ReadonlyInput value={account.holderName} lock="본인 인증값" />
       </Field>
 
       <Field label="통장 사본" required>

@@ -8,7 +8,9 @@ import {
 import type {
   ContractStatus,
   CreatorContractClosure,
+  CreatorContractDraftApproval,
   CreatorContractHistoryEntry,
+  CreatorContractTerminationRequested,
 } from "@/features/contracts/types"
 
 /**
@@ -32,7 +34,7 @@ export function toHistoryItems(
         : entry.eventType === "CANCELED"
           ? entry.actorType === "SELLER"
             ? "브랜드 철회 · 취소"
-            : "운영자 취소"
+            : "운영팀 취소"
           : (EVENT_LABEL[entry.eventType] ?? entry.eventType)
     const processorName =
       entry.actorDisplayName ??
@@ -111,6 +113,41 @@ function withTermination(
       occurredAt: termination.closure.closedAt,
     },
   ]
+}
+
+/**
+ * 브랜드 해지 요청(S6r 「브랜드 해지 요청 · {사유}」) · 초안 승인(S6a 「초안 승인 · {제목}」) 이력 — 서버 스튜디오 이력
+ * 화이트리스트에 아직 없을 수 있다. 그 종류의 행이 하나도 없으면 응답의 `terminationRequested` · `draftApprovals`로 채운다.
+ */
+export function withRequestsAndDrafts(detail: {
+  history: Array<CreatorContractHistoryEntry>
+  terminationRequested?: CreatorContractTerminationRequested | null
+  draftApprovals?: Array<CreatorContractDraftApproval>
+}): Array<CreatorContractHistoryEntry> {
+  const { history, terminationRequested, draftApprovals } = detail
+  const has = (type: string) => history.some(entry => entry.eventType === type)
+  const extra: Array<CreatorContractHistoryEntry> = []
+  if (terminationRequested && !has("TERMINATION_REQUESTED")) {
+    extra.push({
+      eventType: "TERMINATION_REQUESTED",
+      actorType: terminationRequested.requesterType ?? "SELLER",
+      actorDisplayName: null,
+      detail: terminationRequested.reasonLabel,
+      occurredAt: terminationRequested.requestedAt,
+    })
+  }
+  if (draftApprovals && !has("DRAFT_APPROVAL_RECORDED")) {
+    extra.push(
+      ...draftApprovals.map(approval => ({
+        eventType: "DRAFT_APPROVAL_RECORDED" as const,
+        actorType: "SELLER" as const,
+        actorDisplayName: approval.approvedByName,
+        detail: approval.title,
+        occurredAt: approval.approvedAt,
+      }))
+    )
+  }
+  return extra.length > 0 ? [...history, ...extra] : history
 }
 
 /** 이력 상세 문자열에 서버 시각(ISO)·null이 그대로 섞여 오면 화면 표기로 바꾼다 */

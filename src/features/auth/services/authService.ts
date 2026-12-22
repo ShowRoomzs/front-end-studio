@@ -106,10 +106,7 @@ export type CompleteRegistrationRequest = {
   businessRegistrationNumber?: string
   /** BUSINESS일 때만 */
   businessLicenseImageUrl?: string
-  /**
-   * 과세유형 — BUSINESS일 때만(12.10 · 1210 백엔드용 `tax_type`). 서버 미구현이라
-   * `TAX_TYPE_AVAILABLE`(DEV)일 때만 보낸다.
-   */
+  /** 과세유형 — BUSINESS 필수(없으면 400 `CREATOR_TAX_TYPE_REQUIRED`) · INDIVIDUAL은 보내지 않는다 */
   taxType?: TaxType
   /**
    * 주민등록번호 13자리(숫자만) — INDIVIDUAL 필수 · BUSINESS는 보내지 않는다.

@@ -65,7 +65,7 @@ function WithdrawalRequestForm(props: {
         label="탈퇴 사유"
         required
         htmlFor="basic-info-withdrawal-reason"
-        hint="운영자가 승인 · 반려를 판단하는 근거입니다."
+        hint="운영팀이 승인 · 반려를 판단하는 근거예요."
       >
         <select
           id="basic-info-withdrawal-reason"
@@ -79,7 +79,7 @@ function WithdrawalRequestForm(props: {
           required
         >
           <option value="" disabled>
-            사유를 선택하세요
+            사유를 선택해 주세요
           </option>
           {WITHDRAWAL_REASON_OPTIONS.map(option => (
             <option key={option} value={option}>
@@ -90,23 +90,23 @@ function WithdrawalRequestForm(props: {
       </Field>
       <CheckList>
         <li>
-          요청 즉시 탈퇴되지 않습니다 —{" "}
-          <b>운영자 승인(영업일 {approvalDueBusinessDays}일 이내)</b> 후
-          처리됩니다
+          요청 즉시 탈퇴되지 않아요 —{" "}
+          <b>운영팀 승인(영업일 {approvalDueBusinessDays}일 이내)</b> 후
+          처리돼요
         </li>
         <li>
-          대기 중에는 <b>새 연결 수락 · 계약 서명이 막힙니다</b>
+          대기 중에는 <b>새 연결 수락 · 계약 서명이 막혀요</b>
         </li>
         <li>
-          승인되면 내 쇼룸이 소비자에게 <b>더 이상 보이지 않습니다</b>
+          승인되면 내 쇼룸이 소비자에게 <b>더 이상 보이지 않아요</b>
         </li>
         <li>
           소비자 계정은 유지되고 계약 · 정산 이력은{" "}
-          <b>법정 보존 기간 동안 보관</b>됩니다
+          <b>법정 보존 기간 동안 보관</b>돼요
         </li>
       </CheckList>
       <p className="mt-3.5 text-[12px] leading-[1.7] text-sz-n-600 [&_b]:font-semibold [&_b]:text-sz-n-900">
-        다시 활동하려면 <b>처음부터 다시 가입 신청</b>해야 합니다.
+        다시 활동하려면 <b>처음부터 다시 가입 신청</b>해야 해요.
       </p>
     </ModalShell>
   )

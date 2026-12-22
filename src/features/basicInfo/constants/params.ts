@@ -22,8 +22,11 @@ export const BASIC_INFO_TABS: Array<{ value: BasicInfoTab; label: string }> = [
 
 export const DEFAULT_BASIC_INFO_TAB: BasicInfoTab = "settlement"
 
-/** 서류 — 시안 「최대 10MB · jpg, png, pdf」 · 서버 `CREATOR_DOCUMENT`(jpg · jpeg · png · pdf · 10MB) */
-export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
+/**
+ * 사업자 정보 · 정산 계좌 변경 증빙 — 최대 20MB · jpg · jpeg · png · pdf(1220 Y-13 · 두 서비스 공통).
+ * 서버 `CREATOR_DOCUMENT`는 아직 10MB — 올리기 요청 중(12-22). 세금계산서 · 현금영수증은 10MB 그대로(정산 기능)
+ */
+export const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024
 export const DOCUMENT_ALLOWED_EXT = ["jpg", "jpeg", "png", "pdf"]
 export const DOCUMENT_ACCEPT =
   ".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
@@ -83,16 +86,15 @@ export const WITHDRAWAL_CONDITION_VIEW: Record<
 }
 
 /**
- * 계좌 확인 배지 — 서버 톤 그대로, 라벨은 시안(기-22 「운영자 확인」 계열).
- * 서버 VERIFIED 라벨도 BE 58 6-8부터 「운영자 확인 완료」로 같다.
+ * 계좌 확인 배지 — 서버 톤 그대로, 라벨은 시안 12 rev.3(「운영자」 → 「운영팀」 · 12.20).
  */
 export const ACCOUNT_VERIFICATION_LABEL: Record<
   AccountVerificationStatus,
   string
 > = {
   UNVERIFIED: "확인 전",
-  VERIFYING: "운영자 확인 중",
-  VERIFIED: "운영자 확인 완료",
+  VERIFYING: "운영팀 확인 중",
+  VERIFIED: "운영팀 확인 완료",
   FAILED: "확인 실패",
   CHANGE_REQUIRED: "변경 필요",
 }
@@ -122,12 +124,3 @@ export const TAX_TYPE_EVIDENCE_SHORT: Record<TaxType, string> = {
   SIMPLIFIED_INVOICE: "세금계산서 발행",
   SIMPLIFIED_RECEIPT: "지출증빙용 현금영수증",
 }
-
-/**
- * 변경 요청은 한 번에 하나(12.10) — 사업자 여부 · 과세유형 중 하나가 확인 대기면 다른 쪽 버튼 아래에 붙는 이유 한 줄.
- * 계좌 변경은 별개 절차라 막지 않는다.
- */
-export const BLOCKED_BY_TAX_TYPE_REQUEST =
-  "과세유형 확인이 끝난 뒤 요청할 수 있어요"
-export const BLOCKED_BY_BUSINESS_TYPE_REQUEST =
-  "사업자 여부 확인이 끝난 뒤 요청할 수 있어요"

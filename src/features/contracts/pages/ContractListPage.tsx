@@ -24,7 +24,7 @@ import type {
 } from "@/features/contracts/types"
 import { useCallback, useMemo } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
-import GuideCard from "@/features/guide/components/GuideCard"
+import GuideButton from "@/features/guide/components/GuideButton"
 
 /**
  * S1·S2 — 계약 목록(쇼룸 스튜디오). 수신 측이라 작성중 탭도, 주 CTA도 없다(§27-1).
@@ -91,14 +91,15 @@ export default function ContractListPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="mb-4 shrink-0">
-        <h1 className="text-[20px] font-semibold text-sz-n-900">계약 관리</h1>
-        <p className="mt-0.5 text-[12px] text-sz-n-600">
-          브랜드가 보낸 공구 계약을 확인하고 서명하거나 거절합니다.
-        </p>
+      <div className="mb-4 flex shrink-0 items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[20px] font-semibold text-sz-n-900">계약 관리</h1>
+          <p className="mt-0.5 text-[12px] text-sz-n-600">
+            브랜드가 보낸 공구 계약을 확인하고 서명하거나 거절해요.
+          </p>
+        </div>
+        <GuideButton menu="contract" />
       </div>
-
-      <GuideCard menu="contracts" />
 
       <ContractStatusTabs
         tab={params.tab}
