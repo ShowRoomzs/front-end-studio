@@ -1,7 +1,7 @@
 /*
   계정 이용 정지 한 줄 배너 문구(1220 · 시안 03 rev.7 H5 · 13 rev.4 S1 · 파트너센터 15와 같은 마크업).
-  13 이용 정지 묶음이 나머지 정지 문구(`common/constants/suspension.ts` — 툴팁 · 빈 화면 · S8 카드)를 해요체로
-  옮길 때 이 파일과 합친다. 기-01 · 02 · 03 【잠정】 — 바뀌면 여기만 고친다.
+  나머지 정지 문구(툴팁 · 빈 화면 · 패널 상태 카드 · S8 카드)는 `common/constants/suspension.ts`(해요체 · 13 rev.4).
+  기-01 · 02 · 03 【잠정】 — 바뀌면 여기만 고친다.
 */
 
 export const SUSPENSION_BANNER_COPY = {

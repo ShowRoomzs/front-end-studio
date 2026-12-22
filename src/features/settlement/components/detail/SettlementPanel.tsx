@@ -9,6 +9,7 @@ import {
   PanelSteps,
 } from "@/common/components/DetailLayout/DetailLayout"
 import WarnBox from "@/common/components/WarnBox/WarnBox"
+import { PAYOUT_SANCTION_HOLD } from "@/common/constants/suspension"
 import Btn from "@/features/contracts/components/shared/Btn"
 import {
   DownloadIcon,
@@ -22,7 +23,6 @@ import {
   EVIDENCE_ATTACHMENT_MAX_BYTES,
   EVIDENCE_EXTENSIONS,
   EVIDENCE_FORMAT_LABEL,
-  PAYOUT_HOLD_SANCTION_LABEL,
 } from "@/features/settlement/constants/params"
 import type { SettlementDetail } from "@/features/settlement/types"
 import {
@@ -107,6 +107,8 @@ export default function SettlementPanel(props: {
   let due: ReactNode
   let title: ReactNode
   let sub: ReactNode
+  // 13 S6 — 계정 이용 정지로 내 몫 지급이 멈춘 상태 카드를 그렸는가(주 버튼 [정산 계좌 확인])
+  let sanctionHeld = false
 
   if (status === "REVIEWING") {
     const deadline = review?.requestDeadlineAt ?? timeline.reviewDueAt
@@ -236,14 +238,15 @@ export default function SettlementPanel(props: {
       .filter(Boolean)
       .join(" · ")
   } else if (hold && !timeline.payoutDueDate) {
-    // 13 S6 · 1017 8-8 — 정산 상태는 「지급 예정」 그대로, 내 몫만 멈췄다
-    title = hold.sanction
-      ? "계정 이용 정지로 지급이 멈췄어요"
-      : "내 몫 지급이 멈춰 있어요"
-    sub = [
-      hold.sanction ? PAYOUT_HOLD_SANCTION_LABEL : hold.label,
-      hold.scheduleLabel,
-    ].join(" · ")
+    // 13 rev.4 S6 · 1017 8-8 — 정산 상태는 「지급 예정」 그대로, 내 몫만 멈췄다(머리 배지 없이 이 카드가 말한다)
+    if (hold.sanction) {
+      sanctionHeld = true
+      title = PAYOUT_SANCTION_HOLD.title
+      sub = PAYOUT_SANCTION_HOLD.sub(formatWon(b.creatorPayoutAmount))
+    } else {
+      title = "내 몫 지급이 멈춰 있어요"
+      sub = [hold.label, hold.scheduleLabel].join(" · ")
+    }
   } else {
     title = timeline.payoutDueDate
       ? `${formatMonthDay(timeline.payoutDueDate)}에 들어와요`
@@ -436,7 +439,8 @@ export default function SettlementPanel(props: {
 
   // ── 버튼 ──────────────────────────────────────────
   const actions: ReactNode = (() => {
-    if (failure) {
+    // 13 S6 — 지급 정지 사유는 계좌를 바로잡아야 풀린다 · 정산 관리 D7과 같은 버튼
+    if (failure || sanctionHeld) {
       return (
         <>
           <Btn

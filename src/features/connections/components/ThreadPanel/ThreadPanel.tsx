@@ -32,7 +32,6 @@ import {
   ISSUE_CLOSED_INPUT_TEXT,
   ISSUE_NOTICE_TEXT,
   OPERATOR_CHANNEL_STATUS_TEXT,
-  OPERATOR_CHANNEL_SUSPENDED_STATUS_TEXT,
   OPERATOR_NOTICE_TEXT,
 } from "@/features/connections/constants/params"
 import { useBrandHistory } from "@/features/connections/hooks/useBrandHistory"
@@ -280,9 +279,8 @@ export default function ThreadPanel(props: ThreadPanelProps) {
               {isIssue
                 ? [groupBuyTitle, "정산 조정"].filter(Boolean).join(" · ")
                 : thread.operatorChannel
-                  ? isSuspended
-                    ? OPERATOR_CHANNEL_SUSPENDED_STATUS_TEXT
-                    : OPERATOR_CHANNEL_STATUS_TEXT
+                  ? // 시안 13 rev.3 ③ S8 — 정지 중에도 운영팀 채널 머리는 평소와 같다
+                    OPERATOR_CHANNEL_STATUS_TEXT
                   : brand?.connectedAt
                     ? CONNECTED_THREAD_DATE_TEXT(brand.connectedAt)
                     : CONNECTED_THREAD_STATUS_TEXT}

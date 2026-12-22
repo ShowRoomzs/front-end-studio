@@ -2,8 +2,6 @@ import { DetailLayout } from "@/common/components/DetailLayout/DetailLayout"
 import { usePageSubtitle } from "@/common/components/MainLayout/usePageSubtitle"
 import RecordNav from "@/common/components/RecordNav/RecordNav"
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
-import SanctionHoldBadge from "@/common/components/Suspension/SanctionHoldBadge"
-import SuspensionNotice from "@/common/components/Suspension/SuspensionNotice"
 import { useGetShowroomName } from "@/common/hooks/useGetShowroomName"
 import { notify } from "@/common/lib/notify"
 import { Button } from "@/components/ui/button"
@@ -41,7 +39,6 @@ import {
 import { withDevScenario } from "@/features/contracts/utils/devFill"
 import { formatMonthDay } from "@/features/contracts/utils/format"
 import { toneToVariant } from "@/features/contracts/utils/statusBadge"
-import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import dayjs from "dayjs"
 import { useCallback, useMemo, useState } from "react"
 import {
@@ -92,7 +89,6 @@ export default function ContractDetailPage() {
     [fetched]
   )
   const { data: showroom } = useGetShowroomName()
-  const { isSuspended } = useAccountStatus()
   const { mutateAsync: decline, isPending: isDeclining } = useDeclineContract()
   const { mutateAsync: requestResend, isPending: isResending } =
     useRequestResend()
@@ -237,17 +233,13 @@ export default function ContractDetailPage() {
 
   const view = deriveCreatorView(detail)
   const isClosed = CLOSED_VIEWS.includes(view)
-  const isSigning =
-    view === "signingNone" || view === "signingTheirs" || view === "signingMine"
   const myName = showroom?.showroomName ?? "나"
   /*
-    시안 13 S3 — 정지 중 [서명 안내 다시 받기]는 비활성(서버 `CONTRACT_RESEND_REQUEST` 409가 받친다).
-    서버 permissions는 정지를 보지 않아 내 보류 배지 · 계정 상태로 가른다.
+    시안 13 rev.4 S3 — [서명 안내 다시 받기]는 정지 중에도 그대로다(서명은 막지 않는다 · 파트너센터 15 S4b와 같음).
+    다만 지금 서버는 정지 중 재발송 요청을 막고(`CreatorBlockedAction.CONTRACT_RESEND_REQUEST` 409)
+    `permissions.suspensionBlockedMessage`를 내린다 — 서버가 막는 동안만 비활성 + 툴팁으로 두고, 서버가 풀면 저절로 켜진다.
   */
-  const resendBlocked =
-    !!detail.permissions.suspensionBlockedMessage ||
-    isSuspended ||
-    detail.sanctionHold?.kind === "MINE"
+  const resendBlocked = !!detail.permissions.suspensionBlockedMessage
 
   // 시안 `.page-d` — 「브랜드 · 계약번호 · MM.DD 받음|체결|거절|만료|취소|해지」
   const headerEvent = (() => {
@@ -290,8 +282,7 @@ export default function ContractDetailPage() {
             <StatusBadge variant={toneToVariant(detail.statusTone)}>
               {contractStatusLabel(detail)}
             </StatusBadge>
-            {/* 시안 13 S3 · R1 — 상태는 그대로 두고 보류 보조 배지만 붙인다(서버 `sanctionHold`) */}
-            <SanctionHoldBadge hold={detail.sanctionHold} />
+            {/* 시안 13 rev.4 ② — 머리 보조 정지 배지는 없앴다(1220 §5) · 정지 보류는 패널 상태 카드가 말한다 */}
           </h1>
           <p className="mt-0.5 text-[12px] tabular-nums text-sz-n-600">
             {detail.brand.name} · {detail.contractNumber} · {headerEvent}
@@ -330,21 +321,7 @@ export default function ContractDetailPage() {
           />
         }
       >
-        {/* 시안 13 S3 — 내 정지로 체결 보류(서버 `sanctionHold.kind = MINE`). 상태는 서명 진행중 그대로다 */}
-        {isSigning && detail.sanctionHold?.kind === "MINE" && (
-          <SuspensionNotice tone="warning">
-            <b>계정 이용 정지 중이라 체결이 보류돼요.</b> 서명은 해 둘 수 있지만
-            정지가 풀리기 전에는 운영팀이 체결 처리를 하지 않고, 서명 기한도
-            멈춰요.
-          </SuspensionNotice>
-        )}
-        {/* 시안 13 R1 — 상대 브랜드 정지로 체결 보류. 정지 사실 · 사유는 말하지 않는다(서버 kind = COUNTERPARTY) */}
-        {isSigning && detail.sanctionHold?.kind === "COUNTERPARTY" && (
-          <SuspensionNotice tone="neutral">
-            <b>상대 브랜드 사정으로 체결이 잠시 보류됐어요.</b> 서명은 해 둘 수
-            있고, 서명 기한은 보류 기간 동안 멈춰요. 재개되면 알려 드릴게요.
-          </SuspensionNotice>
-        )}
+        {/* 시안 13 S3 · R1 정지 보류는 왼쪽 안내 띠 없이 오른쪽 패널 상태 카드가 말한다(13 rev.4 ②) */}
         {/* 시안 06 S6r — 브랜드 해지 요청 · 운영팀 검토 중 카드가 맨 위(요청서 Z-6) */}
         {termination && <TerminationRequestCard detail={detail} />}
 

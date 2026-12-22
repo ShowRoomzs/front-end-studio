@@ -67,9 +67,6 @@ export const THREAD_LIST_POLL_INTERVAL = 15_000
 export const MESSAGE_POLL_INTERVAL = 8_000
 
 export const OPERATOR_CHANNEL_STATUS_TEXT = "공지·문의 채널"
-/** 시안 13 S8 — 계정 이용 정지 중 운영팀 채널 머리(소명은 정지 카드 아래 답글로) */
-export const OPERATOR_CHANNEL_SUSPENDED_STATUS_TEXT =
-  "운영팀 채널 · 계정 이용 정지 소명 진행 중"
 /** 연결일을 모를 때(배포본 — 서버에 연결일 필드가 없다)의 머리 둘째 줄 */
 export const CONNECTED_THREAD_STATUS_TEXT = "연결됨"
 /** 시안 04 S1 「07.30 연결」 */

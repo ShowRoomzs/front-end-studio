@@ -19,9 +19,9 @@ import {
 } from "@/features/settlement/components/detail/K3Parts"
 import {
   CONFIRM_REASON_TEXT,
-  PAYOUT_HOLD_SANCTION_LABEL,
   WITHHOLDING_FILING_TEXT,
 } from "@/features/settlement/constants/params"
+import { PAYOUT_SANCTION_HOLD } from "@/common/constants/suspension"
 import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import { useGetSettlementItems } from "@/features/settlement/hooks/useSettlementQueries"
 import type {
@@ -449,7 +449,7 @@ export function PayoutRouteCard({ detail }: Props) {
             <td className={cn(TB_CELL, TB_NUM, mine && myRowToneClass(mine))}>
               {mine
                 ? mine.hold?.sanction
-                  ? PAYOUT_HOLD_SANCTION_LABEL
+                  ? PAYOUT_SANCTION_HOLD.rowStatus
                   : mine.statusLabel
                 : "—"}
             </td>
@@ -632,7 +632,7 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
             ? `${formatMonthDay(timeline.payoutDueDate)} 입금 예정`
             : hold
               ? hold.sanction
-                ? PAYOUT_HOLD_SANCTION_LABEL
+                ? PAYOUT_SANCTION_HOLD.aside
                 : hold.label
               : cash
                 ? "브랜드 확인 후 지급"
