@@ -208,8 +208,8 @@ export default function AdjustmentRequestModal(props: {
       </div>
       {isError && (
         <MHint>
-          자동 계산을 불러오지 못했습니다 — 요청은 보낼 수 있고, 실지급액은 합의
-          후 정산 화면에서 확인할 수 있습니다.
+          자동 계산을 불러오지 못했어요 — 요청은 보낼 수 있고, 실지급액은 합의
+          후 정산 화면에서 확인할 수 있어요.
         </MHint>
       )}
 
@@ -239,7 +239,7 @@ export default function AdjustmentRequestModal(props: {
       )}
 
       <MHint className="mt-[14px]">
-        근거 자료는 요청 후 협의 스레드에 올려 주세요 · 요청하면 정산이{" "}
+        근거 자료는 요청 후 이슈 스레드에 올려 주세요 · 요청하면 정산이{" "}
         <B>전액 보류</B>되고, 차액을 먼저 지급하지 않아요 · 브랜드가 동의하면
         바로 반영되고 <B>{policy.adjustmentDeadlineBusinessDays}영업일</B> 안에
         합의가 없으면 원래 금액으로 확정돼요

@@ -2,10 +2,12 @@ import EmptyState from "@/common/components/EmptyState/EmptyState"
 import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import Btn from "@/features/contracts/components/shared/Btn"
 import { INPUT_CLASS } from "@/features/contracts/components/shared/styles"
-import { SETTLEMENT_STATUS_LABEL } from "@/features/settlement/constants/params"
+import {
+  SETTLEMENT_CHIP_ORDER,
+  SETTLEMENT_STATUS_LABEL,
+} from "@/features/settlement/constants/params"
 import {
   SETTLEMENT_ALL_STATUSES,
-  SETTLEMENT_STATUSES,
   type CreatorBusinessType,
   type SettlementListParams,
   type SettlementStatus,
@@ -28,7 +30,7 @@ import type { ReactNode } from "react"
 export const SETTLEMENT_PAGE_CLASS = "leading-[1.6]"
 
 export const SETTLEMENT_DESCRIPTION =
-  "공구별 내 리워드가 어떻게 계산되고 언제 지급되는지 확인합니다."
+  "공구별 내 리워드가 어떻게 계산되고 언제 지급되는지 확인해요."
 
 /** 시안 `.page-h` — 셸 H1 대신 화면이 제목 · 설명을 그린다 */
 export function SettlementPageHeader(props: {
@@ -59,8 +61,13 @@ export function SettlementKpis(props: {
   summary: SettlementSummary | undefined
   /** 내 세무 구분 — 사업자의 실지급액은 리워드 + 부가세라 「세후」라고 적으면 틀린 말이 된다 */
   businessType: CreatorBusinessType | null
+  /**
+   * 지급 실패 건수(L3) — 「N건 · 지급 실패 1건 재지급 예정」. 시안은 지급 예정 금액 · 건수에 다시 보낼 몫을
+   * 넣지만, 지금 서버 KPI는 실패 행을 빼고 센다(Z-8 ① · 61 5-2 서버 대기) — 금액은 서버 값 그대로 두고 말만 붙인다.
+   */
+  failedCount: number
 }) {
-  const { summary, businessType } = props
+  const { summary, businessType, failedCount } = props
   const business = businessType === "BUSINESS"
   const paid = summary?.totalPaid
   const scheduled = summary?.payoutScheduled
@@ -85,12 +92,19 @@ export function SettlementKpis(props: {
         label="지급 예정"
         value={formatWonOrDash(scheduled?.amount ?? null)}
         sub={
-          scheduledCount > 0
-            ? scheduled?.nearestDate
-              ? `${scheduledCount}건 · ${formatMonthDay(scheduled.nearestDate)} 지급 예정`
-              : // 예정 건이 전부 보류(BLOCKED)면 날짜가 없다 — 사업자 = 세금계산서 · 비사업자 = 주민등록번호
-                `${scheduledCount}건 · ${business ? "세금계산서 확인 후 지급" : "주민등록번호 등록 후 지급"}`
-            : "예정 없음"
+          failedCount > 0
+            ? [
+                scheduledCount > 0 && `${scheduledCount}건`,
+                `지급 실패 ${failedCount}건 재지급 예정`,
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : scheduledCount > 0
+              ? scheduled?.nearestDate
+                ? `${scheduledCount}건 · ${formatMonthDay(scheduled.nearestDate)} 지급 예정`
+                : // 예정 건이 전부 보류(BLOCKED)면 날짜가 없다 — 사업자 = 세금계산서 · 비사업자 = 주민등록번호
+                  `${scheduledCount}건 · ${business ? "세금계산서 확인 후 지급" : "주민등록번호 등록 후 지급"}`
+              : "예정 없음"
         }
       />
       <Kpi
@@ -154,11 +168,11 @@ export function SettlementFilters(props: {
     onReset,
   } = props
   const selected = ([] as Array<SettlementStatus>).concat(params.status)
-  // 분배 실패는 시안 칩에 없지만 건이 있으면 개수와 함께 보인다(12-19 운영 점검)
-  const chipStatuses: ReadonlyArray<SettlementStatus> =
-    (statusCounts?.PAYOUT_FAILED ?? 0) > 0
-      ? SETTLEMENT_ALL_STATUSES
-      : SETTLEMENT_STATUSES
+  // 지급 실패 칩은 건이 있을 때만 보인다(시안 10 L3 · 지급 예정과 지급 완료 사이)
+  const chipStatuses = SETTLEMENT_CHIP_ORDER.filter(
+    status =>
+      status !== "PAYOUT_FAILED" || (statusCounts?.PAYOUT_FAILED ?? 0) > 0
+  )
 
   const toggle = (status: SettlementStatus) => {
     const has = selected.includes(status)
@@ -276,11 +290,11 @@ export function SettlementEmptyState(props: {
   if (hasCondition) {
     return (
       <EmptyState
-        title="검색 조건에 맞는 정산 내역이 없습니다"
+        title="검색 조건에 맞는 정산 내역이 없어요"
         description={
           keyword
-            ? `“${keyword}”에 해당하는 공구명 · 브랜드명이 없습니다. 상태 조건도 함께 확인해 주세요.`
-            : "선택한 상태에 해당하는 정산 내역이 없습니다."
+            ? `“${keyword}”에 해당하는 공구명 · 브랜드명이 없어요. 상태 조건도 함께 확인해 주세요.`
+            : "선택한 상태에 해당하는 정산 내역이 없어요."
         }
         action={
           <Btn variant="secondary" onClick={onReset}>
@@ -293,7 +307,7 @@ export function SettlementEmptyState(props: {
 
   return (
     <EmptyState
-      title="정산 내역이 없습니다"
+      title="아직 정산 내역이 없어요"
       description={
         <>
           공구가 종료되고{" "}
@@ -302,7 +316,7 @@ export function SettlementEmptyState(props: {
           <b className="font-semibold">
             {policy.settlementReviewBusinessDays}영업일 확인 기간
           </b>
-          을 거쳐 자동 확정됩니다.
+          을 거쳐 자동 확정돼요.
         </>
       }
       action={

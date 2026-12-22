@@ -14,7 +14,6 @@ import type { CreatorPerformanceDetail } from "@/features/performance/types"
 import {
   NOT_READY,
   REPORT_AVAILABLE,
-  downloadReportMock,
   stageDates,
 } from "@/features/performance/utils/devFill"
 import {
@@ -26,7 +25,14 @@ import {
 } from "@/features/performance/utils/format"
 import { cn } from "@/lib/utils"
 import { Download } from "lucide-react"
-import type { ReactNode } from "react"
+import { lazy, Suspense, useState, type ReactNode } from "react"
+
+/** R1 성과 보고서 미리보기 — 개발 서버에서만 불러온다(배포본 번들에 목업 보고서가 실리지 않게) */
+const PerformanceReportPreview = REPORT_AVAILABLE
+  ? lazy(
+      () => import("@/features/performance/components/report/PerformanceReport")
+    )
+  : null
 
 /*
   09 성과 관리 상세 오른쪽 고정 패널(K3) — 상태 문장 → 내 리워드(판매 리워드 + 고정 지급비 합산 · 세전 · 계약 기준)
@@ -35,8 +41,9 @@ import type { ReactNode } from "react"
   돈은 정산 행 그대로다(서버) — 확정 전에는 합계 대신 「정산 후 확정」 · 「합의 후 확정」을 그린다.
   성과 화면은 해석 화면이라 조정 응답 버튼이 없다 — [이슈 스레드 열기]로만 보낸다.
 
-  [성과 보고서 다운로드]는 집계 중 · 조정 협의 중 비활성. 보고서 API가 없어 개발 서버만 목업으로 동작하고
-  배포본은 「준비 중」으로 잠근다(`utils/devFill.ts`).
+  [성과 보고서 다운로드]는 집계 중 · 조정 협의 중 비활성. 보고서 API(AD · 설계서 63)가 없어 개발 서버만
+  R1 견본 틀의 미리보기(인쇄 → PDF 저장)를 열고 배포본은 「준비 중」으로 잠근다(`utils/devFill.ts`).
+  지급 실패는 정산 화면의 일이라 성과에서는 「정산 완료」로 본다(1220 · `utils/status.ts`).
 */
 
 /** 시안 `.rp .row` — 패널 금액 내역 한 줄 */
@@ -105,7 +112,10 @@ export function PerformancePanel(props: {
   const { groupBuy, reward, notice } = detail
   const status = groupBuy.status
   const stage = reward.stage
-  const settled = status === "SETTLED" || status === "PAYOUT_FAILED"
+  const [reportOpen, setReportOpen] = useState(false)
+  const settled = status === "SETTLED"
+  /** 1220 — 지급이 실패해도 성과는 「정산 완료」 · 지급 상황은 정산 관리로 보낸다 */
+  const payoutTrouble = reward.settlementStatusLabel?.includes("실패") ?? false
   const adjusting = status === "ADJUSTING"
   // 집계 중 안에서도 정산 행이 생겼으면(정산 확인 · 지급 예정) 2단계에 와 있다
   const reviewing =
@@ -154,17 +164,16 @@ export function PerformancePanel(props: {
     sub = reward.adjustmentDeadlineAt
       ? `${formatKstMonthDay(reward.adjustmentDeadlineAt)}까지 합의가 없으면 원래 금액으로 확정돼요 · 응답은 이슈 스레드에서`
       : "응답은 이슈 스레드에서 해요"
-  } else if (status === "PAYOUT_FAILED") {
-    title = "정산은 끝났고 지급을 다시 진행해요"
-    sub = "지급 상황은 정산 관리에서 확인해요"
   } else if (settled && reward.adjustment) {
     title = "조정이 합의돼 정산이 끝났어요"
     sub = `${agreedOn} ${reward.adjustment.agreedProposalLabel}에 양측 동의 · 판매 리워드 ${formatSignedWon(reward.adjustment.delta)}`
   } else if (settled) {
     title = "정산이 끝났어요"
-    sub = dates
-      ? `${dates.paidAt} 지급 · 실지급은 정산 관리에서`
-      : "실지급은 정산 관리에서 확인해요"
+    sub = payoutTrouble
+      ? "지급 상황은 정산 관리에서 확인해요"
+      : dates
+        ? `${dates.paidAt} 지급 · 실지급은 정산 관리에서`
+        : "실지급은 정산 관리에서 확인해요"
   } else if (reviewing) {
     title = "정산을 확인하고 있어요"
     sub = "정산이 확정되면 리워드가 지급돼요"
@@ -278,12 +287,11 @@ export function PerformancePanel(props: {
           },
           {
             label: "정산 완료",
-            meta:
-              status === "PAYOUT_FAILED"
-                ? "지급 다시 진행"
-                : dates
-                  ? `${dates.paidAt} 지급`
-                  : "지급",
+            meta: payoutTrouble
+              ? "지급은 정산 관리에서"
+              : dates
+                ? `${dates.paidAt} 지급`
+                : "지급",
             state: "current",
           },
         ]
@@ -349,19 +357,13 @@ export function PerformancePanel(props: {
       "고정 지급비는 브랜드가 직접 지급해 실지급에 포함되지 않아요 · 성과 보고서는 준비 중이에요"
   else
     fine =
-      "고정 지급비는 브랜드가 직접 지급해 실지급에 포함되지 않아요 · 성과 보고서 = 확정 수치를 PDF 한 장으로"
+      "고정 지급비는 브랜드가 직접 지급해 실지급에 포함되지 않아요 · 성과 보고서 = 확정 수치를 PDF 문서로"
 
   // ---------------------------------------------------------------- 이력(최신이 위)
 
   const history: Array<{ label: string; at: string }> = []
-  if (settled && dates) {
-    history.push({
-      label:
-        status === "PAYOUT_FAILED"
-          ? "리워드 지급 실패"
-          : "정산 완료 · 리워드 지급",
-      at: dates.paidAt,
-    })
+  if (settled && dates && !payoutTrouble) {
+    history.push({ label: "정산 완료 · 리워드 지급", at: dates.paidAt })
   }
   if (reward.adjustment && agreedOn) {
     history.push({
@@ -426,7 +428,7 @@ export function PerformancePanel(props: {
           <PanelButton
             disabled={reportDisabled}
             title={reportTitle}
-            onClick={() => downloadReportMock(groupBuy.groupBuyTitle)}
+            onClick={() => setReportOpen(true)}
           >
             <Download className="size-3.5" aria-hidden />
             성과 보고서 다운로드
@@ -441,6 +443,14 @@ export function PerformancePanel(props: {
         <PanelFine>{fine}</PanelFine>
       </PanelCard>
       <PanelHistory items={history} />
+      {reportOpen && PerformanceReportPreview && (
+        <Suspense fallback={null}>
+          <PerformanceReportPreview
+            detail={detail}
+            onClose={() => setReportOpen(false)}
+          />
+        </Suspense>
+      )}
     </>
   )
 }

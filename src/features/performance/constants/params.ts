@@ -34,7 +34,8 @@ export const PERFORMANCE_STATUS_LABEL: Record<
   COLLECTING: "집계 중",
   ADJUSTING: "조정 협의",
   SETTLED: "정산 완료",
-  PAYOUT_FAILED: "지급 실패",
+  // 화면에는 오지 않는다 — 서비스가 정산 완료로 접는다(Z-8 ⑤)
+  PAYOUT_FAILED: "정산 완료",
 }
 
 /** 서버 톤 → 배지 색(집계 중 중립 · 조정 협의 경고 · 정산 완료 성공 · 지급 실패 위험 — 정보색 없음) */
@@ -78,7 +79,7 @@ export const PERFORMANCE_DEFAULT_MONTHS: PerformanceMonths = 6
 
 export const PERFORMANCE_INITIAL_PARAMS: PerformanceListParams = {
   months: PERFORMANCE_DEFAULT_MONTHS,
-  status: ["COLLECTING", "ADJUSTING", "SETTLED", "PAYOUT_FAILED"],
+  status: ["COLLECTING", "ADJUSTING", "SETTLED"],
   keyword: "",
   sort: "ENDED_DESC",
   page: 1,

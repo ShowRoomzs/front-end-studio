@@ -32,8 +32,10 @@ import {
   evidenceRecipientName,
   isBusiness,
   isCashReceipt,
+  isReceiptAfterPayout,
   isVatInclusive,
-  myPayoutRow,
+  payoutBasisText,
+  payoutFailureOf,
   supplyAndVat,
   withSubject,
   withholdingSplit,
@@ -46,6 +48,7 @@ import {
   formatRatio,
   formatWon,
 } from "@/features/settlement/utils/format"
+import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import { cn } from "@/lib/utils"
 import { X } from "lucide-react"
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react"
@@ -63,6 +66,8 @@ export default function SettlementPanel(props: {
   onRequestAdjustment: () => void
   onOpenThread: () => void
   onOpenPerformance: () => void
+  /** D7 [정산 계좌 확인] — 기본정보 관리 › 정산 계좌 */
+  onOpenAccount: () => void
   onDownloadReceipt: () => void
   isDownloadingReceipt: boolean
   onDownloadInvoiceFile: () => void
@@ -93,6 +98,9 @@ export default function SettlementPanel(props: {
   const b = detail.breakdown
   const hold = settlement.payoutHold
   const paid = status === "PAID" || !!timeline.paidAt
+  const failure = payoutFailureOf(detail)
+  const afterPayout = isReceiptAfterPayout(detail)
+  const policy = usePolicyValues()
   const cashPickerRef = useRef<HTMLInputElement>(null)
 
   // ── 상태 문장 ─────────────────────────────────────
@@ -106,7 +114,12 @@ export default function SettlementPanel(props: {
     if (review?.canRequestAdjustment) {
       due = <InfoDueBadge>{days <= 0 ? "D-DAY" : `D-${days}`}</InfoDueBadge>
       title = "리워드를 확인해 주세요"
-      sub = `${formatMonthDayTime(deadline)}까지 조정 요청할 수 있어요 · 요청이 없으면 다음 날 자동 확정돼요`
+      // Z-11 — 지급일은 「자동 확정일 + 3영업일」(확인 중에는 서버가 날짜를 주지 않는다)
+      sub = `${formatMonthDayTime(deadline)}까지 조정 요청할 수 있어요 · 요청이 없으면 자동 확정되고 ${
+        timeline.payoutDueDate
+          ? formatMonthDay(timeline.payoutDueDate)
+          : payoutBasisText(detail, policy.settlementPayoutBusinessDays)
+      }에 지급돼요`
     } else {
       title = "자동 확정을 기다리고 있어요"
       sub = "확인 기간이 끝났어요 · 곧 원래 금액으로 확정돼요"
@@ -128,6 +141,41 @@ export default function SettlementPanel(props: {
     sub = adjustment
       ? `합의 전까지 지급이 보류돼요 · ${formatMonthDay(adjustment.deadlineAt)}까지 합의가 없으면 원래 금액으로 확정돼요`
       : "합의 전까지 지급이 보류돼요"
+  } else if (failure) {
+    // D7 — 내 리워드 입금이 은행에서 돌아왔다 · 다시 보내는 일은 운영팀(어드민 재분배)
+    title = "지급하지 못했어요"
+    sub = `${
+      failure.failedAt
+        ? `${formatMonthDay(failure.failedAt)} 입금이 은행에서 돌아왔어요`
+        : "입금이 은행에서 돌아왔어요"
+    } · 운영팀이 다시 보내요`
+  } else if (cashReceipt && afterPayout) {
+    // 12.11 순서 — 지급이 끝난 뒤 현금영수증 발급 · 제출 → 브랜드 확인(D6 ~ D6c)
+    switch (cashReceipt.cardStatus) {
+      case "PENDING_INPUT":
+        title = "현금영수증을 발급해 주세요"
+        sub = `${brand} 사업자등록번호로 지출증빙용 현금영수증을 발급하고 파일을 올려 주세요 · 리워드는 ${formatMonthDay(timeline.paidAt)}에 입금됐어요`
+        break
+      case "SUBMITTED":
+        title = `${withSubject(brand)} 확인하고 있어요`
+        sub = `${
+          cashReceipt.autoConfirmAt
+            ? `${formatMonthDay(cashReceipt.autoConfirmAt)}까지 확인이 없으면 자동으로 확인돼요`
+            : "확인 기한이 지나면 자동으로 확인돼요"
+        } · 확인되면 알림으로 알려드려요`
+        break
+      case "REJECTED":
+        title = "현금영수증을 다시 발급해 주세요"
+        sub = "잘못 발급한 현금영수증을 취소하고 다시 발급해 파일을 올려 주세요"
+        break
+      case "VERIFIED":
+        title = "모두 끝났어요"
+        sub =
+          cashReceipt.confirmedBy === "AUTO"
+            ? `${formatMonthDay(timeline.paidAt)}에 입금됐고, 확인 기한이 지나 ${formatMonthDay(cashReceipt.confirmedAt)}에 현금영수증이 자동 확인됐어요`
+            : `${formatMonthDay(timeline.paidAt)}에 입금됐고, ${withSubject(brand)} ${formatMonthDay(cashReceipt.confirmedAt)}에 현금영수증을 확인했어요`
+        break
+    }
   } else if (cashReceipt && !paid) {
     // 간이(발급 불가) 현금영수증 D6 ~ D6c — 확인은 브랜드 · 제출 후 2영업일이 지나면 자동 확인
     switch (cashReceipt.cardStatus) {
@@ -179,9 +227,6 @@ export default function SettlementPanel(props: {
         sub = `세금계산서가 승인됐어요 · ${formatMonthDay(taxInvoice.verifiedAt)}`
         break
     }
-  } else if (status === "PAYOUT_FAILED" && !paid) {
-    title = "지급을 다시 진행하고 있어요"
-    sub = `지급 중 문제가 생겨 다시 지급할 예정이에요 · 내 몫 ${myPayoutRow(detail)?.statusLabel ?? "확인 중"}`
   } else if (paid) {
     title = "지급이 끝났어요"
     sub = [
@@ -207,8 +252,9 @@ export default function SettlementPanel(props: {
   }
 
   // ── 실지급액 ──────────────────────────────────────
-  const amountLabel =
-    status === "REVIEWING"
+  const amountLabel = failure
+    ? "보내지 못한 금액"
+    : status === "REVIEWING"
       ? "실지급액 · 확정 후 지급"
       : status === "ADJUSTING"
         ? "실지급액 · 원래 금액 기준"
@@ -217,6 +263,8 @@ export default function SettlementPanel(props: {
           : "실지급액"
 
   const amountRows: Array<[string, string]> = (() => {
+    // D7 — 사유 한 줄(서버 사유 값이 생기기 전 배포본은 줄 없음)
+    if (failure) return failure.reason ? [["사유", failure.reason]] : []
     if (status === "ADJUSTING" && adjustment) {
       const rows: Array<[string, string]> = []
       if (adjustment.myLatestAmount !== null) {
@@ -260,8 +308,9 @@ export default function SettlementPanel(props: {
   })()
 
   // ── 현금영수증 할 일(D6 ~ D6c) ───────────────────
+  // 옛 순서(확인 후 지급)는 지급 전에만, 12.11 순서는 지급 뒤에 올린다
   const cashEditable =
-    !paid &&
+    (!paid || afterPayout) &&
     !!cashReceipt &&
     (cashReceipt.cardStatus === "PENDING_INPUT" ||
       cashReceipt.cardStatus === "REJECTED")
@@ -271,7 +320,7 @@ export default function SettlementPanel(props: {
     switch (cashReceipt.cardStatus) {
       case "PENDING_INPUT":
       case "REJECTED":
-        if (paid) return null
+        if (paid && !afterPayout) return null
         return (
           <>
             {cashReceipt.cardStatus === "REJECTED" && (
@@ -387,6 +436,26 @@ export default function SettlementPanel(props: {
 
   // ── 버튼 ──────────────────────────────────────────
   const actions: ReactNode = (() => {
+    if (failure) {
+      return (
+        <>
+          <Btn
+            variant="primary"
+            className="w-full"
+            onClick={props.onOpenAccount}
+          >
+            정산 계좌 확인
+          </Btn>
+          <Btn
+            variant="secondary"
+            className="w-full"
+            onClick={props.onOpenPerformance}
+          >
+            성과 관리에서 보기
+          </Btn>
+        </>
+      )
+    }
     if (status === "REVIEWING") {
       return (
         <Btn
@@ -407,7 +476,7 @@ export default function SettlementPanel(props: {
           disabled={!adjustment}
           onClick={props.onOpenThread}
         >
-          협의 스레드 열기
+          이슈 스레드 열기
         </Btn>
       )
     }
@@ -472,13 +541,16 @@ export default function SettlementPanel(props: {
   })()
 
   const fine: ReactNode = (() => {
+    if (failure) {
+      return "계좌가 바뀌었으면 기본정보 관리 › 정산 계좌에서 변경을 요청해 주세요 · 다시 보내면 알림으로 알려 드려요"
+    }
     if (status === "REVIEWING") {
       return review?.canRequestAdjustment
         ? "요청하면 이 공구 정산이 전액 보류되고 브랜드와 이슈 스레드가 열려요"
         : null
     }
     if (status === "ADJUSTING") {
-      return "동의 · 다른 금액 제안 · 요청 철회는 협의 스레드에서 해요"
+      return "동의 · 다른 금액 제안 · 요청 철회는 이슈 스레드에서 해요"
     }
     if (business) return null
     if (paid) {
@@ -497,7 +569,7 @@ export default function SettlementPanel(props: {
         {cashTask}
         <PanelAmount
           label={amountLabel}
-          amount={formatWon(b.creatorPayoutAmount)}
+          amount={formatWon(failure ? failure.amount : b.creatorPayoutAmount)}
           sub={
             amountRows.length > 0 ? (
               <span className="flex flex-col gap-0.5">

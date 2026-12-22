@@ -16,8 +16,8 @@ import {
   PERFORMANCE_STATUS_LABEL,
   REWARD_STAGE_LABEL,
 } from "@/features/performance/constants/params"
+import { VISIBLE_PERFORMANCE_STATUSES } from "@/features/performance/utils/status"
 import {
-  CREATOR_PERFORMANCE_STATUSES,
   type CreatorPerformanceListItem,
   type CreatorPerformanceStatus,
   type CreatorPerformanceSummary,
@@ -165,7 +165,7 @@ export function PerformanceKpis(props: {
  * 시안 `.filt` — 상태(체크박스 다중선택 · 건수 병기) / 검색(공구명 · 브랜드명 한 칸).
  * 검색어는 [검색] · Enter로 적용하고 [초기화]가 두 축을 함께 되돌린다. 상태는 하나는 남긴다 —
  * 전부 끄면 「전체」와 같은데 화면은 아무것도 고르지 않은 것처럼 보인다(정산 관리 · 파트너센터 성과와 같은 규칙).
- * 지급 실패(서버 상태 · 시안에 없음)는 건수가 있을 때만 칩을 보인다 — 숨은 동안은 켜진 채로 둔다.
+ * 칩은 시안 3종 — 서버의 지급 실패는 정산 완료에 들어 있다(Z-8 ⑤ · `utils/status.ts`).
  */
 export function PerformanceFilters(props: {
   status: Array<CreatorPerformanceStatus>
@@ -186,9 +186,7 @@ export function PerformanceFilters(props: {
     onReset,
   } = props
 
-  const visible = CREATOR_PERFORMANCE_STATUSES.filter(
-    item => item !== "PAYOUT_FAILED" || (statusCounts?.[item] ?? 0) > 0
-  )
+  const visible = VISIBLE_PERFORMANCE_STATUSES
 
   const toggle = (target: CreatorPerformanceStatus) => {
     const has = status.includes(target)
@@ -197,7 +195,7 @@ export function PerformanceFilters(props: {
     onStatusChange(
       has
         ? status.filter(item => item !== target)
-        : CREATOR_PERFORMANCE_STATUSES.filter(
+        : VISIBLE_PERFORMANCE_STATUSES.filter(
             item => item === target || status.includes(item)
           )
     )
@@ -423,7 +421,7 @@ export function ListTip() {
   return (
     <div className="mt-3 text-[11px] leading-[1.7] text-sz-n-500">
       집계 중인 공구는 수치가 <B>예정값</B>으로 보여요 — 주문 처리가 모두 끝나면
-      확정돼요. 진행 중인 공구는 <B>공구 관리</B>에서 확인합니다.
+      확정돼요. 진행 중인 공구는 <B>공구 관리</B>에서 확인해요.
     </div>
   )
 }
@@ -433,10 +431,11 @@ export function NoEndedGroupBuy(props: { onGoGroupBuy: () => void }) {
   return (
     <div className="rounded-[8px] border border-sz-n-200 bg-white p-4">
       <EmptyState
-        title="공구 종료 후 성과가 집계됩니다"
+        title="아직 집계된 성과가 없어요"
         description={
           <>
-            진행 중인 공구는 <B>공구 관리</B>에서 확인할 수 있습니다.
+            공구가 끝나고 주문 처리가 마무리되면 여기에 쌓여요 · 진행 중인
+            공구는 <B>공구 관리</B>에서 확인해요
           </>
         }
         action={
@@ -453,11 +452,11 @@ export function NoEndedGroupBuy(props: { onGoGroupBuy: () => void }) {
 export function NoMatch(props: { keyword: string; onReset: () => void }) {
   return (
     <EmptyState
-      title="검색 조건에 맞는 공구가 없습니다"
+      title="검색 조건에 맞는 공구가 없어요"
       description={
         props.keyword
-          ? `“${props.keyword}”에 해당하는 공구명 · 브랜드명이 없습니다. 상태 조건도 함께 확인해 주세요.`
-          : "선택한 상태에 해당하는 공구가 없습니다."
+          ? `“${props.keyword}”에 해당하는 공구명 · 브랜드명이 없어요. 상태 조건도 함께 확인해 주세요.`
+          : "선택한 상태에 해당하는 공구가 없어요."
       }
       action={
         <Btn variant="secondary" onClick={props.onReset}>
@@ -471,7 +470,7 @@ export function NoMatch(props: { keyword: string; onReset: () => void }) {
 export function LoadFailed(props: { onRetry: () => void }) {
   return (
     <EmptyState
-      title="성과를 불러오지 못했습니다"
+      title="성과를 불러오지 못했어요"
       description="잠시 후 다시 시도해 주세요."
       action={
         <Btn variant="primary" onClick={props.onRetry}>

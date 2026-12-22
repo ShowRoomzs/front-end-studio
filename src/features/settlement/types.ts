@@ -28,7 +28,7 @@ export const SETTLEMENT_STATUSES = [
 ] as const
 
 /**
- * 서버가 내리는 상태 전부 — 시안 칩 4종 + 분배 실패. 분배 실패는 건이 있을 때만 칩으로 보이고,
+ * 서버가 내리는 상태 전부 — 시안 칩 4종 + 지급 실패(L3). 지급 실패는 건이 있을 때만 칩으로 보이고,
  * 「전체」(파라미터 없음) 판정에 들어가야 칩을 하나 꺼도 목록에서 빠지지 않는다(12-19 운영 점검).
  */
 export const SETTLEMENT_ALL_STATUSES = [
@@ -37,8 +37,9 @@ export const SETTLEMENT_ALL_STATUSES = [
 ] as const
 
 /**
- * 서버 `SettlementStatus` 5종 — 「분배 실패」(PAYOUT_FAILED)는 2026-11-10부터 수취자 화면에도 그대로 온다
- * (예전에는 지급 완료로 접었다). 칩은 4종이라 칩에는 없고, 배지 · 상세는 서버 라벨 · 톤 그대로 그린다.
+ * 서버 `SettlementStatus` 5종. PAYOUT_FAILED는 서버 라벨이 아직 「분배 실패」라 화면은 「지급 실패」(위험색)로
+ * 그린다(1220 Z-8 · 서버 라벨 변경은 61 5-2). 지금 서버는 브랜드 몫만 실패해도 정산 전체를 PAYOUT_FAILED로 두므로,
+ * 상세는 내 지급 행으로 다시 판정한다(`settlementService` 정규화 · 목록은 행 정보가 없어 서버 값 그대로).
  */
 export type SettlementStatus =
   (typeof SETTLEMENT_STATUSES)[number] | "PAYOUT_FAILED"
@@ -129,6 +130,7 @@ export interface SettlementReviewingKpi {
   nearestDueAt: string | null
 }
 
+/** 서버는 5키를 다 준다(지급 실패 포함 · 0도 키가 있다) — 옛 서버는 PAYOUT_FAILED가 없을 수 있다 */
 export type SettlementStatusCounts = Record<SettlementStatus, number>
 
 /** 인플루언서 전체 기준 — 검색어 · 상태 칩과 무관 */
@@ -191,7 +193,28 @@ export interface SettlementTimeline {
   payoutDueDate: string | null
   /** 「자동 확정 08.28 + 3영업일」 · 「발행 확인 후 + 3영업일」 등 — 서버 문장 */
   payoutDueNote: string | null
+  /**
+   * 지급 예정일 기준(61 5-3 · Z-11 · AA-10) — **서버에 아직 없다**. 오면 「YYYY.MM.DD · 자동 확정일 + 3영업일」의
+   * 뒷말을 이 값으로 고른다. 없으면 상태(확인 중 · 협의 · 세금계산서 확인 전)로 같은 말을 만든다.
+   */
+  payoutDueBasis?: PayoutDueBasis | null
   paidAt: string | null
+}
+
+/** 지급 예정일 기준 — 자동 확정일 · 합의로 확정된 날 · 발행 확인일(각 + 3영업일) */
+export type PayoutDueBasis =
+  "AUTO_CONFIRMED" | "AGREED" | "TAX_INVOICE_VERIFIED"
+
+/**
+ * 내 몫 지급 실패(61 5-2 · Y-14 · Z-8) — **서버에 아직 없다**(지금은 지급 행 상태 FAILED만 온다).
+ * 오면 D7 패널의 보내지 못한 금액 · 사유 · 날짜를 이 값으로 그린다.
+ */
+export interface PayoutFailure {
+  failedAt: string | null
+  amount: number
+  reasonCode: string | null
+  /** 「예금주와 계좌가 맞지 않음」 */
+  reasonLabel: string | null
 }
 
 /** 정산 확인 중에서만 */
@@ -243,8 +266,8 @@ export interface SettlementBreakdown {
 export type SettlementPayee = "BRAND" | "CREATOR" | "PLATFORM"
 
 /**
- * 수취자별 지급 상태. 스튜디오에서는 내 행 실패만 FAILED(「지급 확인 중」)로 오고 브랜드 행 실패는
- * SCHEDULED로 접힌다.
+ * 수취자별 지급 상태. 실패는 누구 행이든 그대로 FAILED(「지급 실패 · 재지급 예정」)로 온다(서버 2026-11-10) —
+ * 그래서 화면 상태는 내 행(CREATOR)으로 다시 판정한다(Z-8 ③).
  */
 export type PayoutStatus =
   | "WAITING"
@@ -499,6 +522,8 @@ export interface SettlementDetail {
   /** 증빙 = 현금영수증 ∧ 확정 후만 · 그 밖 null */
   cashReceipt: SettlementCashReceipt | null
   items: SettlementItems
+  /** 내 몫 지급 실패 — 서버 미제공(61 5-2) · 없으면 내 지급 행(FAILED)과 금액으로 그린다 */
+  payoutFailure?: PayoutFailure | null
 }
 
 // ── 증빙 제출(3-1 · 12.09 · 12.10) ───────────────────

@@ -22,6 +22,7 @@ import {
   PAYOUT_HOLD_SANCTION_LABEL,
   WITHHOLDING_FILING_TEXT,
 } from "@/features/settlement/constants/params"
+import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import { useGetSettlementItems } from "@/features/settlement/hooks/useSettlementQueries"
 import type {
   AmountCount,
@@ -33,7 +34,9 @@ import {
   isCashReceipt,
   isVatInclusive,
   myPayoutRow,
+  payoutBasisText,
   payoutDue,
+  payoutFailureOf,
   supplyAndVat,
   withholdingRatio,
   withholdingSplit,
@@ -72,7 +75,7 @@ const NO_CLAWBACK_TEXT =
 
 /**
  * 조정 내역 — 스레드를 열지 않고도 어디까지 왔는지(요청 · 최근 제안 · 합의). 서버는 협의가 끝난 뒤에도
- * 이력으로 내린다. 응답 버튼은 두지 않는다(응답은 협의 스레드에서만).
+ * 이력으로 내린다. 응답 버튼은 두지 않는다(응답은 이슈 스레드에서만).
  */
 export function AdjustmentCard({ detail }: Props) {
   const adjustment = detail.adjustment
@@ -183,7 +186,7 @@ export function AdjustmentCard({ detail }: Props) {
       </TbTable>
       {open && (
         <K3Note>
-          동의 · 다른 금액 제안 · 요청 철회는 협의 스레드에서만 할 수 있어요 ·
+          동의 · 다른 금액 제안 · 요청 철회는 이슈 스레드에서만 할 수 있어요 ·
           철회하면 원래 금액으로 바로 확정돼요 · 운영팀은 열람만 해요
         </K3Note>
       )}
@@ -220,7 +223,20 @@ export function AmountCard({ detail }: Props) {
   const { supply, vat } = supplyAndVat(detail)
   const withholding = withholdingSplit(detail)
 
-  const conclusion = reviewing ? (
+  const failure = payoutFailureOf(detail)
+  const conclusion = failure ? (
+    // D7 — 입금이 돌아와 같은 금액을 다시 보낸다
+    business ? (
+      <>
+        <Em>{formatWon(b.creatorPayoutAmount)}</Em>을 다시 보내요
+      </>
+    ) : (
+      <>
+        판매 리워드 {formatWon(b.rewardAmount)}에서 원천징수를 뺀{" "}
+        <Em>{formatWon(b.creatorPayoutAmount)}</Em>을 다시 보내요
+      </>
+    )
+  ) : reviewing ? (
     <>
       주문이 모두 끝나 <Em>{formatWon(b.rewardAmount)}</Em>으로 확정됐어요 ·{" "}
       {business ? "원천징수 없이 받아요" : "원천징수만 빠져요"}
@@ -362,13 +378,10 @@ export function AmountCard({ detail }: Props) {
 
 // ── 지급 경로 ────────────────────────────────────────
 
-/** 내 행 상태 색 — 내 돈이 멈춘 상태(보류 · 발행 필요 · 지급 확인 중)는 경고 · 문구는 서버 `statusLabel` */
+/** 내 행 상태 색 — 지급 실패는 위험(D7 · 내가 계좌를 확인할 일) · 내 돈이 멈춘 상태(보류 · 발행 필요)는 경고 */
 function myRowToneClass(row: SettlementPayoutRow) {
-  if (
-    row.status === "BLOCKED" ||
-    row.status === "HELD" ||
-    row.status === "FAILED"
-  ) {
+  if (row.status === "FAILED") return "text-sz-danger-text"
+  if (row.status === "BLOCKED" || row.status === "HELD") {
     return "text-sz-warning-text"
   }
   return undefined
@@ -386,15 +399,24 @@ export function PayoutRouteCard({ detail }: Props) {
   const paidAt = detail.timeline.paidAt
   const mine = myPayoutRow(detail)
   const amount = mine?.amount ?? detail.breakdown.creatorPayoutAmount
+  const failed = !!payoutFailureOf(detail)
 
   return (
     <K3Card
       title="지급 경로"
       aside="지급 대행 SHOWROOMZ"
       conclusion={
-        <>
-          소비자 결제금은 PG에서 나뉘고, <Em>내 몫만</Em> 내 계좌로 들어와요
-        </>
+        failed ? (
+          // D7
+          <>
+            내 몫 <Em>{formatWon(amount)}</Em>이 은행에서 돌아왔어요 · 운영팀이
+            다시 보내요
+          </>
+        ) : (
+          <>
+            소비자 결제금은 PG에서 나뉘고, <Em>내 몫만</Em> 내 계좌로 들어와요
+          </>
+        )
       }
     >
       <TbTable>
@@ -443,9 +465,11 @@ export function PayoutRouteCard({ detail }: Props) {
               </td>
               {/* 12.10 — 신고 주체는 세무 · 법률 회신 전까지 적지 않는다(「SHOWROOMZ가 신고 · 납부」 삭제) */}
               <td className={cn(TB_CELL, TB_NUM)}>
-                {paidAt
-                  ? `${filingMonthDay(paidAt)} 신고 · 납부`
-                  : WITHHOLDING_FILING_TEXT}
+                {failed
+                  ? "다시 보낸 다음 달 10일 신고 · 납부"
+                  : paidAt
+                    ? `${filingMonthDay(paidAt)} 신고 · 납부`
+                    : WITHHOLDING_FILING_TEXT}
               </td>
             </tr>
           )}
@@ -592,26 +616,36 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
   const paidAt = payment?.paidAt ?? timeline.paidAt
   const reviewing = status === "REVIEWING"
   const adjusting = status === "ADJUSTING"
+  const failure = payoutFailureOf(detail)
+  const policy = usePolicyValues()
+  const basis = payoutBasisText(detail, policy.settlementPayoutBusinessDays)
 
-  const aside = reviewing
-    ? `확인 기간 ${formatMonthDay(timeline.createdAt)} – ${formatMonthDay(timeline.reviewDueAt)}`
-    : adjusting
-      ? "지급 보류"
-      : paidAt
-        ? `${formatMonthDay(paidAt)} 입금`
-        : timeline.payoutDueDate
-          ? `${formatMonthDay(timeline.payoutDueDate)} 입금 예정`
-          : hold
-            ? hold.sanction
-              ? PAYOUT_HOLD_SANCTION_LABEL
-              : hold.label
-            : cash
-              ? "브랜드 확인 후 지급"
-              : business
-                ? "세금계산서 확인 후 지급"
-                : undefined
+  const aside = failure
+    ? "입금 실패 · 재지급 예정"
+    : reviewing
+      ? `확인 기간 ${formatMonthDay(timeline.createdAt)} – ${formatMonthDay(timeline.reviewDueAt)}`
+      : adjusting
+        ? "지급 보류"
+        : paidAt
+          ? `${formatMonthDay(paidAt)} 입금`
+          : timeline.payoutDueDate
+            ? `${formatMonthDay(timeline.payoutDueDate)} 입금 예정`
+            : hold
+              ? hold.sanction
+                ? PAYOUT_HOLD_SANCTION_LABEL
+                : hold.label
+              : cash
+                ? "브랜드 확인 후 지급"
+                : business
+                  ? "세금계산서 확인 후 지급"
+                  : undefined
 
-  const due = payoutDue(detail)
+  const serverDue = payoutDue(detail)
+  // 서버가 기준(payoutDueBasis · 61 5-3)을 주면 규칙 문장으로, 아니면 서버 문장(「자동 확정 10.06 + 3영업일 …」) 그대로
+  const due =
+    detail.timeline.payoutDueBasis && basis
+      ? { ...serverDue, basis }
+      : serverDue
   const receipt = detail.withholding
 
   return (
@@ -636,7 +670,12 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
             <InfRow label="자동 확정">
               {formatFullDate(nextDay(timeline.reviewDueAt))} · 요청이 없을 때
             </InfRow>
-            <InfRow label="지급 예정일">자동 확정 후 다음 지급일</InfRow>
+            {/* Z-11 — 「YYYY.MM.DD · 자동 확정일 + 3영업일」 · 확인 중에는 서버가 날짜를 주지 않아 기준만 */}
+            <InfRow label="지급 예정일">
+              {timeline.payoutDueDate
+                ? `${formatFullDate(timeline.payoutDueDate)} · ${basis}`
+                : basis}
+            </InfRow>
           </>
         )}
         {adjusting && (
@@ -651,7 +690,7 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
                 금액으로 확정
               </InfRow>
             )}
-            <InfRow label="지급 예정일">합의 · 기한 만료 후 다음 지급일</InfRow>
+            <InfRow label="지급 예정일">{basis}</InfRow>
           </>
         )}
         {!reviewing && !adjusting && (
@@ -667,7 +706,19 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
               {timeline.confirmReason &&
                 ` · ${CONFIRM_REASON_TEXT[timeline.confirmReason]}`}
             </InfRow>
-            {paidAt ? (
+            {failure ? (
+              // D7 — 보낸 날 · 돌아온 이유
+              <>
+                <InfRow label="지급한 날">
+                  {failure.failedAt
+                    ? `${formatFullDate(failure.failedAt)} · 은행에서 돌아옴`
+                    : "은행에서 돌아옴"}
+                </InfRow>
+                {failure.reason && (
+                  <InfRow label="실패 사유">{failure.reason}</InfRow>
+                )}
+              </>
+            ) : paidAt ? (
               <InfRow label="지급일">{formatFullDate(paidAt)}</InfRow>
             ) : (
               <InfRow label="지급 예정일">
@@ -680,8 +731,12 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
               </InfRow>
             )}
             <InfRow label="PG 참조번호">
-              {payment?.pgReference ?? (
-                <span className="text-sz-n-500">지급 시 생성</span>
+              {failure ? (
+                <span className="text-sz-n-500">다시 보낼 때 생성</span>
+              ) : (
+                (payment?.pgReference ?? (
+                  <span className="text-sz-n-500">지급 시 생성</span>
+                ))
               )}
             </InfRow>
           </>
@@ -696,9 +751,11 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
         {!business && (
           <InfRow label="증빙">
             {/* 12.10 — 원천징수의무자 = 브랜드(소득세법 제127조②) · 발급은 위임받은 SHOWROOMZ */}
-            {status === "PAID" && receipt
-              ? `원천징수영수증 · 원천징수의무자 ${detail.settlement.brandName} · SHOWROOMZ가 위임받아 발급${receipt.receiptAvailable ? "" : " · 만드는 중"}`
-              : "원천징수영수증 · 지급 완료 시 발급"}
+            {failure
+              ? "원천징수영수증 · 다시 보낸 뒤 발급"
+              : status === "PAID" && receipt
+                ? `원천징수영수증 · 원천징수의무자 ${detail.settlement.brandName} · SHOWROOMZ가 위임받아 발급${receipt.receiptAvailable ? "" : " · 만드는 중"}`
+                : "원천징수영수증 · 지급 완료 시 발급"}
           </InfRow>
         )}
       </InfGrid>

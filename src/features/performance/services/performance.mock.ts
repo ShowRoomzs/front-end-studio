@@ -136,7 +136,7 @@ const LIST_ROWS: Array<CreatorPerformanceListItem> = [
     confirmedSalesAmount: 5480000,
     confirmedQuantity: 274,
     conversionRate: 5.8,
-    myRewardAmount: 1003600,
+    myRewardAmount: 948000,
   }),
   row({
     groupBuyId: 27,
@@ -349,8 +349,8 @@ const SETTLED: CreatorPerformanceDetail = {
   rewardBar: {
     salesReward: {
       stage: "CONFIRMED",
-      amount: 603600,
-      originalAmount: 603600,
+      amount: 548000,
+      originalAmount: 548000,
       note: SALES_REWARD_NOTE,
     },
     fixedFee: {
@@ -361,7 +361,7 @@ const SETTLED: CreatorPerformanceDetail = {
     },
     totalReward: {
       stage: "CONFIRMED",
-      amount: 1003600,
+      amount: 948000,
       originalAmount: null,
       note: "판매 리워드 + 고정 지급비",
     },
@@ -369,7 +369,7 @@ const SETTLED: CreatorPerformanceDetail = {
   kpi: {
     myReward: {
       stage: "CONFIRMED",
-      amount: 1003600,
+      amount: 948000,
       originalAmount: null,
       note: "판매 리워드 + 고정 지급비",
     },
@@ -454,8 +454,8 @@ const SETTLED: CreatorPerformanceDetail = {
         orders: 251,
         confirmedQuantity: 220,
         confirmedAmount: 4400000,
-        rewardRate: 12.0,
-        rewardAmount: 528000,
+        rewardRate: 10.0,
+        rewardAmount: 440000,
       },
       {
         productId: 502,
@@ -464,11 +464,11 @@ const SETTLED: CreatorPerformanceDetail = {
         orders: 62,
         confirmedQuantity: 54,
         confirmedAmount: 1080000,
-        rewardRate: 7.0,
-        rewardAmount: 75600,
+        rewardRate: 10.0,
+        rewardAmount: 108000,
       },
     ],
-    contractRewardAmount: 603600,
+    contractRewardAmount: 548000,
     adjustmentDelta: null,
     highlights: {
       mostViewed: {
@@ -484,7 +484,7 @@ const SETTLED: CreatorPerformanceDetail = {
       topReward: {
         productId: 501,
         productName: "데일리 선크림 50ml",
-        basis: "528,000원 · 판매 리워드의 87%",
+        basis: "440,000원 · 판매 리워드의 80%",
       },
     },
   },
@@ -538,16 +538,16 @@ const SETTLED: CreatorPerformanceDetail = {
   reward: {
     stage: "CONFIRMED",
     confirmedSalesAmount: 5480000,
-    originalRewardAmount: 603600,
+    originalRewardAmount: 548000,
     myRequest: null,
     counterProposal: null,
     adjustment: null,
-    finalRewardAmount: 603600,
+    finalRewardAmount: 548000,
     fixedFeeAmount: 400000,
-    totalRewardAmount: 1003600,
+    totalRewardAmount: 948000,
     payout: {
       businessType: "INDIVIDUAL",
-      amount: 583682,
+      amount: 529916,
       note: PAYOUT_NOTE_INDIVIDUAL,
     },
     settlementId: 26,
@@ -891,7 +891,7 @@ const COLLECTING: CreatorPerformanceDetail = {
     salesReward: {
       stage: "AFTER_SETTLEMENT",
       amount: null,
-      originalAmount: 677400,
+      originalAmount: 918000,
       note: `${SALES_REWARD_NOTE} · 예정`,
     },
     fixedFee: {
@@ -995,8 +995,8 @@ const COLLECTING: CreatorPerformanceDetail = {
         orders: 288,
         confirmedQuantity: 249,
         confirmedAmount: 4980000,
-        rewardRate: 12.0,
-        rewardAmount: 597600,
+        rewardRate: 15.0,
+        rewardAmount: 747000,
       },
       {
         productId: 592,
@@ -1005,11 +1005,11 @@ const COLLECTING: CreatorPerformanceDetail = {
         orders: 70,
         confirmedQuantity: 57,
         confirmedAmount: 1140000,
-        rewardRate: 7.0,
-        rewardAmount: 79800,
+        rewardRate: 15.0,
+        rewardAmount: 171000,
       },
     ],
-    contractRewardAmount: 677400,
+    contractRewardAmount: 918000,
     adjustmentDelta: null,
     highlights: {
       mostViewed: {
@@ -1025,7 +1025,7 @@ const COLLECTING: CreatorPerformanceDetail = {
       topReward: {
         productId: 591,
         productName: "하이드라 앰플 30ml",
-        basis: "597,600원 · 판매 리워드의 88%",
+        basis: "747,000원 · 판매 리워드의 81%",
       },
     },
   },
@@ -1079,7 +1079,7 @@ const COLLECTING: CreatorPerformanceDetail = {
   reward: {
     stage: "AFTER_SETTLEMENT",
     confirmedSalesAmount: 6120000,
-    originalRewardAmount: 677400,
+    originalRewardAmount: 918000,
     myRequest: null,
     counterProposal: null,
     adjustment: null,
@@ -1121,7 +1121,7 @@ const REVIEWING: CreatorPerformanceDetail = {
     salesReward: {
       stage: "AFTER_SETTLEMENT",
       amount: null,
-      originalAmount: 603600,
+      originalAmount: 548000,
       note: SALES_REWARD_NOTE,
     },
     totalReward: {
@@ -1157,11 +1157,11 @@ const SPARSE: CreatorPerformanceDetail = {
   rewardBar: {
     ...SETTLED.rewardBar,
     fixedFee: { ...SETTLED.rewardBar.fixedFee, amount: 0 },
-    totalReward: { ...SETTLED.rewardBar.totalReward, amount: 603600 },
+    totalReward: { ...SETTLED.rewardBar.totalReward, amount: 548000 },
   },
   kpi: {
     ...SETTLED.kpi,
-    myReward: { ...SETTLED.kpi.myReward, amount: 603600 },
+    myReward: { ...SETTLED.kpi.myReward, amount: 548000 },
     genderRatio: null,
   },
   traffic: { ...SETTLED.traffic, post: null },
@@ -1178,7 +1178,7 @@ const SPARSE: CreatorPerformanceDetail = {
   reward: {
     ...SETTLED.reward,
     fixedFeeAmount: 0,
-    totalRewardAmount: 603600,
+    totalRewardAmount: 548000,
     payout: {
       businessType: "BUSINESS",
       amount: 663960,

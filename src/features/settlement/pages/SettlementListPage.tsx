@@ -1,4 +1,8 @@
-import { SETTLEMENT_STATUSES } from "@/features/settlement/types"
+import {
+  SETTLEMENT_ALL_STATUSES,
+  SETTLEMENT_STATUSES,
+  type SettlementStatusCounts,
+} from "@/features/settlement/types"
 import { DS_SELECT_CLASS } from "@/common/styles/formControls"
 import Pagination from "@/common/components/Pagination/Pagination"
 import { usePaginationInfo } from "@/common/hooks/usePaginationInfo"
@@ -71,19 +75,28 @@ export default function SettlementListPage() {
     onPageChange: page => updateParam("page", page),
   })
 
-  // 서버 statusCounts에 분배 실패가 없으면(옛 응답) 지금 쪽의 행에서 센다
-  const statusCounts = summary
-    ? {
-        ...summary.statusCounts,
-        PAYOUT_FAILED:
-          summary.statusCounts.PAYOUT_FAILED ??
-          rows.filter(row => row.status === "PAYOUT_FAILED").length,
-      }
+  /*
+    상태 칩 건수 — 서버 요약 값이 기준이고, 지금 보이는 행보다 작으면 행 수로 올린다(하한).
+    12-19 운영에서 지급 실패 행이 하나 있는데 칩이 전부 0이었다(그때 서버 요약이 지급 실패를 세지 않았다 ·
+    main은 5키를 다 센다). 요약이 늦거나 옛 응답이어도 「있는 행이 0건」으로 보이지 않게 한다.
+  */
+  const statusCounts: SettlementStatusCounts | undefined = summary
+    ? (Object.fromEntries(
+        SETTLEMENT_ALL_STATUSES.map(status => [
+          status,
+          Math.max(
+            summary.statusCounts[status] ?? 0,
+            rows.filter(row => row.status === status).length
+          ),
+        ])
+      ) as SettlementStatusCounts)
     : undefined
-  const totalCount = summary
-    ? Object.values(summary.statusCounts).reduce((sum, n) => sum + n, 0)
+  const totalCount = statusCounts
+    ? Object.values(statusCounts).reduce((sum, n) => sum + n, 0)
     : 0
-  const neverHadSettlements = !!summary && totalCount === 0
+  // 「정산이 아예 없음」은 요약 · 목록이 함께 0일 때만(요약만 0이면 표 머리 · 건수가 사라졌다)
+  const neverHadSettlements =
+    !!summary && totalCount === 0 && !!list && list.pageInfo.totalResults === 0
   const hasCondition =
     params.keyword.trim() !== "" ||
     !SETTLEMENT_STATUSES.every(status =>
@@ -99,7 +112,11 @@ export default function SettlementListPage() {
 
       <GuideCard menu="settlement" />
 
-      <SettlementKpis summary={summary} businessType={businessType} />
+      <SettlementKpis
+        summary={summary}
+        businessType={businessType}
+        failedCount={statusCounts?.PAYOUT_FAILED ?? 0}
+      />
 
       <SettlementFilters
         params={params}
