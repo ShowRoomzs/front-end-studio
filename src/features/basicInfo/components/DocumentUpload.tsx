@@ -13,7 +13,7 @@ import type { UploadedDocument } from "@/features/basicInfo/types"
 import { fileBadge, formatFileSize } from "@/features/basicInfo/utils/format"
 
 /** 시안 T3 — 이 탭의 유일한 에러 문구(형식 · 용량). 업로드 박스 바로 밑에 붙는다 */
-const FILE_RULE_ERROR = "jpg · png · pdf 파일만 올릴 수 있고 최대 10MB예요."
+const FILE_RULE_ERROR = "jpg · png · pdf 파일만 올릴 수 있고 최대 20MB예요."
 const UPLOAD_FAILED = "올리지 못했어요. 다시 시도해 주세요."
 
 /**
@@ -107,7 +107,7 @@ export default function DocumentUpload(props: {
         <FileBox
           badge="FILE"
           name={emptyLabel}
-          meta={uploading ? "업로드 중…" : "최대 10MB · jpg, png, pdf"}
+          meta={uploading ? "업로드 중…" : "최대 20MB · jpg, png, pdf"}
           action={pick}
           empty
         />

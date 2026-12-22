@@ -22,8 +22,11 @@ export const BASIC_INFO_TABS: Array<{ value: BasicInfoTab; label: string }> = [
 
 export const DEFAULT_BASIC_INFO_TAB: BasicInfoTab = "settlement"
 
-/** 서류 — 시안 「최대 10MB · jpg, png, pdf」 · 서버 `CREATOR_DOCUMENT`(jpg · jpeg · png · pdf · 10MB) */
-export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
+/**
+ * 사업자 정보 · 정산 계좌 변경 증빙 — 최대 20MB · jpg · jpeg · png · pdf(1220 Y-13 · 두 서비스 공통).
+ * 서버 `CREATOR_DOCUMENT`는 아직 10MB — 올리기 요청 중(12-22). 세금계산서 · 현금영수증은 10MB 그대로(정산 기능)
+ */
+export const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024
 export const DOCUMENT_ALLOWED_EXT = ["jpg", "jpeg", "png", "pdf"]
 export const DOCUMENT_ACCEPT =
   ".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
