@@ -92,6 +92,13 @@ export interface SettlementListItem {
    * 「계정 이용 정지 · 지급 정지」(13 S6 · 어순은 BE 5d6789ec). 보류가 아니면 null
    */
   payoutHold: PayoutHoldView | null
+  /**
+   * 현금영수증 제출 기한(LocalDate · 12.22 요청서 S-4 ① · 시안 10 rev.11 L4) — 지급 뒤 아직 한 번도 올리지 않은 건만.
+   * **서버에 아직 없다**(back-end main 835c5a2e) · 이름은 잠정. 기한 안이면 지급(예정)일 칸에 「09.07까지 제출」
+   */
+  cashReceiptSubmitDueDate?: string | null
+  /** 현금영수증 미제출(기한 지남 · S-4 ③) — 「현금영수증 미제출」(경고색) · 서버에 아직 없다 */
+  cashReceiptOverdue?: boolean | null
 }
 
 /**
@@ -467,6 +474,13 @@ export interface SettlementCashReceipt {
   confirmedBy: CashReceiptConfirmedBy | null
   /** 「브랜드 확인」 · 「자동 확인」 */
   confirmedByLabel: string | null
+  /**
+   * 제출 기한(LocalDate) = 입금된 날부터 5일(달력 · 입금 다음 날이 1일째 · 12.22 요청서 S-4 ①) — 지급 뒤 올리기 전에만.
+   * **서버에 아직 없다**(back-end main 835c5a2e) · 이름은 잠정이고, 오기 전에는 개발 서버만 지급일로 계산해 채운다
+   */
+  submitDueDate?: string | null
+  /** 기한 지남(REQUIRED ∧ 올린 파일 없음 ∧ 오늘 > 기한 · S-4 ③) — D6d 「미제출」 · 서버에 아직 없다 */
+  submitOverdue?: boolean | null
 }
 
 /** 명세 「상태」 열 */

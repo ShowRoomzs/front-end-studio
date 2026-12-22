@@ -12,12 +12,20 @@ import {
 import { subjectJosa } from "@/features/performance/utils/format"
 import type { SettlementDetail } from "@/features/settlement/types"
 import {
+  CASH_RECEIPT_SUBMIT_DAYS,
+  cashReceiptDueOf,
+} from "@/features/settlement/utils/cashReceiptDue"
+import {
   evidenceRecipientName,
   isCashReceipt,
   isReceiptAfterPayout,
   withSubject,
 } from "@/features/settlement/utils/detail"
-import { formatMonthDay, formatWon } from "@/features/settlement/utils/format"
+import {
+  formatFullDate,
+  formatMonthDay,
+  formatWon,
+} from "@/features/settlement/utils/format"
 
 /** 홈택스 · 카드사 입력칸은 숫자만 받는다 — 등록번호 · 금액은 숫자만 복사한다 */
 const digitsOnly = (value: string) => value.replace(/\D/g, "")
@@ -25,7 +33,7 @@ const digitsOnly = (value: string) => value.replace(/\D/g, "")
 const dash = <span className="text-sz-n-500">—</span>
 
 /**
- * 「현금영수증 발급 정보」(시안 10 rev.6 D6 ~ D6c) — 간이과세자(세금계산서 발급 불가) 갈래. 공급받는자 =
+ * 「현금영수증 발급 정보」(시안 10 rev.6 D6 ~ D6c · rev.11 D6d 제출 기한) — 간이과세자(세금계산서 발급 불가) 갈래. 공급받는자 =
  * 공구를 진행한 브랜드(사업자등록번호 · 상호) · 용도 = 지출증빙용 · 금액은 부가세 구분 없이 리워드 전액 한 줄.
  * ⧉는 사업자등록번호 · 금액에만 있고 그 값 하나만 복사한다(시안 `.cvw`).
  *
@@ -46,6 +54,8 @@ export default function CashReceiptInfoCard(props: {
   const { paidAt, payoutDueDate } = detail.timeline
   // 12.11 순서(D6 ~ D6c) — 이미 받은 리워드에 대해 발급한다 · 확인은 지급과 무관
   const afterPayout = isReceiptAfterPayout(detail)
+  // 12.22 S-4 — 지급 뒤 올리기 전에만 「제출 기한」 줄(D6 · D6d)
+  const due = cashReceiptDueOf(detail)
 
   const conclusion = (() => {
     switch (receipt.cardStatus) {
@@ -132,6 +142,14 @@ export default function CashReceiptInfoCard(props: {
           구분 없음 · 간이과세(세금계산서 발급 불가)
         </InfRow>
         <InfRow label="발급일">발급하는 날(오늘)</InfRow>
+        {due && (
+          <InfRow label="제출 기한">
+            {formatFullDate(due.dueDate)} ·{" "}
+            {due.overdue
+              ? "지났어요"
+              : `입금된 날부터 ${CASH_RECEIPT_SUBMIT_DAYS}일 이내`}
+          </InfRow>
+        )}
       </InfGrid>
 
       <K3Note>

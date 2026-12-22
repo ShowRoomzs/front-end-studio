@@ -267,7 +267,8 @@ function ToIndividualForm(props: BusinessTypeChangeModalProps) {
         </li>
         <li>
           <b>확인 중에는 개인사업자로 정산이 계속</b>돼요 — 그 사이 확정된
-          정산은 <b>세금계산서(간이과세자는 현금영수증)를 발행</b>해야 지급돼요
+          정산은 <b>세금계산서를 발행</b>해야 지급돼요(현금영수증 발급 대상은
+          입금된 뒤 5일 안에 발급)
         </li>
         <li>
           승인되면 <b>다음 정산부터</b> SHOWROOMZ가 <b>3.3%를 원천징수</b>한 뒤

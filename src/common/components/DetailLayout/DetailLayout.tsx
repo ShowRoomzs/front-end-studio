@@ -287,11 +287,12 @@ export function PanelAmount(props: {
 }
 
 export type PanelStepState =
-  "done" | "current" | "todo" | "stopped" | "skipped" | "failed"
+  "done" | "current" | "todo" | "stopped" | "skipped" | "failed" | "warning"
 
 /**
  * 진행 단계(시안 `.ck-steps`) — 완료 초록 점 · 현재 인디고(굵게) · 미진행 빈 원 ·
- * 멈춤(종료된 흐름의 마지막) 회색 점 · 건너뜀 취소선 · 실패 위험색 점(정산 지급 실패 `li.x`).
+ * 멈춤(종료된 흐름의 마지막) 회색 점 · 건너뜀 취소선 · 실패 위험색 점(정산 지급 실패 `li.x`) ·
+ * 경고색 점(내가 할 일이 기한을 넘김 — 정산 현금영수증 미제출 `li.w`).
  */
 export function PanelSteps(props: {
   steps: { label: ReactNode; meta?: ReactNode; state: PanelStepState }[]
@@ -313,12 +314,21 @@ export function PanelSteps(props: {
               "text-sz-n-700 before:border-sz-n-400 before:bg-sz-n-400",
             step.state === "skipped" && "text-sz-n-400 line-through",
             step.state === "failed" &&
-              "font-semibold text-sz-danger-text before:border-sz-danger-text before:bg-sz-danger-text"
+              "font-semibold text-sz-danger-text before:border-sz-danger-text before:bg-sz-danger-text",
+            step.state === "warning" &&
+              "font-semibold text-sz-warning-text before:border-sz-warning-text before:bg-sz-warning-text"
           )}
         >
           {step.label}
           {step.meta !== undefined && (
-            <span className="text-[11px] font-normal">{step.meta}</span>
+            <span
+              className={cn(
+                "text-[11px]",
+                step.state === "warning" ? "font-semibold" : "font-normal"
+              )}
+            >
+              {step.meta}
+            </span>
           )}
         </li>
       ))}

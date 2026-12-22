@@ -19,6 +19,10 @@ import {
   type TaxInvoiceSubmitResponse,
 } from "@/features/settlement/types"
 import {
+  withDevCashReceiptDue,
+  withDevCashReceiptList,
+} from "@/features/settlement/utils/cashReceiptDue"
+import {
   normalizeDetail,
   normalizeListItem,
   normalizeSummary,
@@ -163,7 +167,11 @@ export const settlementService = {
       BASE_URL,
       { params: toListSearchParams(params) }
     )
-    return { ...data, content: data.content.map(normalizeListItem) }
+    // 현금영수증 제출 기한 · 미제출(12.22 S-4) — 서버 값이 없어 개발 서버만 목업(utils/cashReceiptDue.ts)
+    return {
+      ...data,
+      content: withDevCashReceiptList(data.content.map(normalizeListItem)),
+    }
   },
 
   /** KPI · 상태 칩 건수 · GNB 배지 — 검색 조건과 무관한 전체 기준 */
@@ -180,7 +188,7 @@ export const settlementService = {
       // 남의 정산 · 없음은 404 — 화면이 「찾을 수 없음」을 그린다
       { suppressErrorToast: true }
     )
-    return normalizeDetail(data)
+    return withDevCashReceiptDue(normalizeDetail(data))
   },
 
   /** 명세 전체(페이지) — 상태와 무관하게 열린다(확인 기간 중 검산용 · 다운로드는 확정 후) */
