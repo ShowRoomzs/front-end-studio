@@ -19,6 +19,8 @@ import type { BaseParams, PageResponse } from "@/common/types/page"
 /**
  * 스튜디오 성과 상태 — 공통 5종을 인플루언서 관점으로 접은 값(저장하지 않는다).
  * `PAYOUT_FAILED`(지급 실패 · 2026-11-10 서버 추가)는 금액은 확정이고 지급만 다시 한다(RewardStage CONFIRMED).
+ * 화면은 「정산 완료」로 묶는다 — 지급 여부는 정산 관리에서만 본다(1220 Z-8 ⑤ · 시안 09 rev.4 ⑥). 서비스가
+ * 응답을 받자마자 SETTLED로 바꾸므로 컴포넌트에는 오지 않는다(`utils/status.ts`).
  */
 export const CREATOR_PERFORMANCE_STATUSES = [
   "COLLECTING",
@@ -204,8 +206,48 @@ export interface PostBlock {
   orders: number
   orderRate: number | null
   likes: number
-  /** 앱에 공유 이벤트가 없어 항상 null(「—」) */
+  /** 앱에 공유 이벤트가 없어 항상 null(「—」) · 화면에서 뺐다(12.15) */
   shares: number | null
+  /*
+    ── 아래는 **서버에 아직 없다**(요청서 AD C · 설계서 63 · 이름은 FE 가안). 오면 그대로 쓰고, 없으면 개발 서버만
+    목업 · 배포본은 「준비 중」(`utils/devFill.ts`).
+  */
+  /** 게시물 제목(콘텐츠 성과 미리보기 한 줄) */
+  title?: string | null
+  /** 게시물 등록 시각(UTC 순간) */
+  postedAt?: string | null
+}
+
+/** 날짜별 조회 · 주문(AD A · 공구 기간 하루 한 줄 · 주문일 기준) — 서버 미제공 */
+export interface DailyContentMetric {
+  /** LocalDate(KST) */
+  date: string
+  postViews: number
+  orders: number
+  /** 그날 주문의 확정 거래액(보고서 07 일자별 추이) */
+  confirmedSalesAmount: number
+}
+
+/** 시간대별 조회 · 주문(AD B · 하루 0 ~ 23시 · KST) — 서버 미제공 */
+export interface HourlyContentMetric {
+  /** LocalDate(KST) */
+  date: string
+  /** 24칸 */
+  views: Array<number>
+  /** 24칸 */
+  orders: Array<number>
+}
+
+/** 옵션별 성과(AD J) — 서버 미제공 · 조회는 상품 단위만 집계라 옵션 줄에는 없다 */
+export interface OptionRow {
+  optionName: string
+  /** 옵션 추가금(원) */
+  extraPrice: number
+  orders: number
+  confirmedQuantity: number
+  confirmedAmount: number
+  rewardRate: number
+  rewardAmount: number
 }
 
 export interface CreatorPerformanceTraffic {
@@ -214,6 +256,10 @@ export interface CreatorPerformanceTraffic {
   sources: Array<SourceItem>
   /** 게시물이 없으면 null */
   post: PostBlock | null
+  /** 서버 미제공(AD A) — 이름은 FE 가안 */
+  daily?: Array<DailyContentMetric> | null
+  /** 서버 미제공(AD B) — 이름은 FE 가안 */
+  hourly?: Array<HourlyContentMetric> | null
 }
 
 export interface CreatorPerformanceFunnel {
@@ -242,6 +288,8 @@ export interface ProductRow {
   /** % (BigDecimal — 12.0) */
   rewardRate: number
   rewardAmount: number
+  /** 옵션별 성과 — 서버 미제공(AD J) · 옵션이 없는 상품은 빈 배열 */
+  options?: Array<OptionRow> | null
 }
 
 export interface Highlight {

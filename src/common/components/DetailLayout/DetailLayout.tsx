@@ -284,11 +284,12 @@ export function PanelAmount(props: {
   )
 }
 
-export type PanelStepState = "done" | "current" | "todo" | "stopped" | "skipped"
+export type PanelStepState =
+  "done" | "current" | "todo" | "stopped" | "skipped" | "failed"
 
 /**
  * 진행 단계(시안 `.ck-steps`) — 완료 초록 점 · 현재 인디고(굵게) · 미진행 빈 원 ·
- * 멈춤(종료된 흐름의 마지막) 회색 점 · 건너뜀 취소선.
+ * 멈춤(종료된 흐름의 마지막) 회색 점 · 건너뜀 취소선 · 실패 위험색 점(정산 지급 실패 `li.x`).
  */
 export function PanelSteps(props: {
   steps: { label: ReactNode; meta?: ReactNode; state: PanelStepState }[]
@@ -308,7 +309,9 @@ export function PanelSteps(props: {
               "font-semibold text-sz-accent-600 before:border-sz-accent-500 before:bg-sz-accent-500",
             step.state === "stopped" &&
               "text-sz-n-700 before:border-sz-n-400 before:bg-sz-n-400",
-            step.state === "skipped" && "text-sz-n-400 line-through"
+            step.state === "skipped" && "text-sz-n-400 line-through",
+            step.state === "failed" &&
+              "font-semibold text-sz-danger-text before:border-sz-danger-text before:bg-sz-danger-text"
           )}
         >
           {step.label}

@@ -20,6 +20,7 @@ import AdjustmentRequestModal, {
   type AdjustmentFieldErrors,
 } from "@/features/settlement/components/modals/AdjustmentRequestModal"
 import {
+  BASIC_INFO_SETTLEMENT_PATH,
   CONNECTIONS_PATH,
   PAYOUT_HOLD_SANCTION_LABEL,
   SETTLEMENT_LIST_PATH,
@@ -53,8 +54,6 @@ import {
   useParams as useRouteParams,
 } from "react-router-dom"
 
-/** 정산 정보(계좌 확인) — 기본정보 관리 정산 탭 */
-const BASIC_INFO_SETTLEMENT_PATH = "/basic-info?tab=settlement"
 /** 공구 성과 상세 */
 const performancePath = (groupBuyId: number) => `/performance/${groupBuyId}`
 const threadPath = (threadId: number) =>
@@ -86,7 +85,7 @@ const CASH_RECEIPT_STALE_CODES = new Set([
  *
  * K3 틀: 왼쪽 카드(조정 내역 · 세금계산서 | 현금영수증 발급 정보 → 금액 → 지급 경로 → 명세 → 지급 정보) +
  * 오른쪽 고정 패널 320(상태 문장 → 할 일 → 실지급액 → 진행 단계 → 버튼 → 이력). 행동 버튼은 패널에만 있다 —
- * [정산 조정 요청] · [협의 스레드 열기] · 세금계산서 · 현금영수증 파일 [제출] · [원천징수영수증] ·
+ * [정산 조정 요청] · [이슈 스레드 열기] · [정산 계좌 확인](D7) · 세금계산서 · 현금영수증 파일 [제출] · [원천징수영수증] ·
  * [세금계산서 파일] · [현금영수증 파일] · [성과 관리에서 보기]. 블록은 서버가 상태에 따라 null로 내리고,
  * null인 블록은 그리지 않는다. 증빙 갈래(원천징수 · 세금계산서 D5 · 현금영수증 D6)는 서버 `evidenceType`으로 가른다.
  */
@@ -113,7 +112,7 @@ export default function SettlementDetailPage() {
 function SettlementDetailView(props: {
   id: number
   onList: () => void
-  /** 이슈(협의) 스레드 — 연결·소통에서 그 스레드를 연다 */
+  /** 이슈 스레드 — 연결·소통에서 그 스레드를 연다 */
   onOpenThread: (threadId: number) => void
   /** 정산 정보 확인 — 기본정보 관리 정산 탭 */
   onOpenAccount: () => void
@@ -158,18 +157,18 @@ function SettlementDetailView(props: {
         <EmptyState
           title={
             notFound
-              ? "정산 내역을 찾을 수 없습니다"
-              : "정산 내역을 불러오지 못했습니다"
+              ? "정산 내역을 찾을 수 없어요"
+              : "정산 내역을 불러오지 못했어요"
           }
           description={
             notFound
-              ? "삭제되었거나 내 정산이 아닙니다."
+              ? "삭제됐거나 내 정산이 아니에요."
               : "잠시 후 다시 시도해 주세요."
           }
           action={
             notFound ? (
               <Btn variant="secondary" onClick={onList}>
-                목록으로
+                목록
               </Btn>
             ) : (
               <Btn variant="primary" onClick={() => refetch()}>
@@ -196,10 +195,10 @@ function SettlementDetailView(props: {
         onSuccess: response => {
           setIsAdjustOpen(false)
           notify.success("정산 조정을 요청했어요", {
-            message: "정산이 보류되고 협의 스레드에서 브랜드와 금액을 맞춰요.",
+            message: "정산이 보류되고 이슈 스레드에서 브랜드와 금액을 맞춰요.",
             actions: [
               {
-                label: "협의 스레드 열기",
+                label: "이슈 스레드 열기",
                 onClick: () => onOpenThread(response.threadId),
               },
             ],
@@ -305,7 +304,7 @@ function SettlementDetailView(props: {
           </div>
         </div>
         <div className="shrink-0">
-          <RecordNav onList={onList} listLabel="목록으로" />
+          <RecordNav onList={onList} />
         </div>
       </div>
 
@@ -319,6 +318,7 @@ function SettlementDetailView(props: {
             }}
             onOpenThread={openThread}
             onOpenPerformance={() => onOpenPerformance(settlement.groupBuyId)}
+            onOpenAccount={onOpenAccount}
             onDownloadReceipt={() =>
               runDownload("receipt", () =>
                 settlementService.downloadWithholdingReceipt(

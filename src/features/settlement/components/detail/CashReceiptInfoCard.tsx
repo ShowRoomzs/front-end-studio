@@ -14,6 +14,7 @@ import type { SettlementDetail } from "@/features/settlement/types"
 import {
   evidenceRecipientName,
   isCashReceipt,
+  isReceiptAfterPayout,
   withSubject,
 } from "@/features/settlement/utils/detail"
 import { formatMonthDay, formatWon } from "@/features/settlement/utils/format"
@@ -43,11 +44,18 @@ export default function CashReceiptInfoCard(props: {
   const editable =
     receipt.cardStatus === "PENDING_INPUT" || receipt.cardStatus === "REJECTED"
   const { paidAt, payoutDueDate } = detail.timeline
+  // 12.11 순서(D6 ~ D6c) — 이미 받은 리워드에 대해 발급한다 · 확인은 지급과 무관
+  const afterPayout = isReceiptAfterPayout(detail)
 
   const conclusion = (() => {
     switch (receipt.cardStatus) {
       case "PENDING_INPUT":
-        return (
+        return afterPayout ? (
+          <>
+            {formatMonthDay(paidAt)}에 받은 <Em>{formatWon(amount)}</Em>을{" "}
+            <Em>{brand}</Em> 사업자등록번호로 발급해 주세요
+          </>
+        ) : (
           <>
             <Em>{brand}</Em> 사업자등록번호로 <Em>{formatWon(amount)}</Em>{" "}
             지출증빙용 현금영수증을 발급해 주세요
@@ -78,7 +86,7 @@ export default function CashReceiptInfoCard(props: {
               {subjectJosa(brand)} 현금영수증을 확인해
             </>
           )
-        if (!date) return <>{who}요</>
+        if (!date || afterPayout) return <>{who}요</>
         return (
           <>
             {who} <Em>{formatMonthDay(date)}</Em>에{" "}
@@ -129,8 +137,9 @@ export default function CashReceiptInfoCard(props: {
       <K3Note>
         소득공제용이 아니라 <b className="font-semibold">지출증빙용</b>으로,{" "}
         {brand} <b className="font-semibold">사업자등록번호</b>로 발급해 주세요
-        {editable && " · 발급한 뒤 파일을 오른쪽에 올려 주세요"} ·{" "}
-        {withSubject(brand)} 확인하면 지급돼요
+        {editable && " · 발급한 뒤 파일을 오른쪽에 올려 주세요"}
+        {/* 옛 순서(지금 서버)만 확인이 지급 조건이다 — 12.11 순서에서는 이 말을 지웠다(시안 rev.7) */}
+        {!afterPayout && ` · ${withSubject(brand)} 확인하면 지급돼요`}
       </K3Note>
     </K3Card>
   )

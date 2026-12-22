@@ -25,18 +25,43 @@ export const SETTLEMENT_QUERY_KEYS = {
 export const SETTLEMENT_SUMMARY_POLL_INTERVAL = 30_000
 
 /**
- * 상태 칩 문구 — 칩은 건수만 오고 라벨이 없어 서버 enum 라벨(`SettlementStatus.label`)을 그대로 옮겨 둔다.
- * 표 · 상세 배지는 응답의 `statusLabel`을 쓴다.
+ * 상태 문구 — 칩 · 표 · 상세 배지가 같은 말을 쓴다(시안 10 rev.10). 서버 라벨과 같되 PAYOUT_FAILED만 서버가 아직
+ * 「분배 실패」라 화면 이름 「지급 실패」로 바꿔 둔다(1220 Z-8 ① · 서버 라벨 변경은 61 5-2).
  */
 export const SETTLEMENT_STATUS_LABEL: Record<SettlementStatus, string> = {
   REVIEWING: "정산 확인 중",
   ADJUSTING: "조정 협의",
   PAYOUT_SCHEDULED: "지급 예정",
   PAID: "지급 완료",
-  PAYOUT_FAILED: "분배 실패",
+  PAYOUT_FAILED: "지급 실패",
 }
 
-/** 서버 톤 → 배지 색. 매핑은 서버 enum이 정한다(정산 확인 중 = 정보 · 조정 협의 = 경고 · 지급 예정 = 중립 · 지급 완료 = 성공) */
+/**
+ * 상태 배지 톤(DS v1.4 상태 배지 사전 · 1220 1장) — 정상 진행 · 대기 = 정보(파랑) · 지급 완료 = 성공 · 조정 협의 =
+ * 경고 · 「지급 실패」만 위험. 서버는 지급 예정을 NEUTRAL로 내려 화면이 덮는다(Y-17 · 시안 10 rev.8 ②).
+ */
+export const SETTLEMENT_STATUS_TONE: Record<SettlementStatus, SettlementTone> =
+  {
+    REVIEWING: "INFO",
+    ADJUSTING: "WARNING",
+    PAYOUT_SCHEDULED: "INFO",
+    PAID: "SUCCESS",
+    PAYOUT_FAILED: "DANGER",
+  }
+
+/** 상태 칩 순서(시안 10 L3) — 지급 실패는 지급 예정과 지급 완료 사이 · 건이 있을 때만 보인다 */
+export const SETTLEMENT_CHIP_ORDER: ReadonlyArray<SettlementStatus> = [
+  "REVIEWING",
+  "ADJUSTING",
+  "PAYOUT_SCHEDULED",
+  "PAYOUT_FAILED",
+  "PAID",
+]
+
+/** 정산 계좌(기본정보 관리 › 정산 탭) — D7 [정산 계좌 확인] · 지급 정보 카드 링크 */
+export const BASIC_INFO_SETTLEMENT_PATH = "/basic-info?tab=settlement"
+
+/** 톤 → 배지 색 */
 export const TONE_VARIANT: Record<SettlementTone, StatusBadgeVariant> = {
   NEUTRAL: "neutral",
   INFO: "info",

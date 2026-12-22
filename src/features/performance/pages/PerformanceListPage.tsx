@@ -31,8 +31,8 @@ import {
   useGetPerformanceSummary,
 } from "@/features/performance/hooks/usePerformanceQueries"
 import { toMonths } from "@/features/performance/services/performanceService"
+import { VISIBLE_PERFORMANCE_STATUSES } from "@/features/performance/utils/status"
 import {
-  CREATOR_PERFORMANCE_STATUSES,
   type CreatorPerformanceSort,
   type CreatorPerformanceStatus,
 } from "@/features/performance/types"
@@ -40,12 +40,11 @@ import { formatLocalDate } from "@/features/performance/utils/format"
 import { Loader2 } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
 
-/** 시안 L1 `.tbar-l` 순서 — 정산 완료 · 조정 협의 · 집계 중(지급 실패는 있을 때만 끝에) */
+/** 시안 L1 `.tbar-l` 순서 — 정산 완료 · 조정 협의 · 집계 중(지급 실패는 정산 완료 안에) */
 const BREAKDOWN_ORDER: Array<CreatorPerformanceStatus> = [
   "SETTLED",
   "ADJUSTING",
   "COLLECTING",
-  "PAYOUT_FAILED",
 ]
 
 /**
@@ -53,7 +52,7 @@ const BREAKDOWN_ORDER: Array<CreatorPerformanceStatus> = [
  *
  * 종료 공구 단위 비교표다(진행 중 공구는 없다 — 공구 관리 소관). 인플루언서가 묻는 것은
  * 「이 공구로 내가 얼마 벌었나 · 이 브랜드와 또 할 것인가」이고, 조회 전용이라 내려받기 · 기간 저장이 없다.
- * 기간 · 상태 · 검색어 · 정렬 · 쪽은 주소에 남는다(새로고침 · 상세에서 [목록으로]가 같은 자리로 돌아온다).
+ * 기간 · 상태 · 검색어 · 정렬 · 쪽은 주소에 남는다(새로고침 · 상세에서 [목록]이 같은 자리로 돌아온다).
  */
 export default function PerformanceListPage() {
   const navigate = useNavigate()
@@ -71,7 +70,7 @@ export default function PerformanceListPage() {
   const status = ([] as Array<string>)
     .concat(params.status)
     .filter((value): value is CreatorPerformanceStatus =>
-      (CREATOR_PERFORMANCE_STATUSES as ReadonlyArray<string>).includes(value)
+      (VISIBLE_PERFORMANCE_STATUSES as ReadonlyArray<string>).includes(value)
     )
 
   const {
@@ -97,18 +96,14 @@ export default function PerformanceListPage() {
   const keyword = params.keyword.trim()
   const breakdown =
     summary && keyword === ""
-      ? BREAKDOWN_ORDER.filter(
-          item =>
-            status.includes(item) &&
-            (item !== "PAYOUT_FAILED" || (summary.statusCounts[item] ?? 0) > 0)
-        ).map(item => ({
+      ? BREAKDOWN_ORDER.filter(item => status.includes(item)).map(item => ({
           status: item,
           count: summary.statusCounts[item] ?? 0,
         }))
       : null
 
   const description = noEnded
-    ? "아직 종료된 공구가 없습니다"
+    ? "아직 종료된 공구가 없어요"
     : summary
       ? `종료된 공구의 확정 성과 · ${formatLocalDate(summary.periodFrom)} ~ ${formatLocalDate(summary.periodTo)}`
       : "종료된 공구의 확정 성과"
@@ -204,7 +199,7 @@ export default function PerformanceListPage() {
               <PerformanceTable
                 rows={rows}
                 onRowClick={row =>
-                  // 목록 조건을 들고 간다 — [목록으로]가 같은 자리로 돌아온다
+                  // 목록 조건을 들고 간다 — [목록]이 같은 자리로 돌아온다
                   navigate({
                     pathname: `${PERFORMANCE_LIST_PATH}/${row.groupBuyId}`,
                     search: location.search,

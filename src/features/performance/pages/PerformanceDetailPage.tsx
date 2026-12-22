@@ -32,7 +32,7 @@ import {
 /**
  * 성과 관리 상세(ui-studio-09 rev.3 · P3 · D1 ~ D4) — `/performance/:groupBuyId`(경로 키는 공구 ID).
  *
- * K3 틀: 왼쪽 성과 카드(한눈에 보기 · 전환 · 공구 게시물 · 상품별 성과 · 구매 소비자 · 팔로워) +
+ * K3 틀: 왼쪽 성과 카드(한눈에 보기 · 전환 · 콘텐츠 성과 · 상품 · 옵션별 성과 · 구매 소비자 · 팔로워) +
  * 오른쪽 고정 패널(상태 문장 · 내 리워드 · 진행 3단계 · 버튼 · 이력). 행동 버튼은 패널에만 둔다.
  * 조회 전용 — 금액 수정 · 정산 조작 · 조정 협의 응답 버튼이 없다. 블록은 서버가 상태에 따라 값 · estimated · null로 내린다.
  */
@@ -77,10 +77,8 @@ export default function PerformanceDetailPage() {
         <div className="overflow-hidden rounded-[8px] border border-sz-n-200 bg-white">
           {notReady ? (
             <EmptyState
-              title="아직 성과를 볼 수 없는 공구입니다"
-              description={
-                message ?? "공구가 종료되면 성과를 열람할 수 있습니다."
-              }
+              title="아직 성과를 볼 수 없는 공구예요"
+              description={message ?? "공구가 끝나면 성과를 볼 수 있어요."}
               action={
                 <Button
                   variant="outline"
@@ -92,17 +90,17 @@ export default function PerformanceDetailPage() {
             />
           ) : notFound ? (
             <EmptyState
-              title="성과를 찾을 수 없습니다"
-              description="내 공구가 아니거나 판매 기록이 없는 공구입니다."
+              title="성과를 찾을 수 없어요"
+              description="내 공구가 아니거나 판매 기록이 없는 공구예요."
               action={
                 <Button variant="outline" onClick={goList}>
-                  목록으로
+                  목록
                 </Button>
               }
             />
           ) : (
             <EmptyState
-              title="성과를 불러오지 못했습니다"
+              title="성과를 불러오지 못했어요"
               description="잠시 후 다시 시도해 주세요."
               action={<Button onClick={() => refetch()}>다시 시도</Button>}
             />
@@ -138,7 +136,7 @@ export default function PerformanceDetailPage() {
       >
         <GlanceCard detail={detail} />
         <ConversionCard funnel={detail.funnel} />
-        <PostCard post={detail.traffic.post} />
+        <PostCard detail={detail} />
         <ProductsCard
           sales={detail.sales}
           adjusting={groupBuy.status === "ADJUSTING"}

@@ -18,6 +18,8 @@ const NUM_CELL = cn(CELL_CLASS, "text-center tabular-nums")
  * 확인 중 · 협의 · 보류(사업자 발행 확인 전 · 계정 이용 정지 · 계좌 확인 중) · 지급 확인 중이면 날짜가 없다.
  */
 function payoutDateCell(row: SettlementListItem) {
+  // 시안 10 L3 — 입금이 돌아온 건은 운영팀이 다시 보낸다(날짜 없음)
+  if (row.status === "PAYOUT_FAILED") return "재지급 예정"
   if (!row.payoutDate) return null
   if (row.payoutDateKind === "SCHEDULED") {
     return `${formatMonthDay(row.payoutDate)} 예정`

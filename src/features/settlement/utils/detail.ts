@@ -63,6 +63,54 @@ export const myPayoutRow = (
 ): SettlementPayoutRow | null =>
   detail.payouts.rows.find(row => row.payee === "CREATOR") ?? null
 
+/**
+ * 내 몫 지급 실패(시안 10 L3 · D7 · Z-8) — 상태는 서비스가 내 행 기준으로 맞춰 두었다(`utils/status.ts`).
+ * 금액 · 사유 · 날짜는 서버 `payoutFailure`(61 5-2 · 아직 없음)를 먼저 쓰고, 없으면 내 지급 행 금액 · 예정일로 그린다.
+ * 사유는 지금 서버가 내리지 않아 개발 서버만 목업 문구를 넣고 배포본은 줄을 그리지 않는다.
+ */
+export function payoutFailureOf(detail: SettlementDetail) {
+  if (detail.settlement.status !== "PAYOUT_FAILED") return null
+  const mine = myPayoutRow(detail)
+  const failure = detail.payoutFailure ?? null
+  return {
+    amount:
+      failure?.amount ?? mine?.amount ?? detail.breakdown.creatorPayoutAmount,
+    reason:
+      failure?.reasonLabel ??
+      (import.meta.env.DEV ? "예금주와 계좌가 맞지 않음(개발 목업)" : null),
+    /** 입금이 돌아온 날 — 서버 값이 없으면 내 행의 지급 예정일(그날 보냈다가 돌아왔다) */
+    failedAt: failure?.failedAt ?? mine?.date ?? null,
+  }
+}
+
+/**
+ * 현금영수증을 지급 뒤에 내는 순서인가(12.11 대표 결정 · 시안 10 rev.7 D6 ~ D6c · 요청서 S).
+ * 지금 서버(12-20 main)는 아직 확인 후 지급(옛 순서)이라 지급 전 건은 옛 흐름으로, 이미 지급된 건은 새 흐름으로 그린다.
+ */
+export function isReceiptAfterPayout(detail: SettlementDetail) {
+  if (!isCashReceipt(detail) || !detail.timeline.paidAt) return false
+  const submittedAt = detail.cashReceipt?.submittedAt
+  return !submittedAt || toTime(submittedAt) >= toTime(detail.timeline.paidAt)
+}
+
+/** 지급 예정일 기준(Z-11 · AA-10) — 「자동 확정일 + 3영업일」 · 「합의로 확정된 날 + 3영업일」 · 「발행 확인일 + 3영업일」 */
+export function payoutBasisText(
+  detail: SettlementDetail,
+  businessDays: number
+) {
+  const { status } = detail.settlement
+  const basis = detail.timeline.payoutDueBasis
+  const tail = ` + ${businessDays}영업일`
+  if (basis === "AGREED" || (!basis && status === "ADJUSTING")) {
+    return `합의로 확정된 날${tail}`
+  }
+  if (basis === "TAX_INVOICE_VERIFIED") return `발행 확인일${tail}`
+  if (basis === "AUTO_CONFIRMED" || status === "REVIEWING") {
+    return `자동 확정일${tail}`
+  }
+  return null
+}
+
 /** 확인 기간이 끝나기 전(조정 요청 · 협의) — 금액이 아직 바뀔 수 있다 */
 export const isBeforeConfirm = (detail: SettlementDetail) =>
   detail.settlement.status === "REVIEWING" ||
@@ -171,15 +219,27 @@ export function buildHistory(detail: SettlementDetail) {
     })
   })
 
+  const afterPayout = isReceiptAfterPayout(detail)
   if (timeline.confirmedAt) {
     const base = CONFIRM_HISTORY_LABEL[timeline.confirmReason ?? "AUTO"]
     entries.push({
       label: taxInvoice
         ? `${base} · 발행 요청`
-        : cash
+        : cash && !afterPayout
           ? `${base} · 발급 요청`
           : base,
       at: timeline.confirmedAt,
+    })
+  }
+
+  // D7 — 입금이 은행에서 돌아왔다
+  const failure = payoutFailureOf(detail)
+  if (failure?.failedAt) {
+    entries.push({
+      label: failure.reason
+        ? `지급 실패 · ${failure.reason}`
+        : "지급 실패 · 재지급 예정",
+      at: failure.failedAt,
     })
   }
 
@@ -228,7 +288,11 @@ export function buildHistory(detail: SettlementDetail) {
     entries.push({ label: "세금계산서 승인", at: taxInvoice.verifiedAt })
   }
   if (timeline.paidAt) {
-    entries.push({ label: "지급 완료", at: timeline.paidAt })
+    entries.push({
+      // D6 — 지급 뒤 현금영수증(12.11 순서)
+      label: afterPayout ? "지급 완료 · 현금영수증 발급 요청" : "지급 완료",
+      at: timeline.paidAt,
+    })
   }
 
   return entries
@@ -296,6 +360,41 @@ export function buildSteps(detail: SettlementDetail): Array<StepEntry> {
     )
   }
 
+  if (isCashReceipt(detail) && isReceiptAfterPayout(detail)) {
+    // 12.11 순서(D6 ~ D6c) — 정산 확인 → 지급 완료 → 현금영수증 제출 → 브랜드 확인
+    const receipt = detail.cashReceipt
+    const state = receipt?.cardStatus
+    const auto = receipt?.confirmedBy === "AUTO"
+    steps.push({
+      label: "지급 완료",
+      meta: formatMonthDay(timeline.paidAt),
+      state: "done",
+    })
+    steps.push({
+      label: "현금영수증 제출",
+      meta:
+        state === "REJECTED"
+          ? "다시 제출"
+          : receipt?.submittedAt
+            ? formatMonthDay(receipt.submittedAt)
+            : "지금",
+      state: state === "SUBMITTED" || state === "VERIFIED" ? "done" : "current",
+    })
+    steps.push({
+      label: "브랜드 확인",
+      meta:
+        state === "SUBMITTED"
+          ? receipt?.autoConfirmAt
+            ? `${formatMonthDay(receipt.autoConfirmAt)}까지 · 지나면 자동`
+            : "확인 중"
+          : state === "VERIFIED"
+            ? `${formatMonthDay(receipt?.confirmedAt ?? null)}${auto ? " 자동" : ""}`
+            : "—",
+      state: state === "SUBMITTED" || state === "VERIFIED" ? "current" : "todo",
+    })
+    return steps
+  }
+
   if (isCashReceipt(detail)) {
     const receipt = detail.cashReceipt
     const state = receipt?.cardStatus
@@ -334,15 +433,19 @@ export function buildSteps(detail: SettlementDetail): Array<StepEntry> {
             ? "current"
             : "todo",
     })
-    steps.push({
-      label: "지급",
-      meta: paid
-        ? formatMonthDay(timeline.paidAt)
-        : state === "VERIFIED" && timeline.payoutDueDate
-          ? `${formatMonthDay(timeline.payoutDueDate)} 예정`
-          : "—",
-      state: paid || state === "VERIFIED" ? "current" : "todo",
-    })
+    steps.push(
+      status === "PAYOUT_FAILED"
+        ? { label: "지급 실패", meta: "재지급 예정", state: "failed" }
+        : {
+            label: "지급",
+            meta: paid
+              ? formatMonthDay(timeline.paidAt)
+              : state === "VERIFIED" && timeline.payoutDueDate
+                ? `${formatMonthDay(timeline.payoutDueDate)} 예정`
+                : "—",
+            state: paid || state === "VERIFIED" ? "current" : "todo",
+          }
+    )
     return steps
   }
 
@@ -381,15 +484,32 @@ export function buildSteps(detail: SettlementDetail): Array<StepEntry> {
             ? "current"
             : "todo",
     })
+    steps.push(
+      status === "PAYOUT_FAILED"
+        ? { label: "지급 실패", meta: "재지급 예정", state: "failed" }
+        : {
+            label: "지급",
+            meta: paid
+              ? formatMonthDay(timeline.paidAt)
+              : card === "VERIFIED" && timeline.payoutDueDate
+                ? `${formatMonthDay(timeline.payoutDueDate)} 예정`
+                : "—",
+            state: paid || card === "VERIFIED" ? "current" : "todo",
+          }
+    )
+    return steps
+  }
+
+  // D7 — 정산 확인 → 지급 예정 → 지급 실패 · 재지급 예정(위험색) → 지급 완료
+  if (status === "PAYOUT_FAILED") {
+    const failure = payoutFailureOf(detail)
     steps.push({
-      label: "지급",
-      meta: paid
-        ? formatMonthDay(timeline.paidAt)
-        : card === "VERIFIED" && timeline.payoutDueDate
-          ? `${formatMonthDay(timeline.payoutDueDate)} 예정`
-          : "—",
-      state: paid || card === "VERIFIED" ? "current" : "todo",
+      label: "지급 예정",
+      meta: failure?.failedAt ? formatMonthDay(failure.failedAt) : undefined,
+      state: "done",
     })
+    steps.push({ label: "지급 실패", meta: "재지급 예정", state: "failed" })
+    steps.push({ label: "지급 완료", meta: "—", state: "todo" })
     return steps
   }
 

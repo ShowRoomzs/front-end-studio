@@ -10,6 +10,12 @@ import {
   type CreatorPerformanceSummary,
   type PerformanceListParams,
 } from "@/features/performance/types"
+import {
+  VISIBLE_PERFORMANCE_STATUSES,
+  foldDetail,
+  foldListItem,
+  foldSummary,
+} from "@/features/performance/utils/status"
 import axios from "axios"
 
 /*
@@ -64,15 +70,24 @@ export function toMonths(value: unknown) {
     : null
 }
 
-/** 칩이 전부 켜진 기본 화면 = status 생략(서버 「비면 전체」). 주소에 남은 옛 값은 버린다 — 서버가 400을 낸다 */
+/**
+ * 칩 3종이 전부 켜진 기본 화면 = status 생략(서버 「비면 전체」). 주소에 남은 옛 값은 버린다 — 서버가 400을 낸다.
+ * 정산 완료를 고르면 지급 실패도 함께 보낸다 — 화면은 둘을 「정산 완료」 하나로 본다(Z-8 ⑤ · `utils/status.ts`).
+ */
 function toListSearchParams(params: PerformanceListParams) {
-  const selected = CREATOR_PERFORMANCE_STATUSES.filter(status =>
-    ([] as Array<string>).concat(params.status).includes(status)
+  const picked = ([] as Array<string>).concat(params.status)
+  const visible = VISIBLE_PERFORMANCE_STATUSES.filter(status =>
+    picked.includes(status)
+  )
+  const selected = CREATOR_PERFORMANCE_STATUSES.filter(
+    status =>
+      visible.includes(status) ||
+      (status === "PAYOUT_FAILED" && visible.includes("SETTLED"))
   )
   return paramsToSearchParams({
     months: toMonths(params.months),
     status:
-      selected.length === CREATOR_PERFORMANCE_STATUSES.length ? [] : selected,
+      visible.length === VISIBLE_PERFORMANCE_STATUSES.length ? [] : selected,
     keyword: params.keyword.trim(),
     sort: (CREATOR_PERFORMANCE_SORTS as ReadonlyArray<string>).includes(
       params.sort
@@ -85,8 +100,8 @@ function toListSearchParams(params: PerformanceListParams) {
 }
 
 export const performanceService = {
-  getList: (params: PerformanceListParams) =>
-    withDevFallback(
+  getList: async (params: PerformanceListParams) => {
+    const page = await withDevFallback(
       async () => {
         const { data } = await apiInstance.get<CreatorPerformanceListPage>(
           BASE_URL,
@@ -99,43 +114,49 @@ export const performanceService = {
         const { getListMock } = await import("./performance.mock")
         return getListMock(params, scenario)
       }
-    ),
+    )
+    return { ...page, content: page.content.map(foldListItem) }
+  },
 
   /** 목록 머리 기간 · KPI 8장 · 상태 칩 — 기간만 따르고 검색어 · 칩과 무관 */
-  getSummary: (months: number) =>
-    withDevFallback(
-      async () => {
-        const { data } = await apiInstance.get<CreatorPerformanceSummary>(
-          `${BASE_URL}/summary`,
-          {
-            params: paramsToSearchParams({ months: toMonths(months) }),
-            suppressErrorToast: true,
-          }
-        )
-        return data
-      },
-      async scenario => {
-        if (!import.meta.env.DEV) throw new Error("mock is dev-only")
-        const { getSummaryMock } = await import("./performance.mock")
-        return getSummaryMock(months, scenario)
-      }
+  getSummary: async (months: number) =>
+    foldSummary(
+      await withDevFallback(
+        async () => {
+          const { data } = await apiInstance.get<CreatorPerformanceSummary>(
+            `${BASE_URL}/summary`,
+            {
+              params: paramsToSearchParams({ months: toMonths(months) }),
+              suppressErrorToast: true,
+            }
+          )
+          return data
+        },
+        async scenario => {
+          if (!import.meta.env.DEV) throw new Error("mock is dev-only")
+          const { getSummaryMock } = await import("./performance.mock")
+          return getSummaryMock(months, scenario)
+        }
+      )
     ),
 
   /** 남의 공구 · 없음 · 판매 0건 = 404 `GROUP_BUY_NOT_FOUND` · 진행 중 · 중단 = 409 `PERFORMANCE_NOT_READY` */
-  getDetail: (groupBuyId: number) =>
-    withDevFallback(
-      async () => {
-        const { data } = await apiInstance.get<CreatorPerformanceDetail>(
-          `${BASE_URL}/${groupBuyId}`,
-          { suppressErrorToast: true }
-        )
-        return data
-      },
-      async scenario => {
-        if (!import.meta.env.DEV) throw new Error("mock is dev-only")
-        const { getDetailMock } = await import("./performance.mock")
-        return getDetailMock(groupBuyId, scenario)
-      }
+  getDetail: async (groupBuyId: number) =>
+    foldDetail(
+      await withDevFallback(
+        async () => {
+          const { data } = await apiInstance.get<CreatorPerformanceDetail>(
+            `${BASE_URL}/${groupBuyId}`,
+            { suppressErrorToast: true }
+          )
+          return data
+        },
+        async scenario => {
+          if (!import.meta.env.DEV) throw new Error("mock is dev-only")
+          const { getDetailMock } = await import("./performance.mock")
+          return getDetailMock(groupBuyId, scenario)
+        }
+      )
     ),
 }
 
