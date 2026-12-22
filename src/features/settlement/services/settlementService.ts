@@ -167,7 +167,7 @@ export const settlementService = {
       BASE_URL,
       { params: toListSearchParams(params) }
     )
-    // 현금영수증 제출 기한 · 미제출(12.22 S-4) — 서버 값이 없어 개발 서버만 목업(utils/cashReceiptDue.ts)
+    // 현금영수증 제출 기한 · 미제출(12.22 S-4 · 행의 `cashReceipt` 묶음) — 서버 값이 없어 개발 서버만 목업(utils/cashReceiptDue.ts)
     return {
       ...data,
       content: withDevCashReceiptList(data.content.map(normalizeListItem)),

@@ -10,6 +10,7 @@ import {
   RequestBox,
 } from "@/features/basicInfo/components/parts"
 import { buttonClass } from "@/features/basicInfo/components/styles"
+import { useLatestPayoutDueDate } from "@/features/basicInfo/hooks/useLatestPayoutDueDate"
 import {
   ACCOUNT_VERIFICATION_LABEL,
   VERIFICATION_TONE_VARIANT,
@@ -163,15 +164,24 @@ function holderSubText(account: AccountInfo) {
 
 /**
  * T2b 이유 한 줄 — 시안 「지급 예정 1건(99,505원)이 09.09에 입금된 뒤 바꿀 수 있어요」.
- * 서버 날짜는 가장 이른 입금 예정일이라 여러 건이면 「입금이 끝난 뒤 · 첫 입금 예정」으로 쓴다(입금 뒤 저절로 풀린다).
+ * 서버 날짜는 가장 이른 입금 예정일뿐이라 여러 건이면 정산 목록에서 고른 가장 늦은 입금일(`latestDueDate`)로
+ * 「MM.DD까지 입금된 뒤」라 쓴다. 그 날을 모르면 「입금이 끝난 뒤 · 첫 입금 예정」(입금 뒤 저절로 풀린다).
  */
-function lockReasonText(lock: AccountChangeLock) {
+function lockReasonText(lock: AccountChangeLock, latestDueDate: string | null) {
   const date = formatMonthDay(lock.earliestDueDate)
   const head = `지급 예정 ${lock.payoutCount}건(${formatWon(lock.payoutAmount)})`
   if (lock.payoutCount <= 1) {
     return (
       <>
         {head}이 <b>{date ? `${date}에 ` : ""}입금된 뒤</b> 바꿀 수 있어요
+      </>
+    )
+  }
+  const latest = formatMonthDay(latestDueDate)
+  if (latest) {
+    return (
+      <>
+        {head}이 <b>{latest}까지 입금된 뒤</b> 바꿀 수 있어요
       </>
     )
   }
@@ -249,7 +259,9 @@ function AccountChangeButton(props: {
 }) {
   const { label, primary, lock, blockedReason, onClick, className } = props
   // 잠금이면 서버 사유(`accountChangeBlockedReason` = `lock.message`) 대신 시안 문장으로 그린다
-  const reason = lock ? lockReasonText(lock) : blockedReason
+  // 여러 건이면 가장 늦은 입금일을 정산 목록에서 찾는다(서버 잠금 블록엔 가장 이른 날만 있다)
+  const latestDueDate = useLatestPayoutDueDate(!!lock && lock.payoutCount > 1)
+  const reason = lock ? lockReasonText(lock, latestDueDate) : blockedReason
 
   return (
     <div className={className}>

@@ -3,6 +3,10 @@ import {
   parseServerDateTime,
 } from "@/common/utils/formatDate"
 import type { CreatorGroupBuyDetailResponse } from "@/features/groupBuy/types"
+import {
+  SETTLEMENT_STATUS_LABEL,
+  SETTLEMENT_STATUS_TONE,
+} from "@/features/settlement/constants/params"
 import type {
   SettlementStatus,
   SettlementTone,
@@ -196,7 +200,8 @@ export interface EndedSettlement {
 
 /**
  * 종료(ENDED) 공구의 정산 — 서버가 정산이 생기면 종료 공구에도 `settlement`(상태 · 라벨 · 톤 · 확인 기한 ·
- * 주문 종결 시각)를 내린다(BE 11-15 B-10). 라벨 · 톤은 서버 값 그대로 쓴다.
+ * 주문 종결 시각)를 내린다(BE 11-15 B-10). 라벨 · 톤은 정산 관리와 같게 상태 코드로 덮는다
+ * (서버 「분배 실패」 → 「지급 실패」 · 「지급 예정」 회색 → 파랑 · 1220 Z-8 · Y-17).
  * 정산이 아직 없으면(10분 배치 전) null — B7 그대로.
  */
 export function endedSettlement(detail: Detail): EndedSettlement | null {
@@ -205,17 +210,21 @@ export function endedSettlement(detail: Detail): EndedSettlement | null {
     detail.groupBuy.status !== "ENDED" ||
     !settlement ||
     settlement.settlementId === null ||
-    !settlement.status ||
-    !settlement.statusLabel ||
-    !settlement.statusTone
+    !settlement.status
   ) {
     return null
   }
   return {
     settlementId: settlement.settlementId,
     status: settlement.status,
-    statusLabel: settlement.statusLabel,
-    statusTone: settlement.statusTone,
+    statusLabel:
+      SETTLEMENT_STATUS_LABEL[settlement.status] ??
+      settlement.statusLabel ??
+      "",
+    statusTone:
+      SETTLEMENT_STATUS_TONE[settlement.status] ??
+      settlement.statusTone ??
+      "NEUTRAL",
     reviewDueAt: settlement.reviewDueAt ?? null,
     ordersClosedAt: settlement.ordersClosedAt ?? null,
   }

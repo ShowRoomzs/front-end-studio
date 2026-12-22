@@ -10,8 +10,8 @@ import type { ReactNode } from "react"
  * ```tsx
  * <EmptyState
  *   title="받은 연결 요청이 없어요"
- *   description="브랜드에 내 연결코드를 알려 주면 연결 요청을 보낼 수 있어요."
- *   action={<Button variant="outline" onClick={copy}>SRZ-4K7M 복사</Button>}
+ *   description="브랜드에 내 쇼룸 아이디를 알려 주면 연결 요청을 보낼 수 있어요."
+ *   action={<Button variant="outline" onClick={copy}>@showroom 복사</Button>}
  * />
  * ```
  *

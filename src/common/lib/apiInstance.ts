@@ -1,6 +1,7 @@
 import axios, { isAxiosError } from "axios"
 import toast from "react-hot-toast"
 import { COOKIE_NAME } from "@/common/constants/cookie"
+import { SUSPENDED_TOOLTIP } from "@/common/constants/suspension"
 import { cookie } from "@/common/lib/cookie"
 import { queryClient } from "@/common/lib/queryClient"
 import { HOME_QUERY_KEYS } from "@/features/home/constants/params"
@@ -110,6 +111,19 @@ apiInstance.interceptors.response.use(
       return Promise.reject(error)
     }
 
+    /*
+      정지로 막힌 행위(409 CREATOR_SUSPENDED · 시안 13) — 화면이 아직 정지를 모르고 버튼을 열어 둔 경우다.
+      서버 문장은 합니다체(「…이용할 수 없는 기능입니다.」)라 코드로 해요체 고정 문구로 바꾼다(1220 Z-9) —
+      응답 본문을 고쳐 두면 아래 토스트와 `response.data.message`를 읽는 호출부가 모두 같은 말을 쓴다.
+      계정 상태도 다시 읽어 배너 · 비활성을 맞춘다.
+    */
+    if (error.response?.data?.code === "CREATOR_SUSPENDED") {
+      error.response.data.message = SUSPENDED_TOOLTIP
+      void queryClient.invalidateQueries({
+        queryKey: [HOME_QUERY_KEYS.ACCOUNT_STATUS],
+      })
+    }
+
     // error.response는 네트워크 단절·CORS·타임아웃에서 undefined다.
     // 여기서 옵셔널 체이닝 없이 접근하면 원래 에러가 TypeError로 덮여
     // 호출부가 실제 원인을 알 수 없게 된다.
@@ -117,15 +131,6 @@ apiInstance.interceptors.response.use(
       // 위험 토스트는 자동으로 닫히지 않는다(시안 14) — 같은 문구는 id로 묶어 쌓지 않는다(폴링 실패 반복)
       const message = error.response?.data?.message ?? SERVER_ERROR_MESSAGE
       toast.error(message, { id: message })
-    }
-    /*
-      정지로 막힌 행위(409 CREATOR_SUSPENDED · 시안 13) — 화면이 아직 정지를 모르고 버튼을 열어 둔 경우다.
-      문구는 위 토스트가 서버 메시지 그대로 띄우고, 계정 상태를 다시 읽어 배너 · 비활성을 맞춘다.
-    */
-    if (error.response?.data?.code === "CREATOR_SUSPENDED") {
-      void queryClient.invalidateQueries({
-        queryKey: [HOME_QUERY_KEYS.ACCOUNT_STATUS],
-      })
     }
     return Promise.reject(error)
   }
