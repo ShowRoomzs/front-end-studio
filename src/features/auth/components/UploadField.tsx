@@ -3,8 +3,8 @@ import { useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { authService } from "@/features/auth/services/authService"
 
-// 시안 §3 — 10MB · jpg/png/pdf (파트너센터는 5MB·jpg/png로 더 엄격하다. 화면별 확정값이 다르다)
-const MAX_SIZE = 10 * 1024 * 1024
+// 회원가입 증빙 — 최대 20MB · JPG · JPEG · PNG · PDF(1220 Y-13 · 두 서비스 공통)
+const MAX_SIZE = 20 * 1024 * 1024
 const ALLOWED_EXT = ["jpg", "jpeg", "png", "pdf"]
 const ACCEPT = ".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
 
@@ -66,7 +66,7 @@ export function UploadField({
       fail(
         file.name,
         `선택한 파일 ${(file.size / 1024 / 1024).toFixed(1)}MB`,
-        "파일 크기가 10MB를 넘었어요. 10MB 이하 파일을 선택해 주세요."
+        "파일 크기가 20MB를 넘었어요. 20MB 이하 파일을 선택해 주세요."
       )
       return
     }
@@ -116,7 +116,7 @@ export function UploadField({
               ? "업로드 중…"
               : uploaded
                 ? "업로드 완료"
-                : errorHint || "최대 10MB · jpg, png, pdf"}
+                : errorHint || "최대 20MB · jpg, png, pdf"}
           </div>
         </div>
         <button
