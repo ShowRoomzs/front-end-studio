@@ -7,9 +7,19 @@ import ThreadPanel from "@/features/connections/components/ThreadPanel/ThreadPan
 import { useGetConnectionRequests } from "@/features/connections/hooks/useGetConnectionRequests"
 import { useGetThreadList } from "@/features/connections/hooks/useGetThreadList"
 import { useGetThreadSummary } from "@/features/connections/hooks/useGetThreadSummary"
+import type { ConnectionRequestItem } from "@/features/connections/services/connectionService"
+import { CREATOR_CONTRACT_QUERY_KEYS } from "@/features/contracts/constants/queryKeys"
+import { creatorContractService } from "@/features/contracts/services/creatorContractService"
 import GuideButton from "@/features/guide/components/GuideButton"
-import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
+
+/** 쿼리 값 → 양의 정수 id. 없거나 이상하면 null */
+function idParam(value: string | null) {
+  const id = Number(value)
+  return Number.isInteger(id) && id > 0 ? id : null
+}
 
 /**
  * 연결·소통 (§14) — 좌측 2탭 목록(연결됨/요청함) + 우측 스레드 또는 요청함 패널.
@@ -17,6 +27,10 @@ import { useSearchParams } from "react-router-dom"
  * 탭·선택 스레드를 경로가 아니라 쿼리파라미터로 들고 있는다 — 상대를 바꾸는 건
  * 화면 이동이 아니라 같은 화면 안의 선택이라, 라우트를 갈아끼우면 목록까지
  * 불필요하게 다시 마운트된다.
+ *
+ * 쿼리 — `threadId`(열 대화방) · `tab=requests&requestId`(고른 요청 · 없으면 가장 최근 대기 요청) ·
+ * `draft=<계약 id>`(계약 상세 [초안 보내기] → 초안 보내기 창 S20 · threadId가 없으면 계약 상세의 브랜드 대화방을 찾는다) ·
+ * `messageId`(계약 상세 「초안 승인 기록」 → 그 메시지로 스크롤).
  */
 export default function ConnectionsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -35,8 +49,55 @@ export default function ConnectionsPage() {
     isLoading: isRequestsLoading,
   } = useGetConnectionRequests(debouncedKeyword)
 
-  const threads = threadPage?.content ?? []
-  const threadIdParam = Number(searchParams.get("threadId"))
+  const threads = useMemo(() => threadPage?.content ?? [], [threadPage])
+  const threadIdParam = idParam(searchParams.get("threadId"))
+  const draftParam = idParam(searchParams.get("draft"))
+  const messageIdParam = idParam(searchParams.get("messageId"))
+
+  // [초안 보내기]로 왔는데 대화방을 모르면 계약 상세의 브랜드 대화방(없으면 같은 이름의 1:1 대화)으로 옮긴다
+  const draftContract = useQuery({
+    queryKey: [CREATOR_CONTRACT_QUERY_KEYS.DETAIL, draftParam, "draftThread"],
+    queryFn: () =>
+      creatorContractService.getDetail(draftParam!, {
+        tab: "ALL",
+        keyword: "",
+        sort: "RECEIVED_DESC",
+      }),
+    enabled: draftParam !== null && threadIdParam === null,
+  })
+  useEffect(() => {
+    if (threadIdParam !== null || draftParam === null) return
+    if (draftContract.isError) {
+      setSearchParams({}, { replace: true })
+      return
+    }
+    const detail = draftContract.data
+    if (!detail || isThreadsLoading) return
+    const brandThreadId =
+      detail.brand.threadId ??
+      threads.find(
+        thread =>
+          thread.kind === "CONNECTION" &&
+          !thread.operatorChannel &&
+          thread.counterpartName === detail.brand.name
+      )?.threadId ??
+      null
+    setSearchParams(
+      brandThreadId === null
+        ? {}
+        : { threadId: String(brandThreadId), draft: String(draftParam) },
+      { replace: true }
+    )
+  }, [
+    threadIdParam,
+    draftParam,
+    draftContract.data,
+    draftContract.isError,
+    isThreadsLoading,
+    threads,
+    setSearchParams,
+  ])
+
   const selectedThread =
     threads.find(thread => thread.threadId === threadIdParam) ?? threads[0]
   // 이슈 스레드의 짝 — 같은 브랜드와의 1:1 대화(종결 뒤 잠금 안내의 링크 · 시안 05 T3)
@@ -51,6 +112,57 @@ export default function ConnectionsPage() {
       : null
   const openThread = (threadId: number) =>
     setSearchParams({ threadId: String(threadId) })
+  const clearDraftParam = useCallback(
+    () =>
+      setSearchParams(
+        current => {
+          const next = new URLSearchParams(current)
+          next.delete("draft")
+          return next
+        },
+        { replace: true }
+      ),
+    [setSearchParams]
+  )
+
+  // 요청함 — 고른 요청(없으면 가장 최근 대기 요청 · S12 「맨 위 요청이 골라진 채」)
+  const requestIdParam = idParam(searchParams.get("requestId"))
+  const selectedRequest =
+    [...pending, ...resolved].find(
+      request => request.connectionId === requestIdParam
+    ) ??
+    pending[0] ??
+    null
+
+  // 수락한 요청은 연결됨 탭의 그 브랜드 대화방으로 옮긴다(대화 목록이 다시 읽힌 뒤)
+  const [acceptedBrand, setAcceptedBrand] = useState<string | null>(null)
+  useEffect(() => {
+    if (acceptedBrand === null) return
+    const opened = threads.find(
+      thread =>
+        thread.kind === "CONNECTION" &&
+        !thread.operatorChannel &&
+        thread.counterpartName === acceptedBrand
+    )
+    if (opened) {
+      setAcceptedBrand(null)
+      setSearchParams({ threadId: String(opened.threadId) })
+    }
+  }, [acceptedBrand, threads, setSearchParams])
+
+  const handleResponded = (
+    request: ConnectionRequestItem,
+    action: "accept" | "reject"
+  ) => {
+    if (action === "accept") {
+      setKeyword("")
+      setAcceptedBrand(request.marketName)
+      setSearchParams({})
+      return
+    }
+    // 거절 — 다음(가장 최근) 대기 요청이 골라진다
+    setSearchParams({ tab: "requests" }, { replace: true })
+  }
 
   return (
     <>
@@ -78,16 +190,33 @@ export default function ConnectionsPage() {
           onSelectThread={openThread}
           pendingRequests={pending}
           resolvedRequests={resolved}
+          selectedRequestId={selectedRequest?.connectionId ?? null}
+          onSelectRequest={connectionId =>
+            setSearchParams({
+              tab: "requests",
+              requestId: String(connectionId),
+            })
+          }
         />
 
         {activeTab === "requests" ? (
-          <RequestInboxPanel requests={pending} />
+          <RequestInboxPanel
+            request={isRequestsLoading ? null : selectedRequest}
+            onResponded={handleResponded}
+          />
         ) : selectedThread ? (
           <ThreadPanel
             key={selectedThread.threadId}
             thread={selectedThread}
             pairThread={pairThread}
             onOpenThread={openThread}
+            draftContractId={
+              selectedThread.threadId === threadIdParam ? draftParam : null
+            }
+            onDraftHandled={clearDraftParam}
+            highlightMessageId={
+              selectedThread.threadId === threadIdParam ? messageIdParam : null
+            }
           />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-1.5 bg-sz-n-50 p-10 text-center">

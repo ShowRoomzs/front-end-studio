@@ -15,7 +15,7 @@ import { isAxiosError } from "axios"
 import { useCallback, useEffect, useRef, useState } from "react"
 import toast from "react-hot-toast"
 
-const FALLBACK_SEND_ERROR = "메시지를 보내지 못했습니다."
+const FALLBACK_SEND_ERROR = "메시지를 보내지 못했어요"
 
 /**
  * 실패 사유를 사람이 읽을 수 있는 한 줄로 만든다.
@@ -166,7 +166,7 @@ export function useOutgoingMessages(threadId: number | null) {
             */
             if (summary.status !== "UPLOADED") {
               throw new Error(
-                `"${attachment.file.name}" 파일이 업로드 검증을 통과하지 못했습니다.`
+                `"${attachment.file.name}" 파일이 업로드 검증을 통과하지 못했어요`
               )
             }
 

@@ -62,11 +62,10 @@ function putToStorage(params: {
     xhr.onload = () =>
       xhr.status >= 200 && xhr.status < 300
         ? resolve()
-        : reject(new Error(`업로드에 실패했습니다 (${xhr.status})`))
-    xhr.onerror = () =>
-      reject(new Error("업로드 중 네트워크 오류가 발생했습니다"))
+        : reject(new Error(`파일을 올리지 못했어요 (${xhr.status})`))
+    xhr.onerror = () => reject(new Error("파일을 올리는 중에 연결이 끊겼어요"))
     xhr.onabort = () =>
-      reject(new DOMException("업로드가 취소되었습니다", "AbortError"))
+      reject(new DOMException("파일 올리기를 취소했어요", "AbortError"))
 
     signal?.addEventListener("abort", () => xhr.abort(), { once: true })
     xhr.send(file)

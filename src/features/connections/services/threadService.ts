@@ -217,6 +217,12 @@ export interface MessageCardDetail {
   adjustment?: MessageCardAdjustment
   /** [계정 이용 정지 · 해제] 1017 이후 카드에만 */
   sanction?: MessageCardSanction
+  /** [계약 해지 · 취소 동의 확인 · CONTRACT_CLOSE_CONSENT_REQUEST] kind = TERMINATE(해지) · CANCEL(체결 전 취소) · body = 브랜드 메모 */
+  notice?: {
+    kind?: "TERMINATE" | "CANCEL" | (string & {})
+    body?: string | null
+    groupBuyId?: number | null
+  }
 }
 
 export interface MessageCardAction {

@@ -3,6 +3,7 @@ import {
   otherParty,
   proposalNoun,
 } from "@/features/connections/components/IssueThread/issueView"
+import CloseConsentCard from "@/features/connections/components/IssueThread/CloseConsentCard"
 import SanctionCard from "@/features/connections/components/IssueThread/SanctionCard"
 import {
   PARTY_LABEL,
@@ -170,6 +171,9 @@ export default function SystemCard(props: {
     case "ACCOUNT_SUSPENSION_RELEASED":
       // 시안 13 S8 — 운영팀 채널의 계정 이용 정지 · 해제 카드. 소명은 이 카드 아래 일반 답글이다
       return <SanctionCard message={message} card={card} />
+    case "CONTRACT_CLOSE_CONSENT_REQUEST":
+      // 04b W3a — 운영팀 채널의 계약 해지 · 취소 동의 확인 카드(회색 한 줄이 아니라 사유 · 메모를 읽고 답하는 카드)
+      return <CloseConsentCard card={card} createdAt={message.createdAt} />
     default:
       // 계약 카드 — 1:1 대화의 절차 기록. 처리는 계약 관리에서 한다
       return (

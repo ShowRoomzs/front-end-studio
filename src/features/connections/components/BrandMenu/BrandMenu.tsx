@@ -49,7 +49,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /**
  * 대화 헤더 브랜드명 ▾ + 드롭다운(시안 04 S1 `.bn` · S1a `.bdd`).
  *
- * 브랜드 정보(상호 · 연결일)와 브랜드 활동 이력 6개 지표만 — 금액은 보이지 않는다. 연결 해제 · 계약 전체 링크는
+ * 브랜드 정보(상호 · 연결일)와 브랜드 활동 이력 4줄(입점 · 정산 조정 협의 · 운영팀 중재 이슈 · 공구 중단 이력 · 1220 확정)만 — 금액은 보이지 않는다. 연결 해제 · 계약 전체 링크는
  * 개편에서 뺐다(개편정리 4장). 바깥 클릭 · Esc로 닫힌다. 브랜드 정보는 대화 헤더 API에서 오고,
  * 활동 이력은 서버 API가 없어(공개 근거 확인 전) 배포본은 「준비 중」 한 줄이다.
  */
@@ -145,11 +145,6 @@ export default function BrandMenu(props: BrandMenuProps) {
                   value={parseServerDateTime(history.joinedAt).format(
                     "YYYY.MM"
                   )}
-                />
-                <Row label="진행한 공구" value={`${history.groupBuyCount}건`} />
-                <Row
-                  label="정산 지급 지연"
-                  value={countText(history.payoutDelayCount)}
                 />
                 <Row
                   label="정산 조정 협의"

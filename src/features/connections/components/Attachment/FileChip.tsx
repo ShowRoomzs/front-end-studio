@@ -66,7 +66,7 @@ export default function FileChip(props: FileChipProps) {
               )}
             >
               {isRejected
-                ? "업로드 검증에 실패한 파일입니다"
+                ? "업로드 검증을 통과하지 못한 파일이에요"
                 : [
                     attachment.durationSeconds !== null &&
                       formatDuration(attachment.durationSeconds),

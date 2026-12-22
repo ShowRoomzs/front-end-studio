@@ -51,4 +51,15 @@ export const connectionService = {
   reject: async (connectionId: number) => {
     await apiInstance.post(`/creator/connections/${connectionId}/reject`)
   },
+
+  /**
+   * 내 계정 아이디(@…) — 요청함 빈 화면 「내 쇼룸 아이디 @… [복사]」(1220 §5 · 연결코드 대신).
+   * 브랜드는 쇼룸명 · @아이디로 찾는다(Y-4) — 아이디는 `GET /v1/creator/profile`의 `accountId`다.
+   */
+  getMyAccountId: async () => {
+    const { data } = await apiInstance.get<{ accountId: string | null }>(
+      "/creator/profile"
+    )
+    return data.accountId ?? null
+  },
 }

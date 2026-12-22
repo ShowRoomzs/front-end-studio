@@ -116,8 +116,8 @@ export default function SanctionCard(props: {
             {sanction.periodDays != null && ` (${sanction.periodDays}일)`}
           </span>
           <Sub>
-            기간이 끝나면 <b className="font-semibold">자동 해제</b>됩니다 ·
-            소명이 받아들여지면 그 전에 해제됩니다
+            기간이 끝나면 <b className="font-semibold">자동 해제</b>돼요 ·
+            소명이 받아들여지면 그 전에 해제돼요
           </Sub>
         </ResRow>
       )}

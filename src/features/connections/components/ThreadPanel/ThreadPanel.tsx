@@ -1,7 +1,10 @@
 import { notify } from "@/common/lib/notify"
 import { PreviewModal } from "@/common/components/PreviewModal/PreviewModal"
 import { Button } from "@/components/ui/button"
+import BrandAvatar from "@/features/connections/components/BrandAvatar/BrandAvatar"
 import BrandMenu from "@/features/connections/components/BrandMenu/BrandMenu"
+import DraftCard from "@/features/connections/components/Draft/DraftCard"
+import DraftSendModal from "@/features/connections/components/Draft/DraftSendModal"
 import {
   AcceptModal,
   CounterModal,
@@ -12,6 +15,16 @@ import { isClosedStatus } from "@/features/connections/components/IssueThread/is
 import type { AdjustmentResponse } from "@/features/connections/components/IssueThread/SystemCard"
 import MessageInput from "@/features/connections/components/MessageInput/MessageInput"
 import MessageList from "@/features/connections/components/MessageList/MessageList"
+import {
+  RequestFirstCard,
+  ThreadProposalCard,
+} from "@/features/connections/components/Proposal/ProposalCards"
+import ProposalDocModal from "@/features/connections/components/Proposal/ProposalDocModal"
+import {
+  AcceptProposalModal,
+  RejectProposalModal,
+} from "@/features/connections/components/Proposal/ProposalModals"
+import ProposalPanel from "@/features/connections/components/Proposal/ProposalPanel"
 import VideoPlayerModal from "@/features/connections/components/VideoPlayerModal/VideoPlayerModal"
 import {
   CONNECTED_THREAD_DATE_TEXT,
@@ -23,6 +36,11 @@ import {
   OPERATOR_NOTICE_TEXT,
 } from "@/features/connections/constants/params"
 import { useBrandHistory } from "@/features/connections/hooks/useBrandHistory"
+import { useDraftContracts } from "@/features/connections/hooks/useDraftContracts"
+import {
+  useRespondProposal,
+  useThreadProposals,
+} from "@/features/connections/hooks/useProposals"
 import { useGetThreadMessages } from "@/features/connections/hooks/useGetThreadMessages"
 import { useMarkThreadRead } from "@/features/connections/hooks/useMarkThreadRead"
 import { useOutgoingMessages } from "@/features/connections/hooks/useOutgoingMessages"
@@ -34,14 +52,16 @@ import {
   brandShortcuts,
   useThreadHeader,
 } from "@/features/connections/hooks/useThreadHeader"
+import type { ReceivedProposal } from "@/features/connections/services/proposalService"
 import type {
   AttachmentSummary,
   ThreadListItem,
 } from "@/features/connections/services/threadService"
 import { downloadAttachment } from "@/features/connections/utils/download"
+import { HOME_PATHS } from "@/features/home/constants/params"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import { SETTLEMENT_LIST_PATH } from "@/features/settlement/constants/params"
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 
 interface ThreadPanelProps {
@@ -49,6 +69,22 @@ interface ThreadPanelProps {
   /** 같은 브랜드와의 1:1 대화 — 종결된 이슈의 잠금 안내에서 넘어간다(시안 05 T3). 없으면 null */
   pairThread: ThreadListItem | null
   onOpenThread: (threadId: number) => void
+  /** 계약 상세 [초안 보내기]로 넘어왔을 때 그 계약 — 초안 보내기 창(S20)을 연다. 처리 뒤 onDraftHandled */
+  draftContractId?: number | null
+  onDraftHandled?: () => void
+  /** 계약 상세 「초안 승인 기록」에서 넘어온 메시지 — 스크롤 · 강조 */
+  highlightMessageId?: number | null
+}
+
+/** 열린 초안 보내기 창 — [다시 보내기]면 계약 · 제목이 채워진다 */
+interface DraftModalState {
+  contractId: number | null
+  title?: string
+}
+
+interface ProposalConfirm {
+  kind: "accept" | "reject"
+  proposal: ReceivedProposal
 }
 
 /** 열린 응답 모달 — 어느 제안에 답하는지 함께 든다 */
@@ -72,7 +108,14 @@ interface LightboxState {
  * 종결 뒤 입력창은 잠금 안내 + 1:1 대화 링크다. 버튼 권한 · 차례는 전부 서버 값이다.
  */
 export default function ThreadPanel(props: ThreadPanelProps) {
-  const { thread, pairThread, onOpenThread } = props
+  const {
+    thread,
+    pairThread,
+    onOpenThread,
+    draftContractId = null,
+    onDraftHandled,
+    highlightMessageId = null,
+  } = props
   const navigate = useNavigate()
 
   const { messages, hasNextPage, isFetchingNextPage, fetchNextPage } =
@@ -104,6 +147,91 @@ export default function ThreadPanel(props: ThreadPanelProps) {
 
   const currentImage = lightbox?.images[lightbox.index]
 
+  // 받은 제안서(S14 ~ S19) — 서버에 아직 없어 개발 서버 목업만 부른다(배포본은 카드 · [제안서] 없음)
+  const { data: proposalData } = useThreadProposals(
+    thread.threadId,
+    thread.counterpartName,
+    isBrandChat
+  )
+  const respondProposal = useRespondProposal()
+  const allProposals = useMemo(() => {
+    if (!proposalData) return []
+    const list = [...proposalData.proposals]
+    if (proposalData.firstCard?.proposal) {
+      list.push(proposalData.firstCard.proposal)
+    }
+    return list.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))
+  }, [proposalData])
+  const [isProposalPanelOpen, setProposalPanelOpen] = useState(false)
+  const [selectedProposalId, setSelectedProposalId] = useState<number | null>(
+    null
+  )
+  const [docProposal, setDocProposal] = useState<ReceivedProposal | null>(null)
+  const [proposalConfirm, setProposalConfirm] =
+    useState<ProposalConfirm | null>(null)
+  const proposalActions = {
+    isSuspended,
+    selectedId: isProposalPanelOpen ? selectedProposalId : null,
+    onView: (proposal: ReceivedProposal) => {
+      setSelectedProposalId(proposal.proposalId)
+      setProposalPanelOpen(true)
+    },
+    onReject: (proposal: ReceivedProposal) =>
+      setProposalConfirm({ kind: "reject", proposal }),
+    onAccept: (proposal: ReceivedProposal) =>
+      setProposalConfirm({ kind: "accept", proposal }),
+  }
+  const submitProposalConfirm = () => {
+    if (!proposalConfirm) return
+    const { kind, proposal } = proposalConfirm
+    respondProposal.mutate(
+      { proposalId: proposal.proposalId, action: kind },
+      {
+        onSuccess: () => {
+          notify.success(
+            kind === "accept" ? "제안을 수락했어요" : "제안을 거절했어요",
+            { message: `${proposal.brandName}에 알렸어요` }
+          )
+          setDocProposal(null)
+        },
+        onSettled: () => setProposalConfirm(null),
+      }
+    )
+  }
+
+  // 콘텐츠 초안(S20 ~ S23a) — 사전 검수 있는 체결 계약이 있을 때만 [초안 보내기]
+  const drafts = useDraftContracts(
+    thread.threadId,
+    thread.counterpartName,
+    isBrandChat
+  )
+  const [draftModal, setDraftModal] = useState<DraftModalState | null>(null)
+
+  // 계약 상세 [초안 보내기]로 넘어왔으면 그 계약으로 창을 연다(초안 계약을 읽은 뒤 한 번)
+  const isDraftsLoading = drafts.isLoading
+  const sendableDrafts = drafts.sendable
+  useEffect(() => {
+    if (draftContractId === null) return
+    if (isBrandChat && isDraftsLoading) return
+    if (
+      isBrandChat &&
+      sendableDrafts.some(item => item.contractId === draftContractId)
+    ) {
+      setDraftModal({ contractId: draftContractId })
+    } else {
+      notify.warning("지금은 이 계약의 초안을 보낼 수 없어요", {
+        message: "사전 검수가 있는 체결 계약만 게시 기한까지 보낼 수 있어요",
+      })
+    }
+    onDraftHandled?.()
+  }, [
+    draftContractId,
+    isBrandChat,
+    isDraftsLoading,
+    sendableDrafts,
+    onDraftHandled,
+  ])
+
   // 조정 상태를 아직 못 읽었으면 목록 줄의 요약으로 잠금을 정한다
   const issueStatus = issueView?.status ?? thread.adjustment?.status ?? "OPEN"
   const isIssueClosed = isIssue && isClosedStatus(issueStatus)
@@ -125,9 +253,15 @@ export default function ThreadPanel(props: ThreadPanelProps) {
 
   return (
     <div className="flex min-w-0 flex-1">
-      <div className="flex min-w-0 flex-1 flex-col bg-sz-n-50">
+      <div className="relative flex min-w-0 flex-1 flex-col bg-sz-n-50">
         <div className="relative flex h-16 shrink-0 items-center gap-3 border-b border-sz-n-200 bg-white px-5">
-          {/* 브랜드는 프로필 이미지가 없어 아바타 자리를 두지 않는다(DS v1.4 · 개편정리 4장) */}
+          {/* 브랜드 프로필 이미지 32px(12.15 추가 · 1220 §1) — 운영팀 채널은 아바타 없이 이름만 */}
+          {!thread.operatorChannel && (
+            <BrandAvatar
+              imageUrl={thread.counterpartImageUrl}
+              name={thread.counterpartName}
+            />
+          )}
           <div className="min-w-0 flex-1">
             {thread.operatorChannel ? (
               <div className="truncate text-[13px] font-semibold text-sz-n-900">
@@ -168,28 +302,61 @@ export default function ThreadPanel(props: ThreadPanelProps) {
               정산 상세
             </Button>
           )}
-          {isBrandChat && (shortcuts.contract || shortcuts.groupBuy) && (
-            <div className="ml-auto flex shrink-0 gap-1.5">
-              {shortcuts.contract && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => navigate(shortcuts.contract!.to)}
-                >
-                  계약 보기
-                </Button>
-              )}
-              {shortcuts.groupBuy && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => navigate(shortcuts.groupBuy!.to)}
-                >
-                  공구 보기
-                </Button>
-              )}
-            </div>
-          )}
+          {isBrandChat &&
+            (shortcuts.contract ||
+              shortcuts.groupBuy ||
+              allProposals.length > 0 ||
+              drafts.sendable.length > 0) && (
+              <div className="ml-auto flex shrink-0 gap-1.5">
+                {allProposals.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-pressed={isProposalPanelOpen}
+                    className={
+                      isProposalPanelOpen
+                        ? "border-sz-n-900 bg-sz-n-100"
+                        : undefined
+                    }
+                    onClick={() => {
+                      if (!isProposalPanelOpen && selectedProposalId === null) {
+                        setSelectedProposalId(allProposals[0].proposalId)
+                      }
+                      setProposalPanelOpen(open => !open)
+                    }}
+                  >
+                    제안서
+                  </Button>
+                )}
+                {drafts.sendable.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setDraftModal({ contractId: null })}
+                  >
+                    초안 보내기
+                  </Button>
+                )}
+                {shortcuts.contract && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => navigate(shortcuts.contract!.to)}
+                  >
+                    계약 보기
+                  </Button>
+                )}
+                {shortcuts.groupBuy && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => navigate(shortcuts.groupBuy!.to)}
+                  >
+                    공구 보기
+                  </Button>
+                )}
+              </div>
+            )}
         </div>
 
         <MessageList
@@ -213,7 +380,52 @@ export default function ThreadPanel(props: ThreadPanelProps) {
           }
           onPlayVideo={setPlayingVideo}
           issueView={isIssue ? (issueView ?? null) : null}
+          leading={
+            proposalData?.firstCard ? (
+              <RequestFirstCard
+                card={proposalData.firstCard}
+                {...proposalActions}
+              />
+            ) : null
+          }
+          timeline={(proposalData?.proposals ?? []).map(proposal => ({
+            key: `proposal-${proposal.proposalId}`,
+            at: proposal.receivedAt,
+            node: (
+              <ThreadProposalCard proposal={proposal} {...proposalActions} />
+            ),
+          }))}
+          renderMessage={message => {
+            const draft = drafts.byMessageId.get(message.messageId)
+            return draft ? (
+              <DraftCard
+                data={draft}
+                message={message}
+                onResend={(contractId, title) =>
+                  setDraftModal({ contractId, title })
+                }
+                onOpenContract={contractId =>
+                  navigate(HOME_PATHS.contract(contractId))
+                }
+                onPlayVideo={setPlayingVideo}
+              />
+            ) : null
+          }}
+          highlightMessageId={highlightMessageId}
         />
+
+        {isProposalPanelOpen && allProposals.length > 0 && (
+          <ProposalPanel
+            proposals={allProposals}
+            selectedId={selectedProposalId ?? allProposals[0].proposalId}
+            onSelect={setSelectedProposalId}
+            onClose={() => setProposalPanelOpen(false)}
+            onOpenDocument={setDocProposal}
+            onReject={proposalActions.onReject}
+            onAccept={proposalActions.onAccept}
+            isSuspended={isSuspended}
+          />
+        )}
 
         <MessageInput
           onSend={send}
@@ -315,6 +527,49 @@ export default function ThreadPanel(props: ThreadPanelProps) {
             }
           />
         )}
+
+      {docProposal && (
+        <ProposalDocModal
+          proposal={
+            allProposals.find(
+              proposal => proposal.proposalId === docProposal.proposalId
+            ) ?? docProposal
+          }
+          isSuspended={isSuspended}
+          onReject={() =>
+            setProposalConfirm({ kind: "reject", proposal: docProposal })
+          }
+          onAccept={() =>
+            setProposalConfirm({ kind: "accept", proposal: docProposal })
+          }
+          onClose={() => setDocProposal(null)}
+        />
+      )}
+      {proposalConfirm?.kind === "accept" && (
+        <AcceptProposalModal
+          proposal={proposalConfirm.proposal}
+          isPending={respondProposal.isPending}
+          onClose={() => setProposalConfirm(null)}
+          onSubmit={submitProposalConfirm}
+        />
+      )}
+      {proposalConfirm?.kind === "reject" && (
+        <RejectProposalModal
+          proposal={proposalConfirm.proposal}
+          isPending={respondProposal.isPending}
+          onClose={() => setProposalConfirm(null)}
+          onSubmit={submitProposalConfirm}
+        />
+      )}
+      {draftModal && (
+        <DraftSendModal
+          threadId={thread.threadId}
+          contracts={drafts.sendable}
+          initialContractId={draftModal.contractId}
+          initialTitle={draftModal.title}
+          onClose={() => setDraftModal(null)}
+        />
+      )}
 
       <PreviewModal
         isOpen={Boolean(currentImage)}
