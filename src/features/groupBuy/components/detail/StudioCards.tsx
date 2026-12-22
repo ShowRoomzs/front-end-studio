@@ -1,3 +1,4 @@
+import { SETTLEMENT_STATUS_LABEL } from "@/features/settlement/constants/params"
 import {
   InfoTip,
   K3Card,
@@ -875,7 +876,12 @@ export function SettlementCard(props: {
   return (
     <K3Card title="정산" body="flush">
       <K3Group>
-        <K3Row label="정산 단계">{settlement.statusLabel}</K3Row>
+        <K3Row label="정산 단계">
+          {/* 정산 관리와 같은 이름 — 서버 「분배 실패」를 「지급 실패」로(1220 Z-8) */}
+          {settlement.status
+            ? SETTLEMENT_STATUS_LABEL[settlement.status]
+            : settlement.statusLabel}
+        </K3Row>
         {settlement.status === "REVIEWING" && settlement.reviewDueAt && (
           <K3Row label="확인 기한" sub="요청이 없으면 다음 날 자동 확정">
             {mdwt(settlement.reviewDueAt)}

@@ -1,3 +1,4 @@
+import { SETTLEMENT_STATUS_LABEL } from "@/features/settlement/constants/params"
 import {
   DueBadge,
   PanelActions,
@@ -397,7 +398,7 @@ export function StudioPanel(props: {
         sub =
           settlement.status === "REVIEWING" && settlement.reviewDueAt
             ? `금액이 맞지 않으면 ${md(settlement.reviewDueAt)}까지 정산 관리에서 조정 요청`
-            : `${settlement.statusLabel} · 금액 확인 · 지급은 정산 관리에서 해요`
+            : `${settlement.status ? SETTLEMENT_STATUS_LABEL[settlement.status] : settlement.statusLabel} · 금액 확인 · 지급은 정산 관리에서 해요`
         buttons.push(
           <Button
             key="settlement"
