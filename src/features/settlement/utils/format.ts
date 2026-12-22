@@ -101,6 +101,16 @@ export function nextDay(date: string) {
   return toDay(date).add(1, "day").format("YYYY-MM-DD")
 }
 
+/** 그 날에서 달력 기준 N일 뒤(음수면 앞) — 「YYYY-MM-DD」 · 주말 · 공휴일도 센다 */
+export function addDays(date: string, days: number) {
+  return toDay(date).add(days, "day").format("YYYY-MM-DD")
+}
+
+/** 오늘(로컬 날짜) — 「YYYY-MM-DD」 */
+export function today() {
+  return dayjs().format("YYYY-MM-DD")
+}
+
 /** 원천징수 신고 · 납부일 — 지급 다음 달 10일(시안 D4 「09.02 지급 → 10.10 신고 · 납부」) */
 export function filingMonthDay(paidAt: string) {
   return toDay(paidAt).add(1, "month").date(10).format("MM.DD")

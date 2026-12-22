@@ -481,8 +481,8 @@ export default function OnboardingPage() {
             {issuesCashReceipt(taxType) ? (
               <NoticeBox className="mb-4">
                 세금계산서 대신 <b>지출증빙용 현금영수증</b>을 공구를 진행한
-                브랜드 사업자등록번호로 발급해요(부가세 구분 없음). 정산이
-                확정되면 발급하고 <b>파일을 올리면</b> 브랜드 확인 후 지급돼요.
+                브랜드 사업자등록번호로 발급해요(부가세 구분 없음). 리워드가
+                입금되면 <b>5일 안에</b> 발급해 파일을 올려 주세요.
               </NoticeBox>
             ) : (
               <NoticeBox className="mb-4">

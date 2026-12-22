@@ -1,5 +1,6 @@
 import { apiInstance } from "@/common/lib/apiInstance"
 import type { BaseParams, PageResponse } from "@/common/types/page"
+import { withDevThreadEvents } from "@/features/connections/utils/devThreadEvents"
 
 /** 발신자 구분 — 백엔드 ParticipantType과 1:1 */
 export type ParticipantType = "SELLER" | "CREATOR" | "ADMIN"
@@ -247,6 +248,12 @@ export type ThreadEventCode =
   | "GROUP_BUY_STARTED"
   | "SETTLEMENT_CONFIRMED"
   | "PAYOUT_COMPLETED"
+  /**
+   * 지급 뒤 현금영수증 요청(E14 다음 카드 · 요청서 S-2) — 「{공구명} 현금영수증을 MM.DD까지 올려 주세요」(입금된 날부터 5일 ·
+   * S-4 ①). **서버에 아직 없다**(back-end main 835c5a2e의 `ThreadEventCode`) · 이름은 잠정. 문장은 서버가 날짜를 넣어
+   * 준다 — 오기 전에는 개발 서버만 `?mock=w2`로 목업 카드를 끼운다(`utils/devThreadEvents.ts`)
+   */
+  | "CASH_RECEIPT_REQUIRED"
   | "CASH_RECEIPT_SUBMITTED"
   | "CASH_RECEIPT_CONFIRMED"
   | "CASH_RECEIPT_REJECTED"
@@ -378,7 +385,8 @@ export const threadService = {
       `/creator/threads/${threadId}/messages`,
       { params }
     )
-    return data
+    // 04b 현금영수증 요청 카드(S-2) — 서버에 없어 개발 서버 `?mock=w2`만 목업
+    return withDevThreadEvents(data, params.cursor === undefined)
   },
 
   sendMessage: async (threadId: number, request: SendMessageRequest) => {

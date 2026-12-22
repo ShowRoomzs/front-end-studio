@@ -6,6 +6,7 @@ import {
   TONE_VARIANT,
 } from "@/features/settlement/constants/params"
 import type { SettlementListItem } from "@/features/settlement/types"
+import { listCashReceiptDueOf } from "@/features/settlement/utils/cashReceiptDue"
 import { formatMonthDay, formatWon } from "@/features/settlement/utils/format"
 import { cn } from "@/lib/utils"
 
@@ -20,6 +21,10 @@ const NUM_CELL = cn(CELL_CLASS, "text-center tabular-nums")
 function payoutDateCell(row: SettlementListItem) {
   // 시안 10 L3 — 입금이 돌아온 건은 운영팀이 다시 보낸다(날짜 없음)
   if (row.status === "PAYOUT_FAILED") return "재지급 예정"
+  // 시안 10 L4(12.22 S-4) — 지급 뒤 현금영수증을 아직 올리지 않은 건 · 상태 칩은 「지급 완료」 그대로
+  const due = listCashReceiptDueOf(row)
+  if (due?.overdue) return "현금영수증 미제출"
+  if (due) return `${formatMonthDay(due.dueDate)}까지 제출`
   if (!row.payoutDate) return null
   if (row.payoutDateKind === "SCHEDULED") {
     return `${formatMonthDay(row.payoutDate)} 예정`
@@ -48,7 +53,8 @@ export default function SettlementTable(props: {
         <col style={{ width: 110 }} />
         <col style={{ width: 112 }} />
         <col style={{ width: 128 }} />
-        <col style={{ width: 104 }} />
+        {/* 「현금영수증 미제출」 · 「09.07까지 제출」이 한 줄에 들어가는 폭(시안 10 rev.11) */}
+        <col style={{ width: 132 }} />
       </colgroup>
       <thead>
         <tr>
@@ -64,6 +70,7 @@ export default function SettlementTable(props: {
       <tbody>
         {rows.map(row => {
           const dateText = payoutDateCell(row)
+          const receiptDue = listCashReceiptDueOf(row)
           return (
             <tr
               key={row.settlementId}
@@ -111,8 +118,17 @@ export default function SettlementTable(props: {
                 className={cn(
                   NUM_CELL,
                   "whitespace-nowrap",
-                  dateText ? "text-sz-n-500" : "text-sz-n-400"
+                  receiptDue?.overdue
+                    ? "text-sz-warning-text"
+                    : dateText
+                      ? "text-sz-n-500"
+                      : "text-sz-n-400"
                 )}
+                title={
+                  receiptDue?.overdue && row.payoutDate
+                    ? `지급 ${formatMonthDay(row.payoutDate)} · 현금영수증 제출 기한 ${formatMonthDay(receiptDue.dueDate)} 지남`
+                    : undefined
+                }
               >
                 {dateText ?? "—"}
               </td>

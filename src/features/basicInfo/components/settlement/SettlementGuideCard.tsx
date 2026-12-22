@@ -50,7 +50,12 @@ export default function SettlementGuideCard(props: {
         ) : props.cashReceipt ? (
           <KvRow
             label="세금"
-            sub="브랜드가 확인하면 지급돼요 — 제출 후 2영업일 안에 확인이 없으면 자동으로 확인돼요."
+            sub={
+              <>
+                리워드가 입금되면 <b>5일 안에</b> 발급해 파일을 올려 주세요 —
+                브랜드가 2영업일 안에 확인하고, 지나면 자동으로 확인돼요.
+              </>
+            }
           >
             사업자 · <b>지출증빙용 현금영수증 발급</b>
           </KvRow>

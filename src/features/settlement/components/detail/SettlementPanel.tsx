@@ -25,6 +25,7 @@ import {
   EVIDENCE_FORMAT_LABEL,
 } from "@/features/settlement/constants/params"
 import type { SettlementDetail } from "@/features/settlement/types"
+import { cashReceiptDueOf } from "@/features/settlement/utils/cashReceiptDue"
 import {
   buildHistory,
   buildSteps,
@@ -153,9 +154,32 @@ export default function SettlementPanel(props: {
     } · 운영팀이 다시 보내요`
   } else if (cashReceipt && afterPayout) {
     // 12.11 순서 — 지급이 끝난 뒤 현금영수증 발급 · 제출 → 브랜드 확인(D6 ~ D6c)
+    // 12.22 S-4 — 제출 기한(입금된 날부터 5일) · 지나면 D6d 「미제출」(그래도 같은 자리에서 올릴 수 있다)
+    const receiptDue = cashReceiptDueOf(detail)
     switch (cashReceipt.cardStatus) {
       case "PENDING_INPUT":
+        if (receiptDue?.overdue) {
+          due = <DueBadge tone="warning">미제출</DueBadge>
+          title = "현금영수증 제출 기한이 지났어요"
+          sub = `${formatMonthDay(receiptDue.dueDate)}까지였어요 · 지금도 올릴 수 있으니 ${brand} 사업자등록번호로 발급하고 파일을 올려 주세요`
+          break
+        }
         title = "현금영수증을 발급해 주세요"
+        if (receiptDue) {
+          const days = daysUntil(receiptDue.dueDate)
+          due = <InfoDueBadge>{days <= 0 ? "D-DAY" : `D-${days}`}</InfoDueBadge>
+          sub = (
+            <>
+              {brand} 사업자등록번호로 지출증빙용 현금영수증을 발급하고{" "}
+              <b className="font-semibold text-sz-n-900">
+                {formatMonthDay(receiptDue.dueDate)}까지
+              </b>{" "}
+              파일을 올려 주세요 · 리워드는 {formatMonthDay(timeline.paidAt)}에
+              입금됐어요
+            </>
+          )
+          break
+        }
         sub = `${brand} 사업자등록번호로 지출증빙용 현금영수증을 발급하고 파일을 올려 주세요 · 리워드는 ${formatMonthDay(timeline.paidAt)}에 입금됐어요`
         break
       case "SUBMITTED":

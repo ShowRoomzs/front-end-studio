@@ -19,6 +19,7 @@ const DEFAULT_LINK_LABEL: Record<ThreadEventLinkType, string> = {
 
 /** 할 일 동사로 바꾸는 링크 문구(시안 04b W2 「현금영수증 올리기」 · W3 「이유 보기」) */
 const EVENT_LINK_LABEL: Partial<Record<ThreadEventCode, string>> = {
+  CASH_RECEIPT_REQUIRED: "현금영수증 올리기",
   CASH_RECEIPT_REJECTED: "현금영수증 올리기",
   TAX_TYPE_CHANGE_APPROVED: "기본정보 보기",
   TAX_TYPE_CHANGE_REJECTED: "이유 보기",

@@ -7,7 +7,9 @@ import type {
   SettlementDetail,
   SettlementPayoutRow,
 } from "@/features/settlement/types"
+import { cashReceiptDueOf } from "@/features/settlement/utils/cashReceiptDue"
 import {
+  addDays,
   formatFullDate,
   formatMonthDay,
   formatWon,
@@ -264,6 +266,14 @@ export function buildHistory(detail: SettlementDetail) {
       at: cashReceipt.rejectedAt,
     })
   }
+  // D6d — 기한 다음 날부터 미제출(12.22 S-4 ③)
+  const receiptDue = cashReceiptDueOf(detail)
+  if (receiptDue?.overdue) {
+    entries.push({
+      label: "현금영수증 미제출 · 기한 지남",
+      at: addDays(receiptDue.dueDate, 1),
+    })
+  }
   if (cashReceipt?.cardStatus === "VERIFIED" && cashReceipt.confirmedAt) {
     entries.push({
       label:
@@ -370,6 +380,8 @@ export function buildSteps(detail: SettlementDetail): Array<StepEntry> {
     const receipt = detail.cashReceipt
     const state = receipt?.cardStatus
     const auto = receipt?.confirmedBy === "AUTO"
+    // 12.22 S-4 — 올리기 전에는 「09.07까지」, 기한이 지나면 「미제출」(경고색 · D6d)
+    const due = cashReceiptDueOf(detail)
     steps.push({
       label: "지급 완료",
       meta: formatMonthDay(timeline.paidAt),
@@ -382,8 +394,17 @@ export function buildSteps(detail: SettlementDetail): Array<StepEntry> {
           ? "다시 제출"
           : receipt?.submittedAt
             ? formatMonthDay(receipt.submittedAt)
-            : "지금",
-      state: state === "SUBMITTED" || state === "VERIFIED" ? "done" : "current",
+            : due?.overdue
+              ? "미제출"
+              : due
+                ? `${formatMonthDay(due.dueDate)}까지`
+                : "지금",
+      state:
+        state === "SUBMITTED" || state === "VERIFIED"
+          ? "done"
+          : due?.overdue
+            ? "warning"
+            : "current",
     })
     steps.push({
       label: "브랜드 확인",
