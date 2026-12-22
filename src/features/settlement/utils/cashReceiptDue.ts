@@ -89,8 +89,12 @@ export function withDevCashReceiptList(
         : addDays(today(), CASH_RECEIPT_SUBMIT_DAYS - 2)
     return {
       ...row,
-      cashReceiptSubmitDueDate: dueDate,
-      cashReceiptOverdue: isPastDue(dueDate),
+      cashReceipt: {
+        ...row.cashReceipt,
+        status: "PENDING_INPUT",
+        submitDueDate: dueDate,
+        submitOverdue: isPastDue(dueDate),
+      },
     }
   })
 }
@@ -118,9 +122,10 @@ export function cashReceiptDueOf(
 export function listCashReceiptDueOf(
   row: SettlementListItem
 ): CashReceiptDue | null {
-  if (!row.cashReceiptSubmitDueDate) return null
+  const dueDate = row.cashReceipt?.submitDueDate
+  if (!dueDate) return null
   return {
-    dueDate: row.cashReceiptSubmitDueDate,
-    overdue: row.cashReceiptOverdue ?? isPastDue(row.cashReceiptSubmitDueDate),
+    dueDate,
+    overdue: row.cashReceipt?.submitOverdue ?? isPastDue(dueDate),
   }
 }

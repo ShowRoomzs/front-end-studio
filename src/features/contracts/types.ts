@@ -64,8 +64,8 @@ export type WithholdingType = "WITHHOLDING_3_3" | "TAX_INVOICE"
 
 /**
  * 증빙 유형(1210 백엔드용 `evidence_type`) — 비사업자 원천징수 / 일반 · 간이(발급 가능) 세금계산서 /
- * 간이(발급 불가) 지출증빙용 현금영수증(서버 `SettlementEvidenceType`). 정산 상세에는 오지만 계약 상세에는 아직 없다
- * (back-end 835c5a2e) — 계약 화면은 `withholdingType`으로 대신한다.
+ * 간이(발급 불가) 지출증빙용 현금영수증(서버 `SettlementEvidenceType`). 정산 상세에는 오지만 계약 상세에는 없다
+ * — 계약 화면은 기본정보의 현재 값(`useCurrentEvidenceType`)으로 정한다.
  */
 export type EvidenceType = "WITHHOLDING" | "TAX_INVOICE" | "CASH_RECEIPT"
 
@@ -287,11 +287,6 @@ export interface CreatorContractSettlement {
   pgFeeRate: number | null
   withholdingType: WithholdingType | null
   withholdingLabel: string | null
-  /**
-   * 내 과세유형으로 정해지는 증빙(12.10) — 계약 상세 응답엔 아직 없다(정산 상세 `settlement.evidenceType`에만 ·
-   * back-end 835c5a2e). 없으면 `withholdingType`으로 가른다
-   */
-  evidenceType?: EvidenceType | null
   /** 리워드 지급자 — 「SHOWROOMZ」 */
   rewardPayer?: string
   netPreview?: CreatorContractNetPreview | null

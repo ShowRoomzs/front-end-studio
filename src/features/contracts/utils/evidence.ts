@@ -23,16 +23,15 @@ export const EVIDENCE_ROW: Record<
 }
 
 /**
- * 증빙 유형 — 계약 상세 `settlement`에는 서버 `evidenceType`이 아직 없다(정산 상세에만 있다 · back-end origin/main
- * 835c5a2e 확인). 오면 그 값, 없으면 `withholdingType`으로 원천징수 / 세금계산서 둘만 갈린다(현금영수증은 정산 관리에서만).
+ * 증빙 유형 — 계약 상세 응답에는 증빙 칸이 없다(back-end `CreatorContractDetailResponse`). 기본정보의 현재 값
+ * (`useCurrentEvidenceType` · 사업자 `taxType.evidenceType`)이 있으면 그것으로 현금영수증까지 가르고, 불러오기 전 ·
+ * 실패면 계약의 `withholdingType`으로 원천징수 / 세금계산서 둘만 가른다.
  */
 export function evidenceOf(
-  settlement: Pick<
-    CreatorContractSettlement,
-    "evidenceType" | "withholdingType"
-  >
+  settlement: Pick<CreatorContractSettlement, "withholdingType">,
+  current?: EvidenceType
 ): EvidenceType | null {
-  if (settlement.evidenceType) return settlement.evidenceType
+  if (current) return current
   if (settlement.withholdingType === "TAX_INVOICE") return "TAX_INVOICE"
   if (settlement.withholdingType === "WITHHOLDING_3_3") return "WITHHOLDING"
   return null

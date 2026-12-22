@@ -240,7 +240,7 @@ export interface MessageCardAction {
 
 /**
  * 스레드 자동 안내 코드 — 백엔드 `ThreadEventCode`(12-10 2-4 · 틀만 먼저). 저장 값은 이름이고 기획 표 번호(E1 ~ E15)는
- * `eventNumber`로 따로 온다(표 확정 전엔 null). 서버가 코드를 늘려도 깨지지 않게 문자열도 받는다.
+ * `eventNumber`로 따로 온다(서버는 아직 null — 화면이 코드로 채운다). 서버가 코드를 늘려도 깨지지 않게 문자열도 받는다.
  * 운영팀 채널 안내(TAX_TYPE_* · BUSINESS_TYPE_*)는 `linkType = null`이고 [보기]는 12 기본정보다.
  */
 export type ThreadEventCode =
@@ -272,9 +272,12 @@ export type ThreadEventLinkType = "CONTRACT" | "GROUP_BUY" | "SETTLEMENT"
  */
 export interface ThreadEvent {
   eventCode: ThreadEventCode | (string & {})
-  /** 기획 표 번호(E1 ~ E15) — 표 확정 전에는 null */
+  /** 기획 표 번호(E1 ~ E16) — 서버는 늘 null이라 화면이 코드로 채운다(`EventCard` `EVENT_NUMBER`) */
   eventNumber: string | null
-  /** 내 할 일이 남은 안내 — 연한 인디고 카드 · 이것만 안 읽음 수에 든다 */
+  /**
+   * 할 일이 남은 안내 — 이것만 안 읽음 수에 든다. 서버 값은 보는 쪽을 가리지 않아(현금영수증 제출은 인플루언서에게도
+   * true) 카드 색은 `EventCard`가 보는 사람 기준으로 덮는다
+   */
   actionable: boolean
   /** 안내 문장(서버 잠정 문장) */
   text: string

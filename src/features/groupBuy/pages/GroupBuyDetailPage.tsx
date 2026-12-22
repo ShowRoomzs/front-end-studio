@@ -5,6 +5,7 @@ import RecordNav from "@/common/components/RecordNav/RecordNav"
 import { notify } from "@/common/lib/notify"
 import { Button } from "@/components/ui/button"
 import { useGetCreatorContractDetail } from "@/features/contracts/hooks/useCreatorContractQueries"
+import { useCurrentEvidenceType } from "@/features/contracts/hooks/useCurrentEvidenceType"
 import { useOperatorChannelThreadId } from "@/features/contracts/hooks/useOperatorChannelThreadId"
 import type { CreatorContractNavigationParams } from "@/features/contracts/types"
 import { withDevScenario } from "@/features/contracts/utils/devFill"
@@ -118,6 +119,8 @@ export default function GroupBuyDetailPage() {
     ? (contractData?.terminationRequested ?? null)
     : null
   const operatorThreadId = useOperatorChannelThreadId(!!termination)
+  // 계약 조건 세금 행 — 계약 응답에 증빙 칸이 없어 기본정보의 현재 값으로(현금영수증까지 가른다)
+  const currentEvidence = useCurrentEvidenceType()
   const [modal, setModal] = useState<ModalKind>(null)
   // 시안 13 — 연장 수락 · 공구 게시물 등록은 정지 중 막힌다. 서버 permissions가 정지를 보지 않아 계정 상태로 가른다
   const { isSuspended } = useAccountStatus()
@@ -211,7 +214,7 @@ export default function GroupBuyDetailPage() {
 
   const terms: ContractTerms | null | undefined = contractData
     ? {
-        evidence: evidenceOf(contractData.settlement),
+        evidence: evidenceOf(contractData.settlement, currentEvidence),
         content: contractData.content,
       }
     : contractQuery.isError

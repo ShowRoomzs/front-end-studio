@@ -93,12 +93,25 @@ export interface SettlementListItem {
    */
   payoutHold: PayoutHoldView | null
   /**
-   * 현금영수증 제출 기한(LocalDate · 12.22 요청서 S-4 ① · 시안 10 rev.11 L4) — 지급 뒤 아직 한 번도 올리지 않은 건만.
-   * **서버에 아직 없다**(back-end main 835c5a2e) · 이름은 잠정. 기한 안이면 지급(예정)일 칸에 「09.07까지 제출」
+   * 현금영수증(12.22 요청서 S-4 · 시안 10 rev.11 L4) — 상세 `cashReceipt`와 같은 이름의 묶음(상세는 상태가 `cardStatus`).
+   * **서버에 아직 없다**(back-end main 835c5a2e) · 이름은 잠정이고 개발 서버 `?mock=l4`만 채운다. 증빙이 현금영수증이
+   * 아니면 null
    */
-  cashReceiptSubmitDueDate?: string | null
-  /** 현금영수증 미제출(기한 지남 · S-4 ③) — 「현금영수증 미제출」(경고색) · 서버에 아직 없다 */
-  cashReceiptOverdue?: boolean | null
+  cashReceipt?: SettlementListCashReceipt | null
+}
+
+/** 목록 행의 현금영수증 묶음 — 상세 `SettlementCashReceipt`의 기한 칸과 같은 이름 · 형(서버에 아직 없다) */
+export interface SettlementListCashReceipt {
+  /** 증빙 카드 상태 — 상세 `cardStatus`와 같은 값 */
+  status?: EvidenceCardStatus | null
+  /**
+   * 제출 기한(LocalDate · S-4 ①) — 지급 뒤 아직 한 번도 올리지 않은 건만. 기한 안이면 지급(예정)일 칸에 「09.07까지 제출」
+   */
+  submitDueDate?: string | null
+  /** 기한 지남 · 미제출(S-4 ③) — 「현금영수증 미제출」(경고색) */
+  submitOverdue?: boolean | null
+  /** 자동 확인 예정 시각 — 제출 뒤 브랜드 확인 중일 때만 */
+  autoConfirmAt?: string | null
 }
 
 /**
@@ -396,6 +409,7 @@ export interface SettlementWithholding {
 /**
  * 증빙 카드 4상태(세금계산서 · 현금영수증 같은 값) — 발행 · 발급 필요(PENDING_INPUT) · 확인 중(SUBMITTED)
  * · 반려(REJECTED) · 승인 · 확인 완료(VERIFIED). 세금계산서는 운영팀, 현금영수증은 브랜드가 확인한다.
+ * 서버 확정 값이다(`CreatorSettlementDto` 세금계산서 · 현금영수증 `cardStatus`) — 다른 값을 대비한 갈래를 두지 않는다.
  */
 export type EvidenceCardStatus =
   "PENDING_INPUT" | "SUBMITTED" | "REJECTED" | "VERIFIED"

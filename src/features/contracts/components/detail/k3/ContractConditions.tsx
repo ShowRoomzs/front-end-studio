@@ -5,6 +5,7 @@ import {
   FIXED_FEE_TRIGGER_DEFINITION,
   fixedFeeTriggerLabel,
 } from "@/features/contracts/constants/labels"
+import { useCurrentEvidenceType } from "@/features/contracts/hooks/useCurrentEvidenceType"
 import type { CreatorContractDetailResponse } from "@/features/contracts/types"
 import {
   postRetentionDaysOf,
@@ -28,6 +29,7 @@ export default function ContractConditions(props: {
   const { detail } = props
   const { content, fixedFee, settlement, items, period } = detail
   const policy = usePolicyValues()
+  const currentEvidence = useCurrentEvidenceType()
 
   // 판매 리워드 — 「세럼 15% · 크림 12%」. 상품명이 길면 그대로 둔다(행이 줄바꿈된다)
   const rates = items
@@ -43,7 +45,7 @@ export default function ContractConditions(props: {
     (fixedFee.trigger && FIXED_FEE_TRIGGER_DEFINITION[fixedFee.trigger]) ??
     fixedFee.triggerDescription ??
     null
-  const evidence = evidenceOf(settlement)
+  const evidence = evidenceOf(settlement, currentEvidence)
   const triggerLabel = fixedFeeTriggerLabel(fixedFee)
   // 게시 유지 · 샘플(시안 06 rev.10 · 요청서 AC) — 서버에 칸이 생기기 전에는 개발 서버만 목업, 배포본은 줄을 숨긴다
   const retentionDays = postRetentionDaysOf(content)
