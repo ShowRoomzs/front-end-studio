@@ -48,8 +48,15 @@ export type CreatorFixedFeePaymentState =
 /** 판매 리워드 정산 시점 — 플랫폼 고정 정책 */
 export type CreatorSettlementTiming = "GROUP_BUY_ENDED"
 
+/**
+ * 고정 지급비 지급 시점 4택(요청서 J · 12.10) — 「계약 체결 후」(CONTRACT_SIGNED)는 서버 enum에 아직 없다
+ * (back-end main 835c5a2e · 61 계획 2-2). 들어오면 서버 `triggerLabel`을 그대로 쓴다
+ */
 export type FixedFeeTrigger =
-  "POST_REGISTERED" | "GROUP_BUY_ENDED" | "SETTLEMENT_COMPLETED"
+  | "CONTRACT_SIGNED"
+  | "POST_REGISTERED"
+  | "GROUP_BUY_ENDED"
+  | "SETTLEMENT_COMPLETED"
 
 export type SecondaryUsePeriodType = "FIXED" | "UNLIMITED"
 
@@ -209,6 +216,15 @@ export interface CreatorContractContent {
   secondaryUseMonths: number | null
   preReview: boolean | null
   note: string | null
+  /**
+   * 게시 유지 기간(공구 종료 후 30 · 60 · 90일 · 계약서 제8조③ · 요청서 AC) — 서버에 아직 없다
+   * (61 계획 2-5 `postRetentionDays`). 이미 체결된 옛 계약은 null로 남는다(D14)
+   */
+  postRetentionDays?: number | null
+  /** 샘플 제공 여부(계약서 제12조 · AC) — 서버에 아직 없다(61 계획 2-5 `sampleProvided`) */
+  sampleProvided?: boolean | null
+  /** 샘플 구성 40자 — 제공 안 함이면 null(61 계획 2-5 `sampleComposition`) */
+  sampleComposition?: string | null
   /** 종결 3종이면 false — 카드는 남기되 「효력 없음」으로 표기한다(§27-6) */
   obligationAlive: boolean
 }
@@ -356,7 +372,10 @@ export interface CreatorContractTerminationRequested {
   requesterType?: ContractActorType
 }
 
-/** 초안 승인 기록 1건(1021 기-30) — 브랜드가 남긴 기록 · 읽기 전용(서버 파트너 DTO와 같은 모양) */
+/**
+ * 초안 승인 기록 1건(1021 기-30) — 읽기 전용(서버 파트너 `ContractDetailResponse.DraftApproval`과 같은 모양).
+ * 대화방에서 승인 · 회신 기한이 지나 승인 간주된 초안이 여기 남는다(Z-5 · S6a)
+ */
 export interface CreatorContractDraftApproval {
   approvalId: number
   /** 대상 — 「릴스 1차 초안」 */
@@ -368,6 +387,29 @@ export interface CreatorContractDraftApproval {
   sourceLabel: string
   threadMessageId: number | null
   note: string | null
+}
+
+/**
+ * 내가 보낸 콘텐츠 초안 1건(B-13 · Z-4) — 서버 파트너 `ContractDetailResponse.DraftSubmission`과 같은 모양.
+ * 초안 승인 기록 줄의 「MM.DD 보냄」을 여기서 읽는다(`approvalId`로 잇는다)
+ */
+export interface CreatorContractDraftSubmission {
+  submissionId: number
+  title: string
+  /** 보낸 시각 = 브랜드가 받은 시각 */
+  submittedAt: string
+  /** 회신 기한 — 지나면 승인 간주 */
+  reviewDueAt: string | null
+  /** PENDING · APPROVED · REVISION_REQUESTED · DEEMED_APPROVED */
+  status: string
+  statusLabel: string
+  threadMessageId: number | null
+  note: string | null
+  decidedAt: string | null
+  /** 수정 요청 내용 */
+  decisionNote: string | null
+  /** 승인 · 승인 간주로 남은 초안 승인 기록 */
+  approvalId: number | null
 }
 
 /** 상세 — 화면 9종(S3·S3a·S3b·S3c·S6·S7·S8·S9·S10)이 이 응답 하나를 쓴다 */
@@ -406,6 +448,8 @@ export interface CreatorContractDetailResponse {
   terminationRequested?: CreatorContractTerminationRequested | null
   /** 초안 승인 기록 — 없으면 빈 배열 */
   draftApprovals?: Array<CreatorContractDraftApproval>
+  /** 내가 보낸 초안과 회신 상태(B-13) — 없으면 빈 배열 · 옛 서버에는 없다 */
+  draftSubmissions?: Array<CreatorContractDraftSubmission>
 }
 
 export interface CreatorContractClause {

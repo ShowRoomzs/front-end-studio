@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react"
-import { Controller, useForm } from "react-hook-form"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { useNavigate } from "react-router-dom"
 import { isAxiosError } from "axios"
 import { AuthShell } from "@/common/components/Auth/AuthShell"
@@ -74,10 +74,30 @@ type ChannelForm = {
  * 미충족 시 에러 문구 없이 **버튼 비활성만으로** 표현한다(§8-1/§8-3 확정 원칙).
  *
  * Step1의 본인인증 값은 서버로 보내지 않는다 — 백엔드 DTO에 해당 필드가 없다.
+ *
+ * 제안 초대(01m I3)도 이 신청서를 그대로 쓴다 — `invite`를 넘기면 모든 단계 위에 초대 띠를 얹고,
+ * 브랜드가 넣은 @아이디가 있으면 계정 아이디를 미리 채우며, 제출 뒤 완료(H) 대신 I4로 넘긴다.
  */
-export default function SignupPage() {
+export type SignupInviteOptions = {
+  /** 모든 단계 위에 그리는 초대 띠 */
+  banner: ReactNode
+  /** 브랜드가 받는 사람에 @아이디를 넣었을 때만 값이 있다(Z-2) */
+  prefillAccountId?: string
+  /** Step1 [이전] · 로그인 토큰이 없을 때 · 연령 미충족 [확인] — 초대 화면으로 돌아간다 */
+  onExit: () => void
+  /** 신청 접수 → I4 신청 완료 */
+  onSubmitted: () => void
+}
+
+export default function SignupPage({
+  invite,
+}: { invite?: SignupInviteOptions } = {}) {
   const navigate = useNavigate()
   const [accessToken] = useCookie<string>(COOKIE_NAME.ACCESS_TOKEN)
+  const prefillAccountId = invite?.prefillAccountId ?? ""
+
+  /** 신청서를 떠날 때 — 초대에서 왔으면 초대 화면, 아니면 로그인 */
+  const exit = () => (invite ? invite.onExit() : navigate("/login"))
 
   const [step, setStep] = useState(0)
   const [serverError, setServerError] = useState<string | null>(null)
@@ -110,22 +130,28 @@ export default function SignupPage() {
     mode: "onChange",
     defaultValues: {
       channelUrl: "",
-      accountId: "",
+      accountId: prefillAccountId,
       followerCount: "",
       businessEmail: "",
     },
   })
 
   // 계정 아이디를 사용자가 직접 건드렸는지. 건드린 뒤에는 채널 주소가 바뀌어도 덮어쓰지 않는다.
-  const accountIdEditedRef = useRef(false)
+  // 초대에서 미리 채운 값은 사용자가 고친 값처럼 다룬다 — 채널 주소를 넣어도 덮어쓰지 않는다.
+  const accountIdEditedRef = useRef(!!prefillAccountId)
+  const accountIdValue = useWatch({ control, name: "accountId" })
 
   // 신청 API는 로그인 상태를 요구한다(백엔드 @AuthenticationPrincipal).
   // 로그인 없이 URL로 직접 들어온 경우 제출이 불가능하므로 되돌려 보낸다.
+  const onExitWithoutToken = invite?.onExit
   useEffect(() => {
-    if (!accessToken) {
+    if (accessToken) return
+    if (onExitWithoutToken) {
+      onExitWithoutToken()
+    } else {
       navigate("/login", { replace: true })
     }
-  }, [accessToken, navigate])
+  }, [accessToken, navigate, onExitWithoutToken])
 
   if (!accessToken) {
     return null
@@ -193,6 +219,11 @@ export default function SignupPage() {
         agreePrivacyPolicy: !!agreements.agreePrivacyPolicy,
         agreeMarketingPolicy: !!agreements.agreeMarketingPolicy,
       })
+      // 초대 신청을 그 초대와 묶는 값은 아직 서버 신청 DTO에 없다(AB 설계서 대기) — 화면만 I4로 넘긴다
+      if (invite) {
+        invite.onSubmitted()
+        return
+      }
       setSubmittedAt(new Date())
       setStep(3)
     } catch (err) {
@@ -214,6 +245,7 @@ export default function SignupPage() {
 
   return (
     <AuthShell variant="form" subtitle="쇼룸 스튜디오 신청">
+      {invite?.banner}
       <Stepper steps={STEPS} current={step === 3 ? STEPS.length : step} />
 
       {serverError && (
@@ -300,7 +332,7 @@ export default function SignupPage() {
           <div className="flex gap-2.5">
             <button
               type="button"
-              onClick={() => navigate("/login")}
+              onClick={exit}
               className={authButtonClass("line", "flex-none basis-[120px]")}
             >
               이전
@@ -392,11 +424,21 @@ export default function SignupPage() {
                     <>
                       계정 아이디
                       <RequiredMark />
+                      {prefillAccountId && (
+                        <span className="ml-1.5 font-normal text-sz-n-500">
+                          초대에서 채웠어요
+                        </span>
+                      )}
                     </>
                   }
                   htmlFor="accountId"
                   error={errors.accountId?.message}
-                  help="채널 주소에서 자동 추출 · 수정 가능 · 영문 소문자·숫자·마침표(.)·밑줄(_)만 가능, 최대 30자"
+                  help={
+                    // 01m I3 — 브랜드가 넣은 값 그대로일 때만 초대 안내, 고치면 평소 안내
+                    prefillAccountId && accountIdValue === prefillAccountId
+                      ? "브랜드가 입력한 아이디예요. 다르면 고쳐 주세요"
+                      : "채널 주소에서 자동 추출 · 수정 가능 · 영문 소문자·숫자·마침표(.)·밑줄(_)만 가능, 최대 30자"
+                  }
                 >
                   <input
                     id="accountId"
@@ -554,8 +596,8 @@ export default function SignupPage() {
           <p className="mb-5 text-[12px] leading-[1.7] text-sz-n-600">
             신청서가 정상적으로 접수되었습니다.
             <br />
-            검토 후 영업일 기준 3~7일 이내에 등록하신 업무 이메일로 결과를
-            안내해 드립니다.
+            검토 후 영업일 기준 3일 이내에 등록하신 업무 이메일로 결과를 안내해
+            드립니다.
           </p>
 
           <InfoRows
@@ -568,7 +610,7 @@ export default function SignupPage() {
                 value: submittedAt ? formatSubmittedAt(submittedAt) : "-",
               },
               { label: "결과 안내", value: getValues("businessEmail") },
-              { label: "처리 예정", value: "영업일 기준 3~7일 이내" },
+              { label: "처리 예정", value: "영업일 기준 3일 이내" },
             ]}
           />
 
@@ -598,11 +640,7 @@ export default function SignupPage() {
           title="신청 자격 조건 미충족"
           actions={
             ageBlockedByServer ? (
-              <ModalButton
-                variant="primary"
-                wide
-                onClick={() => navigate("/login")}
-              >
+              <ModalButton variant="primary" wide onClick={exit}>
                 확인
               </ModalButton>
             ) : (
@@ -610,10 +648,7 @@ export default function SignupPage() {
                 <ModalButton variant="line" onClick={resetStep1}>
                   다시 인증하기
                 </ModalButton>
-                <ModalButton
-                  variant="primary"
-                  onClick={() => navigate("/login")}
-                >
+                <ModalButton variant="primary" onClick={exit}>
                   확인
                 </ModalButton>
               </>

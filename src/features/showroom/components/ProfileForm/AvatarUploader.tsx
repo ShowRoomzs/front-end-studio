@@ -66,7 +66,7 @@ export default function AvatarUploader(props: AvatarUploaderProps) {
     }
     const size = await readDimensions(file)
     if (!size) {
-      setError("이미지를 읽지 못했습니다. 다른 파일을 올려주세요.")
+      setError("이미지를 읽지 못했어요. 다른 파일을 올려 주세요.")
       return
     }
     setError(null)
@@ -95,7 +95,7 @@ export default function AvatarUploader(props: AvatarUploaderProps) {
       })
     probe.onerror = () =>
       setError(
-        "이미 올린 이미지는 다시 맞출 수 없습니다. 새 이미지를 올려 주세요."
+        "이미 올린 이미지는 다시 맞출 수 없어요. 새 이미지를 올려 주세요."
       )
     probe.src = imageUrl
   }
@@ -109,7 +109,7 @@ export default function AvatarUploader(props: AvatarUploaderProps) {
     } catch {
       // 전역 인터셉터가 토스트를 띄운다. 여기서는 이미지를 건드리지 않는다
       setCropSource(null)
-      setError("이미지를 올리지 못했습니다. 잠시 후 다시 시도해 주세요.")
+      setError("이미지를 올리지 못했어요. 잠시 후 다시 시도해 주세요.")
     }
   }
 
@@ -198,7 +198,7 @@ export default function AvatarUploader(props: AvatarUploaderProps) {
           {error ??
             (imageUrl
               ? PROFILE_IMAGE_HINT
-              : `원을 눌러 이미지를 선택하세요 · ${PROFILE_IMAGE_HINT}`)}
+              : `원을 눌러 이미지를 골라 주세요 · ${PROFILE_IMAGE_HINT}`)}
         </p>
       </div>
 

@@ -36,8 +36,8 @@ export function useCreatePost() {
       invalidate(data.postId)
       toast.success(
         variables.action === "PUBLISH"
-          ? "게시물을 올렸습니다."
-          : "임시저장했습니다."
+          ? "게시물을 올렸어요."
+          : "임시저장했어요."
       )
     },
   })
@@ -53,8 +53,8 @@ export function useUpdatePost(postId: number) {
       invalidate(postId)
       toast.success(
         variables.action === "PUBLISH"
-          ? "게시물을 올렸습니다."
-          : "수정 내용을 저장했습니다."
+          ? "게시물을 올렸어요."
+          : "수정 내용을 저장했어요."
       )
     },
   })
@@ -67,7 +67,7 @@ export function useDeletePost() {
     mutationFn: (postId: number) => postService.deletePost(postId),
     onSuccess: (_, postId) => {
       invalidate(postId)
-      toast.success("게시물을 삭제했습니다.")
+      toast.success("게시물을 삭제했어요.")
     },
   })
 }
@@ -80,7 +80,7 @@ export function useSubmitAppeal(postId: number) {
     mutationFn: (content: string) => postService.submitAppeal(postId, content),
     onSuccess: () => {
       invalidate(postId)
-      toast.success("이의 신청이 접수되었습니다.")
+      toast.success("이의 신청을 접수했어요.")
     },
   })
 }

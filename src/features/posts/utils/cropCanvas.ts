@@ -25,7 +25,7 @@ function toProxyUrl(url: string) {
 async function decodeFromNetwork(url: string) {
   const response = await fetch(url, { credentials: "omit" })
   if (!response.ok) {
-    throw new Error(`원본을 가져오지 못했습니다 (${response.status})`)
+    throw new Error(`원본을 가져오지 못했어요 (${response.status})`)
   }
   return createImageBitmap(await response.blob())
 }
@@ -56,7 +56,7 @@ export async function loadCropSource(source: File | string) {
     try {
       return await decodeFromNetwork(toProxyUrl(source))
     } catch {
-      throw new Error("원본 사진을 불러오지 못했습니다")
+      throw new Error("원본 사진을 불러오지 못했어요")
     }
   }
 }
@@ -92,7 +92,7 @@ export async function renderCroppedBlob(params: {
 
   const context = canvas.getContext("2d")
   if (!context) {
-    throw new Error("이 브라우저에서는 사진을 편집할 수 없습니다")
+    throw new Error("이 브라우저에서는 사진을 편집할 수 없어요")
   }
 
   context.fillStyle = "#ffffff"
@@ -114,7 +114,7 @@ export async function renderCroppedBlob(params: {
     canvas.toBlob(resolve, OUTPUT_MIME, OUTPUT_QUALITY)
   )
   if (!blob) {
-    throw new Error("사진을 처리하지 못했습니다")
+    throw new Error("사진을 처리하지 못했어요")
   }
 
   return { blob, width: output.width, height: output.height }

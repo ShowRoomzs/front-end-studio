@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom"
-import { issuesCashReceipt, type TaxType } from "@/common/constants/taxType"
 import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import {
   InfoCard,
@@ -16,16 +15,16 @@ import type { CreatorBusinessType } from "@/features/basicInfo/types"
  */
 export default function SettlementGuideCard(props: {
   businessType: CreatorBusinessType
-  /** 사업자 과세유형 — 간이(발급 불가)면 현금영수증 줄. 서버에 없어 DEV 목업에서만 넘어온다 */
-  taxType?: TaxType | null
+  /** 사업자 증빙이 현금영수증인가 — 서버 `taxType.evidenceType = CASH_RECEIPT`(간이 · 발급 불가) */
+  cashReceipt: boolean
 }) {
   const policy = usePolicyValues()
   return (
-    <InfoCard title="정산은 이렇게 진행됩니다">
+    <InfoCard title="정산은 이렇게 진행돼요">
       <KvList>
         <KvRow
           label="확정 시점"
-          sub="확인 기간에 금액이 맞지 않으면 정산 조정을 요청할 수 있습니다."
+          sub="확인 기간에 금액이 맞지 않으면 정산 조정을 요청할 수 있어요."
         >
           주문 종결 후 {policy.settlementReviewBusinessDays}영업일 확인 → 자동
           확정
@@ -35,7 +34,7 @@ export default function SettlementGuideCard(props: {
           sub={
             <>
               리워드는 <b>브랜드가 지급</b>하고 SHOWROOMZ가 위임받아 대신
-              입금합니다.
+              입금해요.
             </>
           }
         >
@@ -44,21 +43,21 @@ export default function SettlementGuideCard(props: {
         {props.businessType === "INDIVIDUAL" ? (
           <KvRow
             label="세금"
-            sub="브랜드의 위임으로 원천징수한 뒤 입금하며, 원천징수영수증은 정산 관리에서 받습니다."
+            sub="브랜드의 위임으로 원천징수한 뒤 입금하고, 원천징수영수증은 정산 관리에서 받아요."
           >
             비사업자 · <b>3.3% 원천징수(사업소득)</b>
           </KvRow>
-        ) : issuesCashReceipt(props.taxType) ? (
+        ) : props.cashReceipt ? (
           <KvRow
             label="세금"
-            sub="브랜드가 확인하면 지급됩니다 — 제출 후 2영업일 안에 확인이 없으면 자동으로 확인됩니다."
+            sub="브랜드가 확인하면 지급돼요 — 제출 후 2영업일 안에 확인이 없으면 자동으로 확인돼요."
           >
             사업자 · <b>지출증빙용 현금영수증 발급</b>
           </KvRow>
         ) : (
           <KvRow
             label="세금"
-            sub="발행이 확인되면 지급됩니다 — 발행 전에는 지급이 시작되지 않습니다."
+            sub="발행이 확인되면 지급돼요 — 발행 전에는 지급이 시작되지 않아요."
           >
             사업자 · <b>세금계산서 발행</b> · <b>부가세 포함</b>
           </KvRow>
@@ -67,7 +66,7 @@ export default function SettlementGuideCard(props: {
           label="고정 지급비"
           sub={
             <>
-              계약서 기준이며 <b>정산에 포함되지 않습니다</b>.
+              계약서 기준이고 <b>정산에 포함되지 않아요</b>.
             </>
           }
         >
@@ -82,7 +81,7 @@ export default function SettlementGuideCard(props: {
         >
           정산 관리
         </Link>
-        에서 확인합니다. 이 화면은 <b>지급받을 정보</b>만 관리합니다.
+        에서 확인해요. 이 화면은 <b>지급받을 정보</b>만 관리해요.
       </NoteBox>
     </InfoCard>
   )

@@ -3,8 +3,8 @@ import { useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { authService } from "@/features/auth/services/authService"
 
-// 시안 §3 — 10MB · jpg/png/pdf (파트너센터는 5MB·jpg/png로 더 엄격하다. 화면별 확정값이 다르다)
-const MAX_SIZE = 10 * 1024 * 1024
+// 회원가입 증빙 — 최대 20MB · JPG · JPEG · PNG · PDF(1220 Y-13 · 두 서비스 공통)
+const MAX_SIZE = 20 * 1024 * 1024
 const ALLOWED_EXT = ["jpg", "jpeg", "png", "pdf"]
 const ACCEPT = ".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
 
@@ -58,7 +58,7 @@ export function UploadField({
       fail(
         file.name,
         "지원하지 않는 형식",
-        "jpg, png, pdf 파일만 업로드할 수 있습니다."
+        "jpg, png, pdf 파일만 올릴 수 있어요."
       )
       return
     }
@@ -66,7 +66,7 @@ export function UploadField({
       fail(
         file.name,
         `선택한 파일 ${(file.size / 1024 / 1024).toFixed(1)}MB`,
-        "파일 크기가 10MB를 초과했습니다. 10MB 이하의 파일을 선택해 주세요."
+        "파일 크기가 20MB를 넘었어요. 20MB 이하 파일을 선택해 주세요."
       )
       return
     }
@@ -77,11 +77,7 @@ export function UploadField({
       setFileName(file.name)
       onChange(res.imageUrl)
     } catch {
-      fail(
-        file.name,
-        "업로드 실패",
-        "업로드에 실패했습니다. 다시 시도해 주세요."
-      )
+      fail(file.name, "업로드 실패", "올리지 못했어요. 다시 시도해 주세요.")
     } finally {
       setUploading(false)
     }
@@ -106,7 +102,7 @@ export function UploadField({
             {uploaded && (
               <span className="mr-1 font-bold text-sz-success-text">✓</span>
             )}
-            {fileName || `📎 ${label}`}
+            {fileName || label}
           </div>
           <div
             className={cn(
@@ -120,7 +116,7 @@ export function UploadField({
               ? "업로드 중…"
               : uploaded
                 ? "업로드 완료"
-                : errorHint || "최대 10MB · jpg, png, pdf"}
+                : errorHint || "최대 20MB · jpg, png, pdf"}
           </div>
         </div>
         <button

@@ -212,7 +212,7 @@ export function usePhotoCells(options: UsePhotoCellsOptions = {}) {
         let originalUrl = photo.uploaded?.originalUrl
         if (!originalUrl) {
           if (!(photo.source instanceof File)) {
-            throw new Error("원본을 찾을 수 없습니다")
+            throw new Error("원본을 찾을 수 없어요")
           }
           const uploadedOriginal = await imageService.upload({
             file: photo.source,

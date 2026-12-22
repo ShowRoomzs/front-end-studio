@@ -530,11 +530,28 @@ function seedNotifications(): Array<NotificationItem> {
       actorType: "BRAND",
       actorLabel: "브랜드",
       title: "퓨어랩이 연결을 요청했어요",
-      body: null,
+      // 12.19 흐름 점검 어긋남 7 — 제안서가 붙은 요청이면 보조 줄에 「제안서가 함께 왔어요 · 기한」(서버 AB 설계서 전 · DEV 목업)
+      body: "제안서가 함께 왔어요 · 12.28까지 답해 주세요",
       emphasis: "퓨어랩",
       target: { type: "CONNECTION_REQUESTS", id: null, sub: null },
       read: true,
       createdAt: utcAgo(60 * 26),
+    },
+    {
+      ...base,
+      // H1a 새 제안서(시안 03 rev.7) — 연결된 브랜드가 대화방으로 보낸 제안서, 누르면 그 대화로.
+      // 서버 알림 유형은 AB(제안 · 연결 요청 · 초대) 설계서에서 정한다 — 그 전까지 DEV 목업에만 있다
+      notificationId: 1006,
+      type: "PROPOSAL_RECEIVED",
+      category: "연결",
+      actorType: "BRAND",
+      actorLabel: "브랜드",
+      title: "○○ 브랜드가 제안서를 보냈어요",
+      body: "겨울 보습 라인 공구 제안 · 12.28까지 답해 주세요",
+      emphasis: "○○ 브랜드",
+      target: { type: "THREAD", id: 41, sub: null },
+      read: false,
+      createdAt: utcAgo(60 * 25),
     },
     {
       ...base,

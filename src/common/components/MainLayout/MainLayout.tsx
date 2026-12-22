@@ -10,6 +10,8 @@ import { useDismissScreenToasts } from "@/common/components/Toast/useDismissScre
 import { useGetThreadSummary } from "@/features/connections/hooks/useGetThreadSummary"
 import { useGetCreatorContractSummary } from "@/features/contracts/hooks/useCreatorContractQueries"
 import { useGetCreatorGroupBuySummary } from "@/features/groupBuy/hooks/useCreatorGroupBuy"
+import GuideButton from "@/features/guide/components/GuideButton"
+import type { GuideMenuKey } from "@/features/guide/constants/guideContent"
 import SuspensionBanner from "@/features/home/components/SuspensionBanner/SuspensionBanner"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import { useGetSettlementSummary } from "@/features/settlement/hooks/useSettlementQueries"
@@ -36,10 +38,22 @@ const SELF_TITLED_PREFIXES = [
   "/group-buy",
   "/settlement",
   "/performance",
+  // 제목 줄에 [사용 가이드] · 기간 셀렉트가 함께 있다(시안 11 rev.3)
+  "/showroom",
 ]
 
-/** 홈(ui-studio-14)은 셸 H1이 없다 — 「/」는 접두어로 비교하면 모든 경로에 걸리므로 따로 본다 */
+/** 홈은 화면이 「홈」 제목 줄을 직접 그린다 — 「/」는 접두어로 비교하면 모든 경로에 걸리므로 따로 본다 */
 const UNTITLED_PATHS = ["/"]
+
+/**
+ * 셸 H1 오른쪽 [사용 가이드](시안 15) — 셸이 제목을 그리는 메뉴 중 가이드가 있는 것.
+ * 메뉴 첫 화면(경로가 메뉴 경로와 같고 하위 이름이 없을 때)에만 둔다 — 「새 게시물」 · 「수정」처럼
+ * 제목이 바뀌는 화면에는 두지 않는다. 「노출 중지」는 제목이 「게시물」 그대로라 둔다(`keepMenuTitle`).
+ */
+const SHELL_GUIDE: Partial<Record<string, GuideMenuKey>> = {
+  posts: "post",
+  "basic-info": "info",
+}
 
 export default function MainLayout() {
   const location = useLocation()
@@ -51,7 +65,9 @@ export default function MainLayout() {
    * 되돌리는데, 여기서 또 지우면 새 화면이 올린 값을 이전 화면의 정리가 덮는다.
    */
   const [subtitle, setSubtitle] = useState<string | null>(null)
-  const shellContext = useMemo(() => ({ setSubtitle }), [])
+  // 하위 이름을 crumb에만 올리고 H1 · [사용 가이드]는 메뉴 그대로(게시물 노출 중지 · 시안 08 rev.4)
+  const [keepMenuTitle, setKeepMenuTitle] = useState(false)
+  const shellContext = useMemo(() => ({ setSubtitle, setKeepMenuTitle }), [])
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
     const stored = localStorage.getItem(SIDEBAR_STORAGE_KEY)
@@ -87,6 +103,12 @@ export default function MainLayout() {
         location.pathname === prefix ||
         location.pathname.startsWith(`${prefix}/`)
     )
+
+  const shellGuide =
+    currentMenu &&
+    ((!subtitle && location.pathname === currentMenu.path) || keepMenuTitle)
+      ? SHELL_GUIDE[currentMenu.id]
+      : undefined
 
   const { data: threadSummary } = useGetThreadSummary()
   // 계약 GNB 배지 — 내 서명이 필요한 계약 건수. 놓치면 만료라 계약 화면 밖에서도 폴링한다
@@ -131,7 +153,7 @@ export default function MainLayout() {
           )}
         >
           {/*
-            시안 `.susp`(ui-studio-13) — 모든 페이지 본문 맨 위 · 닫기 없음. 정지가 아니면 아무것도 그리지 않는다.
+            시안 `.sb` 한 줄 배너(03 rev.7 H5 · 13 rev.4) — 모든 페이지 본문 맨 위 · 닫기 없음. 정지가 아니면 아무것도 그리지 않는다.
             꽉 찬 화면(연결·소통)은 셸 여백이 없으니 배너에만 여백을 준다
           */}
           <SuspensionBanner
@@ -139,9 +161,14 @@ export default function MainLayout() {
           />
           {/* 디자인시스템 H1 — 20px/600 */}
           {!isFullBleed && !isSelfTitled && (currentMenu || subtitle) && (
-            <h1 className="mb-4 shrink-0 text-[20px] font-semibold text-sz-n-900">
-              {subtitle ?? currentMenu?.label}
-            </h1>
+            <div className="mb-4 flex shrink-0 items-end justify-between gap-4">
+              <h1 className="text-[20px] font-semibold text-sz-n-900">
+                {keepMenuTitle
+                  ? currentMenu?.label
+                  : (subtitle ?? currentMenu?.label)}
+              </h1>
+              {shellGuide && <GuideButton menu={shellGuide} />}
+            </div>
           )}
           <Outlet context={shellContext} />
         </main>

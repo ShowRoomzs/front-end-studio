@@ -36,7 +36,8 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
   const { post } = props
   const navigate = useNavigate()
 
-  usePageSubtitle("노출 중지")
+  // 시안 08 rev.4 S8 — crumb 「게시물 › 노출 중지」, 제목은 「게시물」 + [사용 가이드] 그대로
+  usePageSubtitle("노출 중지", { keepMenuTitle: true })
 
   const { data: showroom } = useGetShowroomName()
   const [isAppealOpen, setIsAppealOpen] = useState(false)
@@ -149,9 +150,9 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
                 <span>
                   중지된 동안에는{" "}
                   <b className="text-sz-n-900">
-                    사진 · 본문을 수정할 수 없습니다.
+                    사진 · 본문을 수정할 수 없어요.
                   </b>{" "}
-                  심사가 끝나야 다시 편집할 수 있습니다.
+                  심사가 끝나야 다시 고칠 수 있어요.
                 </span>
               </div>
             </div>
@@ -191,11 +192,9 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
                 timeLabel="노출되지 않음"
               />
               <p className="mt-3 rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-[9px] text-[11px] leading-[1.7] text-sz-n-600">
-                현재 이 게시물은{" "}
-                <b className="text-sz-n-900">
-                  소비자 쇼룸에 노출되지 않습니다.
-                </b>{" "}
-                위 미리보기는 다시 노출됐을 때의 모습입니다.
+                지금 이 게시물은{" "}
+                <b className="text-sz-n-900">소비자 쇼룸에 노출되지 않아요.</b>{" "}
+                위 미리보기는 다시 노출됐을 때의 모습이에요.
               </p>
             </div>
           </div>
@@ -214,22 +213,22 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
           <p className="mb-3 text-[12px] leading-[1.75] text-sz-n-600">
             중지 사유{" "}
             <b className="text-sz-n-900">{post.suspension.reasonLabel}</b>에
-            동의하지 않는 이유를 적어주세요. 운영자가 다시 확인합니다.
+            동의하지 않는 이유를 적어 주세요. 운영팀이 다시 확인해요.
           </p>
           <textarea
             value={appealContent}
             maxLength={APPEAL_CONTENT_MAX}
             onChange={event => setAppealContent(event.target.value)}
-            placeholder="어떤 점이 사실과 다른지 구체적으로 적어주세요."
+            placeholder="어떤 점이 사실과 다른지 구체적으로 적어 주세요."
             className="h-24 w-full resize-none rounded-[6px] border border-sz-n-300 bg-white px-2.5 py-1.5 text-[13px] leading-[1.6] text-sz-n-900 outline-none placeholder:text-sz-n-400 focus:border-sz-accent-500 focus:ring-[3px] focus:ring-sz-accent-50"
           />
           <div className="mt-1 text-right text-[11px] text-sz-n-400 tabular-nums">
             {appealContent.length} / {APPEAL_CONTENT_MAX}
           </div>
           <p className="mt-3 rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-[9px] text-[11px] leading-[1.7] text-sz-n-600">
-            신청은 게시물당 <b className="text-sz-n-900">한 번</b>만 가능합니다.
-            심사 결과에 따라 <b className="text-sz-n-900">다시 노출</b>되거나{" "}
-            <b className="text-sz-n-900">영구 삭제</b>됩니다.
+            신청은 게시물당 <b className="text-sz-n-900">한 번</b>만 할 수
+            있어요. 심사 결과에 따라 <b className="text-sz-n-900">다시 노출</b>
+            되거나 <b className="text-sz-n-900">영구 삭제</b>돼요.
           </p>
         </ConfirmModal>
       )}
@@ -246,9 +245,9 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
           <p className="text-[12px] leading-[1.75] text-sz-n-600">
             삭제하면{" "}
             <b className="text-sz-n-900">
-              이의를 신청할 수 없고 되돌릴 수 없습니다.
+              이의를 신청할 수 없고 되돌릴 수 없어요.
             </b>{" "}
-            좋아요 수도 함께 사라집니다.
+            좋아요 수도 함께 사라져요.
           </p>
         </ConfirmModal>
       )}

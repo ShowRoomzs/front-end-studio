@@ -13,8 +13,8 @@ const EVENT_LABEL: Record<GroupBuyEventType, string> = {
   CREATED: "공구 생성 · 계약 조건 상속",
   STOCK_CONFIRMED: "브랜드 준비 물량 확보",
   POST_SUBMITTED: "게시물 등록 · 검토 요청",
-  OPEN_APPROVED: "운영자 오픈 승인",
-  OPEN_REJECTED: "운영자 오픈 승인 반려",
+  OPEN_APPROVED: "운영팀 오픈 승인",
+  OPEN_REJECTED: "운영팀 오픈 승인 반려",
   READY: "준비 조건 충족 · 준비완료",
   OPENED: "공구 시작 · 게시물 노출",
   // 이벤트 코드(POST_HIDDEN · POST_UNHIDDEN)는 DB 저장 문자열이라 서버가 그대로 둔다 — 문구만 「노출 중지」(1021 기-08)
@@ -33,8 +33,8 @@ const EVENT_LABEL: Record<GroupBuyEventType, string> = {
   SUSPENSION_NOTICED: "직권 중단 사전 통지",
   APPEAL_SUBMITTED: "소명 제출",
   SUSPENSION_WITHDRAWN: "직권 중단 철회",
-  SUSPENDED_BY_ADMIN: "공구 중단 · 운영자 직권",
-  SUSPENDED_EMERGENCY: "공구 중단 · 운영자 긴급 직권",
+  SUSPENDED_BY_ADMIN: "공구 중단 · 운영팀 직권",
+  SUSPENDED_EMERGENCY: "공구 중단 · 운영팀 긴급 직권",
   TERMINATED_BY_CONTRACT: "계약 해지 · 공구 종결",
   ENDED: "공구 종료 · 게시물 노출 종료",
   // 계약 이행 확인은 폐기됐다(rev.4) — 옛 기록만 읽는다
@@ -63,12 +63,29 @@ const md = (value: string) => parseServerDateTime(value).format("MM.DD HH:mm")
  * 종료 공구에 정산이 생겼으면(B11) 「주문 전부 종결 · 정산 생성」을 맨 위에 둔다.
  */
 export function toPanelHistory(
-  detail: CreatorGroupBuyDetailResponse
+  detail: CreatorGroupBuyDetailResponse,
+  /** 원 계약의 브랜드 해지 요청(B4r) — 공구 이력에는 없어 「브랜드 해지 요청 · {사유}」를 시각 순서에 끼운다 */
+  termination?: { reasonLabel: string; requestedAt: string } | null
 ): Array<{ label: string; at: string }> {
-  const rows = detail.history.map(entry => ({
-    label: entry.detail
-      ? `${labelOf(entry)} · ${entry.detail}`
-      : labelOf(entry),
+  const entries: Array<{ label: string; occurredAt: string }> =
+    detail.history.map(entry => ({
+      label: entry.detail
+        ? `${labelOf(entry)} · ${entry.detail}`
+        : labelOf(entry),
+      occurredAt: entry.occurredAt,
+    }))
+  if (termination) {
+    const at = parseServerDateTime(termination.requestedAt).valueOf()
+    const index = entries.findIndex(
+      entry => parseServerDateTime(entry.occurredAt).valueOf() <= at
+    )
+    entries.splice(index < 0 ? entries.length : index, 0, {
+      label: `브랜드 해지 요청 · ${termination.reasonLabel}`,
+      occurredAt: termination.requestedAt,
+    })
+  }
+  const rows = entries.map(entry => ({
+    label: entry.label,
     at: md(entry.occurredAt),
   }))
   const closedAt = detail.settlement?.ordersClosedAt

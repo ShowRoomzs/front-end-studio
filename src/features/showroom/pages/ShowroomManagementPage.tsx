@@ -1,4 +1,5 @@
-import ConnectionCodeCard from "@/features/showroom/components/ConnectionCodeCard/ConnectionCodeCard"
+import { DS_SELECT_CLASS } from "@/common/styles/formControls"
+import GuideButton from "@/features/guide/components/GuideButton"
 import ProfileForm from "@/features/showroom/components/ProfileForm/ProfileForm"
 import ShowroomTabs, {
   type ShowroomTab,
@@ -7,6 +8,8 @@ import StatsPanel from "@/features/showroom/components/stats/StatsPanel"
 import {
   DEFAULT_STATS_PERIOD,
   DEFAULT_TOP_CONTENT_SORT,
+  SELECT_CHEVRON_STYLE,
+  STATS_PERIOD_OPTIONS,
 } from "@/features/showroom/constants/params"
 import {
   useGetShowroomProfile,
@@ -61,24 +64,46 @@ export default function ShowroomManagementPage() {
 
   return (
     <>
+      {/*
+        시안 11 rev.3 `.page-h` — 제목 줄 오른쪽 [사용 가이드] · 「최근 30일」(사이 8px). 기간이 이 줄에 있어
+        셸 H1 대신 화면이 제목을 그린다. 기간은 쇼룸 현황 탭에서만 의미가 있어 프로필 탭에선 그리지 않는다
+      */}
+      <div className="mb-4 flex shrink-0 items-end justify-between gap-4">
+        <h1 className="text-[20px] font-semibold text-sz-n-900">쇼룸 관리</h1>
+        <div className="flex flex-none items-center gap-2">
+          <GuideButton menu="showroom" />
+          {tab === "stats" && (
+            <select
+              aria-label="조회 기간"
+              value={period}
+              onChange={event =>
+                updateParam({ period: event.target.value as StatsPeriod })
+              }
+              style={SELECT_CHEVRON_STYLE}
+              className={DS_SELECT_CLASS}
+            >
+              {STATS_PERIOD_OPTIONS.map(option => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      </div>
+
       <ShowroomTabs
         tab={tab}
         onTabChange={nextTab => updateParam({ tab: nextTab })}
-        period={period}
-        onPeriodChange={nextPeriod => updateParam({ period: nextPeriod })}
       />
 
       {tab === "profile" ? (
         isProfileLoading || !profile ? (
           <LoadingBlock isLoading={isProfileLoading} />
         ) : (
-          <div className="flex items-start gap-4">
-            <div className="min-w-0 flex-1">
-              <ProfileForm profile={profile} />
-            </div>
-            <div className="w-[400px] shrink-0">
-              <ConnectionCodeCard connectionCode={profile.connectionCode} />
-            </div>
+          // 시안 11 `.cols .col-l:only-child` — 연결코드 카드(12.16 없앰)가 빠져 한 열 · 최대 760px
+          <div className="max-w-[760px]">
+            <ProfileForm profile={profile} />
           </div>
         )
       ) : isStatsLoading || !stats ? (
@@ -96,7 +121,7 @@ export default function ShowroomManagementPage() {
 function LoadingBlock(props: { isLoading: boolean }) {
   return (
     <div className="rounded-[8px] border border-sz-n-200 bg-white px-5 py-10 text-center text-[12px] text-sz-n-500">
-      {props.isLoading ? "불러오는 중…" : "정보를 불러오지 못했습니다."}
+      {props.isLoading ? "불러오는 중…" : "정보를 불러오지 못했어요."}
     </div>
   )
 }

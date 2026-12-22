@@ -64,7 +64,7 @@ export default function ProfileForm(props: { profile: ShowroomProfile }) {
 
   /*
     저장이 끝나면 서버가 돌려준 값이 새 기준선이 된다 — 그래야 저장 직후 버튼이
-    다시 비활성으로 돌아간다. 재발급으로 프로필이 갱신될 때도 같은 경로를 탄다.
+    다시 비활성으로 돌아간다.
   */
   useEffect(() => {
     setValues(toFormValues(profile))
@@ -142,7 +142,7 @@ export default function ProfileForm(props: { profile: ShowroomProfile }) {
         introduction: values.introduction.trim(),
         instagramUrl: values.instagramUrl.trim(),
       })
-      toast.success("쇼룸 프로필을 저장했습니다.")
+      toast.success("쇼룸 프로필을 저장했어요.")
     } catch {
       // 전역 인터셉터가 사유를 토스트로 띄운다. 입력은 그대로 둔다
     }
@@ -151,9 +151,9 @@ export default function ProfileForm(props: { profile: ShowroomProfile }) {
   const handleCopyUrl = async () => {
     try {
       await navigator.clipboard.writeText(profile.showroomUrl)
-      toast.success("쇼룸 주소를 복사했습니다.")
+      toast.success("쇼룸 주소를 복사했어요.")
     } catch {
-      toast.error("복사하지 못했습니다. 주소를 직접 선택해 복사해 주세요.")
+      toast.error("복사하지 못했어요. 주소를 직접 선택해 복사해 주세요.")
     }
   }
 
@@ -167,9 +167,8 @@ export default function ProfileForm(props: { profile: ShowroomProfile }) {
           }
         />
         <NoteBox className="mt-3">
-          쇼룸 프로필은 <b className="text-sz-n-900">소비자 앱 계정과 별개</b>
-          입니다 — 여기서 바꿔도 앱 계정의 닉네임 · 프로필 이미지에는 영향이
-          없습니다.
+          쇼룸 프로필은 <b className="text-sz-n-900">소비자 앱 계정과 따로</b>
+          예요. 여기서 바꿔도 앱 계정의 닉네임 · 프로필 이미지는 그대로예요.
         </NoteBox>
       </CardSection>
 
@@ -197,10 +196,11 @@ export default function ProfileForm(props: { profile: ShowroomProfile }) {
         {/*
           쇼룸 주소는 수정 경로가 없다 — 수정 요청 DTO에 필드 자체가 없다.
           링크가 바뀌면 인플루언서가 이미 뿌려 둔 링크가 전부 죽기 때문이다.
+          주소는 쇼룸명이 아니라 신청 때 받은 계정 아이디로 만들어진다(서버 ShowroomAddressGenerator · 시안 11 rev.2)
         */}
         <Field
           label="쇼룸 주소"
-          hint="가입 시 쇼룸명 기준으로 자동 생성됩니다. 인스타그램 프로필·스토리에 이 링크를 걸어두세요."
+          hint="신청할 때 적은 계정 아이디로 만들어져요. 인스타그램 프로필 · 스토리에 이 링크를 걸어 두세요. 브랜드는 이 @아이디로 찾아 연결 요청을 보내요."
         >
           <div className="flex items-center gap-1.5">
             <div className="flex h-9 min-w-0 flex-1 items-center rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 text-[12px] text-sz-n-600">
@@ -224,7 +224,7 @@ export default function ProfileForm(props: { profile: ShowroomProfile }) {
             id="showroom-introduction"
             value={values.introduction}
             maxLength={INTRODUCTION_MAX_LENGTH}
-            placeholder="쇼룸을 소개하는 문장을 적어주세요"
+            placeholder="쇼룸을 소개하는 문장을 적어 주세요"
             onChange={event =>
               setValues(prev => ({ ...prev, introduction: event.target.value }))
             }
@@ -247,7 +247,7 @@ export default function ProfileForm(props: { profile: ShowroomProfile }) {
           label="인스타그램 URL"
           htmlFor="showroom-instagram"
           error={instagramError}
-          hint="쇼룸 화면에 공개됩니다. 가입 시 입력한 채널 주소가 기본값이며 여기서 직접 수정할 수 있습니다."
+          hint="쇼룸 화면에 보여요. 처음에는 가입할 때 적은 채널 주소가 들어가 있고, 여기서 고칠 수 있어요."
         >
           <input
             id="showroom-instagram"

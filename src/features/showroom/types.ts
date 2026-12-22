@@ -10,7 +10,10 @@ export interface ShowroomProfile {
   showroomUrl: string
   introduction: string | null
   instagramUrl: string | null
-  /** 연결코드가 프로필 응답에 함께 온다 — `/connections/code`를 따로 부르지 않는다 */
+  /**
+   * 연결코드 — 12.16 없앰(시안 11 rev.3 · 서버는 4단계에서 숨김). 쇼룸 관리는 더 그리지 않는다.
+   * 연결·소통 요청함 빈 화면이 아직 읽어서 타입만 남긴다
+   */
   connectionCode: string
   connectionCodeIssuedAt: string | null
 }
@@ -38,11 +41,6 @@ export interface ShowroomNameCheckResult {
   /** AVAILABLE / DUPLICATE / INVALID_FORMAT */
   code: string
   message: string
-}
-
-export interface ConnectionCode {
-  connectionCode: string
-  issuedAt: string | null
 }
 
 export interface ImageUploadResult {

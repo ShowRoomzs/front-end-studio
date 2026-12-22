@@ -7,7 +7,9 @@ import SuspensionNotice from "@/common/components/Suspension/SuspensionNotice"
 import { notify } from "@/common/lib/notify"
 import { Button } from "@/components/ui/button"
 import { useGetCreatorContractDetail } from "@/features/contracts/hooks/useCreatorContractQueries"
+import { useOperatorChannelThreadId } from "@/features/contracts/hooks/useOperatorChannelThreadId"
 import type { CreatorContractNavigationParams } from "@/features/contracts/types"
+import { withDevScenario } from "@/features/contracts/utils/devFill"
 import { evidenceOf } from "@/features/contracts/utils/evidence"
 import {
   type ContractTerms,
@@ -24,6 +26,7 @@ import {
   SettlementCard,
   SuspendedCard,
   TermsCard,
+  TerminationRequestCard,
 } from "@/features/groupBuy/components/detail/StudioCards"
 import { StudioPanel } from "@/features/groupBuy/components/detail/StudioPanel"
 import {
@@ -100,6 +103,23 @@ export default function GroupBuyDetailPage() {
     detail?.contract.contractId ?? 0,
     CONTRACT_NAV
   )
+  // 개발 서버의 `?mock=b4r` 시안 미리보기 — 배포본은 응답 그대로
+  const contractData = useMemo(
+    () =>
+      contractQuery.data ? withDevScenario(contractQuery.data) : undefined,
+    [contractQuery.data]
+  )
+  /*
+    B4r 브랜드 해지 요청 · 운영팀 검토 중(Z-6) — 공구 응답에는 해지 요청이 없어 원 계약 상세의 `terminationRequested`를 읽는다.
+    서버는 「공구 없음 · 준비중 · 준비완료」에서만 해지 요청을 받는다(ContractTerminationPolicy)
+  */
+  const preOpen =
+    detail?.groupBuy.status === "PREPARING" ||
+    detail?.groupBuy.status === "READY"
+  const termination = preOpen
+    ? (contractData?.terminationRequested ?? null)
+    : null
+  const operatorThreadId = useOperatorChannelThreadId(!!termination)
   const [modal, setModal] = useState<ModalKind>(null)
   // 시안 13 — 연장 수락 · 공구 게시물 등록은 정지 중 막힌다. 서버 permissions가 정지를 보지 않아 계정 상태로 가른다
   const { isSuspended } = useAccountStatus()
@@ -142,8 +162,8 @@ export default function GroupBuyDetailPage() {
     return (
       <div className="rounded-[8px] border border-sz-n-200 bg-white">
         <EmptyState
-          title="공구를 찾을 수 없습니다"
-          description="삭제되었거나 내 공구가 아닙니다."
+          title="공구를 찾을 수 없어요"
+          description="삭제됐거나 내 공구가 아니에요."
           action={
             <Button
               variant="outline"
@@ -170,12 +190,13 @@ export default function GroupBuyDetailPage() {
     navigate(threadId ? `/connections?threadId=${threadId}` : "/connections")
   }
   const openPairThread = () => openThread(detail.brand.pairThreadId)
-  // 내 운영팀 채널 — 직권 중단 예고(B13) · 노출 중지(B5a · BE 58 5-7) 모두 서버가 스레드 id를 준다.
-  // 없으면 연결·소통 첫 화면으로 간다
+  // 내 운영팀 채널 — 직권 중단 예고(B13) · 노출 중지(B5a · BE 58 5-7)는 서버가 스레드 id를 준다.
+  // 해지 요청(B4r)은 연결·소통 목록에서 찾은 운영팀 채널 · 없으면 연결·소통 첫 화면으로 간다
   const openOperatorChannel = () =>
     openThread(
       detail.adminSuspension?.operatorChannelThreadId ??
-        detail.post.hidden?.operatorChannelThreadId
+        detail.post.hidden?.operatorChannelThreadId ??
+        operatorThreadId
     )
   const openContract = () =>
     navigate(`/contracts/${detail.contract.contractId}`)
@@ -190,7 +211,6 @@ export default function GroupBuyDetailPage() {
   const goSettlement = () =>
     navigate(settlementId ? `/settlement/${settlementId}` : "/settlement")
 
-  const contractData = contractQuery.data
   const terms: ContractTerms | null | undefined = contractData
     ? {
         evidence: evidenceOf(contractData.settlement),
@@ -206,16 +226,29 @@ export default function GroupBuyDetailPage() {
     <SalesSummaryCard key="summary" detail={detail} basis={basis} />,
     <ItemSalesCard key="items" detail={detail} basis={basis} />,
   ]
+  // B4r — 해지 요청 카드가 맨 위(준비중 · 준비완료 같은 카드)
+  const terminationCard = termination ? (
+    <TerminationRequestCard
+      key="termination"
+      detail={detail}
+      termination={termination}
+    />
+  ) : null
   let cards: Array<ReactNode>
   if (status === "PREPARING") {
     cards = [
+      terminationCard,
       <OpenGateCard key="gate" detail={detail} />,
       postCard,
       <ItemsCard key="items" detail={detail} />,
     ]
   } else if (status === "READY" || status === "TERMINATED") {
     // B4 — 조건이 충족돼 「오픈까지」 카드가 사라진다
-    cards = [postCard, <ItemsCard key="items" detail={detail} />]
+    cards = [
+      terminationCard,
+      postCard,
+      <ItemsCard key="items" detail={detail} />,
+    ]
   } else if (selling) {
     const top =
       situation === "notice" ? (
@@ -253,8 +286,8 @@ export default function GroupBuyDetailPage() {
       {/* 시안 13 R2 — 상대 브랜드 정지로 오픈 보류(서버 kind = COUNTERPARTY · 오픈 전 공구만). 정지 사실은 말하지 않는다 */}
       {detail.sanctionHold?.kind === "COUNTERPARTY" && (
         <SuspensionNotice tone="neutral" className="mb-3">
-          <b>상대 브랜드 사정으로 공구 오픈이 잠시 보류되었습니다.</b> 시작 예정
-          시각이 지나도 자동으로 열리지 않으며, 재개되면 일정을 다시 안내해
+          <b>상대 브랜드 사정으로 공구 오픈이 잠시 보류됐어요.</b> 시작 예정
+          시각이 지나도 자동으로 열리지 않고, 재개되면 일정을 다시 안내해
           드릴게요.
         </SuspensionNotice>
       )}
@@ -272,6 +305,7 @@ export default function GroupBuyDetailPage() {
           </h1>
           <p className="mt-0.5 text-[12px] tabular-nums text-sz-n-600">
             {headerMeta(detail, endedSettlement !== null)}
+            {termination && " · 해지 요청 검토 중"}
           </p>
         </div>
         <RecordNav
@@ -288,6 +322,7 @@ export default function GroupBuyDetailPage() {
             situation={situation}
             acceptBlocked={acceptBlocked}
             settlement={endedSettlement}
+            termination={termination}
             actions={{
               onWritePost: () => setModal("post"),
               onOpenThread: openPairThread,
@@ -323,7 +358,7 @@ export default function GroupBuyDetailPage() {
                 onSuccess: () => {
                   closeModal()
                   notify.success("임시저장했어요", {
-                    message: "아직 운영자 검토는 시작되지 않았어요.",
+                    message: "아직 운영팀 검토는 시작되지 않았어요.",
                   })
                 },
               }
@@ -342,7 +377,7 @@ export default function GroupBuyDetailPage() {
                         detail.post.status === "EXPOSURE_SUSPENDED"
                           ? {
                               message:
-                                "운영자가 확인한 뒤 노출 중지를 해제해요.",
+                                "운영팀이 확인한 뒤 노출 중지를 해제해요.",
                             }
                           : { message: "바로 반영됐어요." }
                       )
@@ -356,7 +391,7 @@ export default function GroupBuyDetailPage() {
                       closeModal()
                       notify.success("게시물을 등록했어요", {
                         message:
-                          "운영자 검토가 시작돼요. 결과는 알림으로 와요.",
+                          "운영팀 검토가 시작돼요. 결과는 알림으로 와요.",
                       })
                     },
                   }

@@ -138,7 +138,7 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
     return (
       <SuspendedBlockedState
         feature="게시물 작성"
-        description="정지가 해제되면 바로 작성할 수 있습니다. 올린 게시물의 수정 · 삭제는 게시물 목록에서 계속할 수 있습니다."
+        description="정지가 풀리면 바로 작성할 수 있어요. 올린 게시물의 수정 · 삭제는 게시물 목록에서 계속할 수 있어요."
         backLabel="게시물 목록으로"
         onBack={() => navigate("/posts")}
       />
@@ -180,8 +180,8 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
             */}
             {isLockedByFailure && (
               <p className="mt-[5px] text-[11px] font-medium text-sz-danger-text">
-                일부 파일이 추가되지 않았습니다. 위 <b>빨간 칸의 ✕</b>를 눌러
-                제외해 주세요 — 20MB 이하 JPG · PNG만 올릴 수 있습니다.
+                일부 파일을 추가하지 못했어요. 위 <b>빨간 칸의 ✕</b>를 눌러 빼
+                주세요 — 20MB 이하 JPG · PNG만 올릴 수 있어요.
               </p>
             )}
 
@@ -189,9 +189,8 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
               <b className="text-sz-n-900">JPG · PNG 최대 20장</b> · 장당 20MB
               <br />
               비율은 <b className="text-sz-n-900">첫 번째 사진의 원본 비율</b>을
-              따라갑니다 · 세로가 <b className="text-sz-n-900">4:5</b>보다
-              길거나 가로가 <b className="text-sz-n-900">1.91:1</b>보다 넓으면
-              잘립니다
+              따라가요 · 세로가 <b className="text-sz-n-900">4:5</b>보다 길거나
+              가로가 <b className="text-sz-n-900">1.91:1</b>보다 넓으면 잘려요
             </p>
           </div>
 
@@ -324,10 +323,10 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
                 </span>
                 <span>
                   게시물은{" "}
-                  <b className="text-sz-n-900">언제든 수정할 수 있습니다.</b>{" "}
-                  수정해도 팔로워에게 알림이 다시 가지는 않습니다. 내리고 싶다면{" "}
-                  <b className="text-sz-n-900">삭제</b>만 가능하며 되돌릴 수
-                  없습니다.
+                  <b className="text-sz-n-900">언제든 수정할 수 있어요.</b>{" "}
+                  수정해도 팔로워에게 알림이 다시 가지 않아요. 내리고 싶다면{" "}
+                  <b className="text-sz-n-900">삭제</b>만 할 수 있고 되돌릴 수
+                  없어요.
                 </span>
               </div>
             </div>
@@ -352,7 +351,7 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
             <p className="mt-3 rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-[9px] text-[11px] leading-[1.7] text-sz-n-600">
               쇼룸 피드는{" "}
               <b className="text-sz-n-900">노출중인 공구 게시물이 항상 위</b>에
-              오고, 일반 게시물은 그 아래에 최신 순으로 쌓입니다.
+              오고, 일반 게시물은 그 아래에 최신순으로 쌓여요.
             </p>
           </div>
         </div>
@@ -383,9 +382,9 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
           onClose={() => setIsDeleteOpen(false)}
         >
           <p className="text-[12px] leading-[1.75] text-sz-n-600">
-            삭제하면 쇼룸에서 즉시 사라지고{" "}
-            <b className="text-sz-n-900">되돌릴 수 없습니다.</b> 지금까지 받은{" "}
-            <b className="text-sz-n-900">좋아요 수도 함께 사라집니다.</b>
+            삭제하면 쇼룸에서 바로 사라지고{" "}
+            <b className="text-sz-n-900">되돌릴 수 없어요.</b> 지금까지 받은{" "}
+            <b className="text-sz-n-900">좋아요 수도 함께 사라져요.</b>
           </p>
         </ConfirmModal>
       )}

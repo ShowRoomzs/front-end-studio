@@ -9,7 +9,7 @@
 
 /**
  * 쇼룸명 — 백엔드 `^[가-힣a-zA-Z0-9 ]+$`, @Size(2,20)과 동일.
- * 공백과 한/영 혼용이 **허용된다**("소연의 뷰티로그" 같은 이름이 통과해야 한다).
+ * 공백과 한/영 혼용이 **허용된다**("뷰티 소연" 같은 이름이 통과해야 한다).
  */
 export const validateShowroomName = (value: string) => {
   const name = value.trim()
@@ -17,7 +17,7 @@ export const validateShowroomName = (value: string) => {
   if (name.length < 2 || name.length > 20)
     return "쇼룸명은 2~20자로 입력해 주세요."
   if (!/^[가-힣a-zA-Z0-9 ]+$/.test(name))
-    return "한글·영문·숫자·공백만 사용할 수 있습니다."
+    return "한글·영문·숫자·공백만 쓸 수 있어요."
   return true
 }
 
