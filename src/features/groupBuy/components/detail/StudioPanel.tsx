@@ -10,6 +10,7 @@ import {
   type PanelStepState,
 } from "@/common/components/DetailLayout/DetailLayout"
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
+import { SANCTION_HOLD_STATUS } from "@/common/constants/suspension"
 import { Button } from "@/components/ui/button"
 import type { CreatorContractTerminationRequested } from "@/features/contracts/types"
 import { toPanelHistory } from "@/features/groupBuy/utils/history"
@@ -347,10 +348,10 @@ export function StudioPanel(props: {
         sub = `${mdwt(extension.respondDeadlineAt ?? timeline.endAt)}까지 · 답하지 않으면 변경 없이 종료`
         if (permissions.canRespondExtension) {
           buttons.push(
+            // 툴팁은 1220 공통 「막힌 버튼」 문구 하나(서버 `acceptExtensionBlockedMessage`는 홈 할 일 카드용)
             <SuspendedTooltip
               key="accept"
               active={acceptBlocked}
-              message={permissions.acceptExtensionBlockedMessage ?? undefined}
               className="flex w-full"
             >
               <Button
@@ -459,6 +460,30 @@ export function StudioPanel(props: {
       buttons.push(threadButton)
       break
     }
+  }
+
+  /*
+    시안 13 rev.4 ② · R2 — 오픈 전 공구의 정지 보류는 머리 배지 · 안내 띠 없이 이 상태 카드가 말한다.
+    서버 `sanctionHold`는 준비중 · 준비완료에만 온다. 상태 · 버튼은 그대로 두고 문장만 바꾼다.
+    상대 브랜드 사정 = 회색 「보류」(정지 사실 · 사유는 말하지 않는다) · 내 정지 = 경고 「보류」(S4 칩 말풍선과 같은 말)
+  */
+  const hold = detail.sanctionHold
+  if (
+    !terminationReview &&
+    (groupBuy.status === "PREPARING" || groupBuy.status === "READY") &&
+    (hold?.kind === "MINE" || hold?.kind === "COUNTERPARTY")
+  ) {
+    const mine = hold.kind === "MINE"
+    const copy = mine
+      ? SANCTION_HOLD_STATUS.groupBuyMine
+      : SANCTION_HOLD_STATUS.groupBuyCounterparty
+    due = (
+      <DueBadge tone={mine ? "warning" : "muted"}>
+        {SANCTION_HOLD_STATUS.dueLabel}
+      </DueBadge>
+    )
+    title = copy.title
+    sub = copy.sub
   }
 
   const visibleButtons = buttons.filter(Boolean)

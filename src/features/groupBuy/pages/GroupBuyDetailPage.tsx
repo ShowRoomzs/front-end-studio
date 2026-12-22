@@ -2,8 +2,6 @@ import { DetailLayout } from "@/common/components/DetailLayout/DetailLayout"
 import EmptyState from "@/common/components/EmptyState/EmptyState"
 import { usePageSubtitle } from "@/common/components/MainLayout/usePageSubtitle"
 import RecordNav from "@/common/components/RecordNav/RecordNav"
-import SanctionHoldBadge from "@/common/components/Suspension/SanctionHoldBadge"
-import SuspensionNotice from "@/common/components/Suspension/SuspensionNotice"
 import { notify } from "@/common/lib/notify"
 import { Button } from "@/components/ui/button"
 import { useGetCreatorContractDetail } from "@/features/contracts/hooks/useCreatorContractQueries"
@@ -283,15 +281,7 @@ export default function GroupBuyDetailPage() {
 
   return (
     <>
-      {/* 시안 13 R2 — 상대 브랜드 정지로 오픈 보류(서버 kind = COUNTERPARTY · 오픈 전 공구만). 정지 사실은 말하지 않는다 */}
-      {detail.sanctionHold?.kind === "COUNTERPARTY" && (
-        <SuspensionNotice tone="neutral" className="mb-3">
-          <b>상대 브랜드 사정으로 공구 오픈이 잠시 보류됐어요.</b> 시작 예정
-          시각이 지나도 자동으로 열리지 않고, 재개되면 일정을 다시 안내해
-          드릴게요.
-        </SuspensionNotice>
-      )}
-
+      {/* 시안 13 R2 · 오픈 전 정지 보류는 안내 띠 · 머리 배지 없이 오른쪽 패널 상태 카드가 말한다(13 rev.4 ②) */}
       <div className="mb-4 flex items-end justify-between gap-4">
         <div className="min-w-0">
           {/* 헤더 = 제목 + 상태 배지 하나(목록과 같은 말) · 세부 상태는 패널에서 */}
@@ -300,8 +290,6 @@ export default function GroupBuyDetailPage() {
             <GbBadge tone={detail.groupBuy.statusTone}>
               {detail.groupBuy.statusLabel}
             </GbBadge>
-            {/* 시안 13 R2 — 상태는 그대로 두고 보류 보조 배지만 붙인다(서버 `sanctionHold` · 오픈 전 공구만) */}
-            <SanctionHoldBadge hold={detail.sanctionHold} />
           </h1>
           <p className="mt-0.5 text-[12px] tabular-nums text-sz-n-600">
             {headerMeta(detail, endedSettlement !== null)}

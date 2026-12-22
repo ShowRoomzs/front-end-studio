@@ -4,7 +4,6 @@ import RecordNav from "@/common/components/RecordNav/RecordNav"
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
 import { notify } from "@/common/lib/notify"
 import Btn from "@/features/contracts/components/shared/Btn"
-import { SubBadge } from "@/features/settlement/components/detail/DetailParts"
 import CashReceiptInfoCard from "@/features/settlement/components/detail/CashReceiptInfoCard"
 import {
   AdjustmentCard,
@@ -22,7 +21,6 @@ import AdjustmentRequestModal, {
 import {
   BASIC_INFO_SETTLEMENT_PATH,
   CONNECTIONS_PATH,
-  PAYOUT_HOLD_SANCTION_LABEL,
   SETTLEMENT_LIST_PATH,
   TONE_VARIANT,
 } from "@/features/settlement/constants/params"
@@ -289,10 +287,7 @@ function SettlementDetailView(props: {
             <StatusBadge variant={TONE_VARIANT[settlement.statusTone]}>
               {settlement.statusLabel}
             </StatusBadge>
-            {/* 13 S6 — 상태는 「지급 예정」 그대로 + 보조 배지 */}
-            {settlement.payoutHold?.sanction && (
-              <SubBadge>{PAYOUT_HOLD_SANCTION_LABEL}</SubBadge>
-            )}
+            {/* 13 rev.4 S6 — 상태는 「지급 예정」 그대로 · 머리 보조 배지 없이 패널 「지급이 멈춰 있어요」가 말한다 */}
           </h1>
           <div className="mt-1 text-[12px] text-sz-n-500">
             {settlement.brandName} · 정산 대상 기간{" "}

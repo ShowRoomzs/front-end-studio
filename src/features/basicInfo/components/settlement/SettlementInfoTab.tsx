@@ -1,7 +1,10 @@
 import { useCallback, useState } from "react"
 
 import SuspensionNotice from "@/common/components/Suspension/SuspensionNotice"
-import { SETTLEMENT_MISMATCH_REASON } from "@/common/constants/suspension"
+import {
+  SETTLEMENT_MISMATCH_NOTICE,
+  SETTLEMENT_MISMATCH_REASON,
+} from "@/common/constants/suspension"
 import AccountChangeConfirmModal from "@/features/basicInfo/components/modals/AccountChangeConfirmModal"
 import BusinessTypeChangeModal from "@/features/basicInfo/components/modals/BusinessTypeChangeModal"
 import TaxTypeChangeModal from "@/features/basicInfo/components/modals/TaxTypeChangeModal"
@@ -43,7 +46,7 @@ import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
  * 계좌 변경 막힘(T2b · `accountChangeLock`) · 반려(T2c · `accountChangeRejection`).
  *
  * 계정 이용 정지(시안 13 S7) — 계좌 변경 · 사업자 구분 변경 요청은 정지 중에도 그대로 연다(막는 곳이 없다).
- * 정산 정보 불일치로 정지된 경우에만 맨 위에 「정지 중에도 정산 계좌를 변경할 수 있어요」 안내를 붙인다.
+ * 정산 정보 불일치로 정지된 경우에만 맨 위에 회색 한 줄 안내를 붙인다(13 rev.4 ⑤ · 파트너센터 15 S7과 같음).
  */
 export default function SettlementInfoTab() {
   const { data: settlement, isLoading } = useGetBasicInfoSettlement(true)
@@ -125,10 +128,8 @@ export default function SettlementInfoTab() {
   return (
     <>
       {isMismatchSuspension && (
-        <SuspensionNotice tone="neutral" className="mb-3">
-          <b>정지 중에도 정산 계좌를 변경할 수 있어요.</b> 정산 정보 불일치로
-          정지된 경우, 변경 요청이 확인되면 정지가 풀리고 다음 영업일에
-          지급돼요.
+        <SuspensionNotice tone="neutral" className="mb-4">
+          {SETTLEMENT_MISMATCH_NOTICE}
         </SuspensionNotice>
       )}
 

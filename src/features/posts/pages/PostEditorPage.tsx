@@ -139,8 +139,6 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
       <SuspendedBlockedState
         feature="게시물 작성"
         description="정지가 풀리면 바로 작성할 수 있어요. 올린 게시물의 수정 · 삭제는 게시물 목록에서 계속할 수 있어요."
-        backLabel="게시물 목록으로"
-        onBack={() => navigate("/posts")}
       />
     )
   }

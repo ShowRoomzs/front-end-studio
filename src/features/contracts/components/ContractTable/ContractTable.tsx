@@ -66,8 +66,8 @@ export default function ContractTable(props: ContractTableProps) {
                 className="group cursor-pointer border-t border-sz-n-100 first:border-t-0 hover:bg-sz-accent-50"
               >
                 <td className={CELL_CLASS}>
-                  {/* 시안 13 — 행 높이를 늘리지 않도록 보류 보조 배지는 이름 칸에 붙인다(서버 `sanctionHold`) */}
-                  <div className="flex min-w-0 items-center gap-1.5">
+                  {/* 시안 13 — 행 높이를 늘리지 않도록 보류 칩은 이름 칸에 붙인다(서버 `sanctionHold` · `.szb` 왼쪽 8px) */}
+                  <div className="flex min-w-0 items-center gap-2">
                     <span className="truncate font-medium text-sz-n-900 group-hover:text-sz-accent-600">
                       {row.title}
                     </span>

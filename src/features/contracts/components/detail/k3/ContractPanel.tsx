@@ -10,6 +10,7 @@ import {
   type PanelStepState,
 } from "@/common/components/DetailLayout/DetailLayout"
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
+import { SANCTION_HOLD_STATUS } from "@/common/constants/suspension"
 import { parseServerDateTime } from "@/common/utils/formatDate"
 import { Button } from "@/components/ui/button"
 import { fixedFeeTriggerLabel } from "@/features/contracts/constants/labels"
@@ -29,6 +30,7 @@ import {
   toHistoryItems,
   withRequestsAndDrafts,
 } from "@/features/contracts/utils/history"
+import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import { cn } from "@/lib/utils"
 import dayjs from "dayjs"
 import type { ReactNode } from "react"
@@ -83,6 +85,21 @@ function SignBox(props: {
   )
 }
 
+/**
+ * 정지로 멈춘 서명 기한의 남은 날(시안 13 S3 「정지가 풀리면 남은 7일부터 다시 세요」) — 정지 시각부터 기한까지(달력 기준).
+ * 서버가 남은 날을 따로 주지 않아 계정 상태의 정지 시각으로 센다. 셀 수 없으면 null(「남은 기한부터」로 쓴다).
+ */
+function pausedDaysLeft(
+  deadlineAt: string | null,
+  suspendedAt: string | undefined
+) {
+  if (!deadlineAt || !suspendedAt) return null
+  const days = parseServerDateTime(deadlineAt)
+    .startOf("day")
+    .diff(parseServerDateTime(suspendedAt).startOf("day"), "day")
+  return days > 0 ? days : null
+}
+
 /** 서명 기한까지 남은 날 — 오늘 0 · 내일 1(달력 기준) */
 function daysLeft(deadlineAt: string | null) {
   if (!deadlineAt) return null
@@ -131,6 +148,13 @@ export default function ContractPanel(props: ContractPanelProps) {
       : " · 보류 중 멈춤 · 재개 후 남은 기한부터"
     : ""
   const established = establishedAtOf(detail)
+  // 정지 보류(서버 `sanctionHold` · 어드민 전용 kind는 오지 않는다) — 내 정지면 남은 날을 세려고 정지 시각을 읽는다
+  const hold =
+    detail.sanctionHold?.kind === "MINE" ||
+    detail.sanctionHold?.kind === "COUNTERPARTY"
+      ? detail.sanctionHold
+      : null
+  const { sanction } = useAccountStatus()
 
   // ── 상태 문장 ──
   const status: { due?: ReactNode; title: string; sub: string } = (() => {
@@ -144,6 +168,34 @@ export default function ContractPanel(props: ContractPanelProps) {
       return {
         title: "브랜드가 계약 해지를 요청했어요",
         sub: "운영팀 채널에 의견을 남겨 주세요 · 처리되기 전까지 계약은 그대로예요",
+      }
+    }
+    /*
+      시안 13 rev.4 ② — 머리 보조 배지 대신 이 상태 카드가 정지 보류를 말한다(S3 · R1). 상태는 서명 진행중 그대로.
+      내 정지 = 경고 「보류」, 상대 브랜드 사정 = 회색 「보류」(정지 사실 · 사유는 말하지 않는다)
+    */
+    if (hold && (isSigning || view === "conclusionPending")) {
+      const mine = hold.kind === "MINE"
+      const copy = isSigning
+        ? mine
+          ? {
+              title: SANCTION_HOLD_STATUS.contractMine.title,
+              sub: SANCTION_HOLD_STATUS.contractMine.sub(
+                pausedDaysLeft(signature.deadlineAt, sanction?.suspendedAt)
+              ),
+            }
+          : SANCTION_HOLD_STATUS.contractCounterparty
+        : mine
+          ? SANCTION_HOLD_STATUS.creationMine
+          : SANCTION_HOLD_STATUS.creationCounterparty
+      return {
+        due: (
+          <DueBadge tone={mine ? "warning" : "muted"}>
+            {SANCTION_HOLD_STATUS.dueLabel}
+          </DueBadge>
+        ),
+        title: copy.title,
+        sub: copy.sub,
       }
     }
     switch (view) {
@@ -329,7 +381,9 @@ export default function ContractPanel(props: ContractPanelProps) {
               state={
                 signature.creatorSignedAt
                   ? `✓ 서명 완료 · ${formatMonthDay(signature.creatorSignedAt)}`
-                  : `서명 대기 · ${days !== null && days === 1 ? "내일" : formatMonthDay(signature.deadlineAt)}까지`
+                  : detail.signatureDeadlinePaused
+                    ? SANCTION_HOLD_STATUS.mySignPaused
+                    : `서명 대기 · ${days !== null && days === 1 ? "내일" : formatMonthDay(signature.deadlineAt)}까지`
               }
             />
           </div>
@@ -339,11 +393,7 @@ export default function ContractPanel(props: ContractPanelProps) {
 
         <PanelActions>
           {showResend && (
-            <SuspendedTooltip
-              active={resendBlocked}
-              message={permissions.suspensionBlockedMessage ?? undefined}
-              className="flex w-full"
-            >
+            <SuspendedTooltip active={resendBlocked} className="flex w-full">
               <Button
                 type="button"
                 className="h-[34px] w-full"

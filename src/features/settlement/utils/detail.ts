@@ -1,4 +1,5 @@
 import type { PanelStepState } from "@/common/components/DetailLayout/DetailLayout"
+import { PAYOUT_SANCTION_HOLD } from "@/common/constants/suspension"
 import { subjectJosa } from "@/features/performance/utils/format"
 import type {
   EvidenceType,
@@ -169,7 +170,11 @@ export function payoutDue(detail: SettlementDetail) {
     ]
       .filter(Boolean)
       .join(" · ")
-    return { value: payoutDueNote ?? hold.scheduleLabel, basis: basis || null }
+    // 13 S6 — 정지로 멈췄으면 시안 문구 「정지가 풀린 다음 영업일」로 쓴다(패널 · 표와 같은 말)
+    const value = hold.sanction
+      ? PAYOUT_SANCTION_HOLD.dueDate
+      : (payoutDueNote ?? hold.scheduleLabel)
+    return { value, basis: basis || null }
   }
   return payoutDueDate
     ? { value: formatFullDate(payoutDueDate), basis: payoutDueNote }
@@ -522,7 +527,9 @@ export function buildSteps(detail: SettlementDetail): Array<StepEntry> {
         ? `${formatMonthDay(timeline.confirmedAt)} 확정`
         : scheduled && timeline.payoutDueDate
           ? formatMonthDay(timeline.payoutDueDate)
-          : "—",
+          : scheduled && detail.settlement.payoutHold?.sanction
+            ? PAYOUT_SANCTION_HOLD.stepMeta
+            : "—",
     state: paid ? "done" : scheduled ? "current" : "todo",
   })
   steps.push({

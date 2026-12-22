@@ -4,6 +4,7 @@ import Pagination, {
 import { TabCount } from "@/common/components/CountBadge/CountBadge"
 import EmptyState from "@/common/components/EmptyState/EmptyState"
 import SanctionHoldBadge from "@/common/components/Suspension/SanctionHoldBadge"
+import { GROUP_BUY_APPROVAL_HOLD_TITLE } from "@/common/constants/suspension"
 import { Button } from "@/components/ui/button"
 import { INPUT_CLASS } from "@/features/contracts/components/shared/styles"
 import { periodText } from "@/features/contracts/utils/format"
@@ -179,14 +180,21 @@ export function GroupBuyTable(props: {
               >
                 <td className={CELL_CLASS}>
                   {/*
-                    시안 13 S4 · R2 — 오픈 전 공구에만 서버가 보류 배지를 내린다. 행 높이를 늘리지 않도록
-                    상태 칸이 아닌 이름 칸에 붙이고, 상태 배지는 그대로 둔다
+                    시안 13 S4 · R2 — 오픈 전 공구에만 서버가 보류 칩을 내린다. 행 높이를 늘리지 않도록
+                    상태 칸이 아닌 이름 칸에 붙이고(`.szb` 왼쪽 8px), 상태 배지는 그대로 둔다
                   */}
-                  <div className="flex min-w-0 items-center gap-1.5">
+                  <div className="flex min-w-0 items-center gap-2">
                     <span className="truncate font-medium text-sz-n-900 group-hover:text-sz-accent-600">
                       {row.title}
                     </span>
-                    <SanctionHoldBadge hold={row.sanctionHold} />
+                    <SanctionHoldBadge
+                      hold={row.sanctionHold}
+                      title={
+                        row.sanctionHold?.kind === "MINE"
+                          ? GROUP_BUY_APPROVAL_HOLD_TITLE
+                          : undefined
+                      }
+                    />
                   </div>
                 </td>
                 <td className={cn(CELL_CLASS, "truncate")}>{row.brandName}</td>
