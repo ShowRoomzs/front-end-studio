@@ -67,22 +67,24 @@ export const myPayoutRow = (
   detail.payouts.rows.find(row => row.payee === "CREATOR") ?? null
 
 /**
- * 내 몫 지급 실패(시안 10 L3 · D7 · Z-8) — 상태는 서비스가 내 행 기준으로 맞춰 두었다(`utils/status.ts`).
- * 금액 · 사유 · 날짜는 서버 `payoutFailure`(61 5-2 · 아직 없음)를 먼저 쓰고, 없으면 내 지급 행 금액 · 예정일로 그린다.
- * 사유는 지금 서버가 내리지 않아 개발 서버만 목업 문구를 넣고 배포본은 줄을 그리지 않는다.
+ * 내 몫 지급 실패(시안 10 L3 · D7 · Z-8) — 상태 · 블록 모두 서버가 내 몫 기준으로 준다(`payoutFailure` · 61 5-2).
+ * 블록이 비어 오는 드문 경우(옛 데이터)만 내 지급 행 금액 · 예정일로 그리고 사유 줄은 그리지 않는다.
  */
 export function payoutFailureOf(detail: SettlementDetail) {
   if (detail.settlement.status !== "PAYOUT_FAILED") return null
+  const failure = detail.payoutFailure
+  if (failure) {
+    return {
+      amount: failure.amount,
+      reason: failure.reasonLabel,
+      failedAt: failure.failedAt,
+    }
+  }
   const mine = myPayoutRow(detail)
-  const failure = detail.payoutFailure ?? null
   return {
-    amount:
-      failure?.amount ?? mine?.amount ?? detail.breakdown.creatorPayoutAmount,
-    reason:
-      failure?.reasonLabel ??
-      (import.meta.env.DEV ? "예금주와 계좌가 맞지 않음(개발 목업)" : null),
-    /** 입금이 돌아온 날 — 서버 값이 없으면 내 행의 지급 예정일(그날 보냈다가 돌아왔다) */
-    failedAt: failure?.failedAt ?? mine?.date ?? null,
+    amount: mine?.amount ?? detail.breakdown.creatorPayoutAmount,
+    reason: null,
+    failedAt: mine?.date ?? null,
   }
 }
 
@@ -101,23 +103,12 @@ const submittedBeforePayout = (detail: SettlementDetail) => {
   return !!submittedAt && !!paidAt && toTime(submittedAt) < toTime(paidAt)
 }
 
-/** 지급 예정일 기준(Z-11 · AA-10) — 「자동 확정일 + 3영업일」 · 「합의로 확정된 날 + 3영업일」 · 「발행 확인일 + 3영업일」 */
-export function payoutBasisText(
-  detail: SettlementDetail,
-  businessDays: number
-) {
-  const { status } = detail.settlement
-  const basis = detail.timeline.payoutDueBasis
-  const tail = ` + ${businessDays}영업일`
-  if (basis === "AGREED" || (!basis && status === "ADJUSTING")) {
-    return `합의로 확정된 날${tail}`
-  }
-  if (basis === "TAX_INVOICE_VERIFIED") return `발행 확인일${tail}`
-  if (basis === "AUTO_CONFIRMED" || status === "REVIEWING") {
-    return `자동 확정일${tail}`
-  }
-  return null
-}
+/**
+ * 지급 예정일 기준 문장(Z-11 · AA-10) — 서버 `payoutForecast.sentence`(「자동 확정일 + 3영업일」 · 「합의로 확정된 날
+ * + 3영업일」 · 「발행 확인일 + 3영업일」). 지급 완료 · 실패면 null
+ */
+export const payoutBasisText = (detail: SettlementDetail) =>
+  detail.payoutForecast?.sentence ?? null
 
 /** 확인 기간이 끝나기 전(조정 요청 · 협의) — 금액이 아직 바뀔 수 있다 */
 export const isBeforeConfirm = (detail: SettlementDetail) =>
