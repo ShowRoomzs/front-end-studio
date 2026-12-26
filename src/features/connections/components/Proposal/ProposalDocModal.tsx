@@ -1,4 +1,4 @@
-import { notify } from "@/common/lib/notify"
+import { useGetShowroomName } from "@/common/hooks/useGetShowroomName"
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import { formatDateOnly } from "@/common/utils/formatDate"
 import { Button } from "@/components/ui/button"
@@ -12,6 +12,7 @@ import {
   resolvedText,
   sourceText,
 } from "@/features/connections/components/Proposal/proposalView"
+import { useDownloadProposalPdf } from "@/features/connections/hooks/useProposals"
 import type {
   ProposalKv,
   ReceivedProposal,
@@ -50,6 +51,9 @@ function Kv(props: { rows: Array<ProposalKv> }) {
     </table>
   )
 }
+
+const num = (value: number | null) =>
+  value == null ? "" : value.toLocaleString("ko-KR")
 
 function SectionTitle(props: { no: number; children: ReactNode }) {
   return (
@@ -161,20 +165,20 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
                     )}
                   </td>
                   <td className="border-b border-sz-n-200 px-2.5 py-[5px] text-[#4A4E57] line-through decoration-[#9A9DA5]">
-                    {row.listPrice.toLocaleString("ko-KR")}
+                    {num(row.listPrice)}
                   </td>
                   <td className="border-b border-sz-n-200 px-2.5 py-[5px] font-bold text-[#2E48B0]">
-                    {row.groupBuyPrice.toLocaleString("ko-KR")}
+                    {num(row.groupBuyPrice)}
                     {row.optionPriced && " *"}
                   </td>
                   <td className="border-b border-sz-n-200 px-2.5 py-[5px]">
-                    {row.discountRate}%
+                    {row.discountRate == null ? "" : `${row.discountRate}%`}
                   </td>
                   <td className="border-b border-sz-n-200 px-2.5 py-[5px]">
-                    {row.rewardRate}%
+                    {row.rewardRate == null ? "" : `${row.rewardRate}%`}
                   </td>
                   <td className="border-b border-sz-n-200 px-2.5 py-[5px]">
-                    {row.rewardPerUnit.toLocaleString("ko-KR")}
+                    {num(row.rewardPerUnit)}
                   </td>
                 </tr>
               ))}
@@ -284,15 +288,26 @@ export default function ProposalDocModal(props: {
   proposal: ReceivedProposal
   /** 요청함에서 연 경우 — 처리한 요청이면 상태 글자만 */
   statusOverride?: string | null
+  /** [거절] [수락]을 그릴지 — 기본은 서버 `canRespond`(요청함에서 열면 요청의 수락 가능 여부) */
+  canAnswer?: boolean
   isSuspended: boolean
   onReject: () => void
   onAccept: () => void
   onClose: () => void
 }) {
-  const { proposal, statusOverride, isSuspended, onReject, onAccept, onClose } =
-    props
+  const {
+    proposal,
+    statusOverride,
+    canAnswer = proposal.canRespond,
+    isSuspended,
+    onReject,
+    onAccept,
+    onClose,
+  } = props
   const sections = buildSections(proposal)
   const doc = proposal.document
+  const { data: showroom } = useGetShowroomName()
+  const pdf = useDownloadProposalPdf()
   const contentRef = useRef<HTMLDivElement>(null)
   const [activeKey, setActiveKey] = useState(sections[0]?.key ?? "files")
 
@@ -358,11 +373,8 @@ export default function ProposalDocModal(props: {
           <Btn
             variant="secondary"
             className={SMALL_BTN}
-            onClick={() =>
-              notify.info("PDF는 아직 준비 중이에요", {
-                message: "제안서 PDF는 서버가 준비되면 내려받을 수 있어요",
-              })
-            }
+            disabled={pdf.isPending}
+            onClick={() => pdf.mutate(proposal)}
           >
             PDF 내려받기
           </Btn>
@@ -449,7 +461,10 @@ export default function ProposalDocModal(props: {
                       받는 분
                     </th>
                     <td className="w-[260px] py-[5px] font-medium">
-                      <b className="font-bold">{doc.recipientName}</b> 님
+                      <b className="font-bold">
+                        {doc.recipientName ?? showroom?.showroomName ?? "—"}
+                      </b>{" "}
+                      님
                     </td>
                     <th className="w-[58px] py-[5px] text-left align-top font-medium text-[#4A4E57]">
                       제안일
@@ -469,7 +484,9 @@ export default function ProposalDocModal(props: {
                       회신 기한
                     </th>
                     <td className="py-[5px] font-medium">
-                      {formatDateOnly(proposal.replyDueAt).slice(5)}까지
+                      {proposal.replyDueAt
+                        ? `${formatDateOnly(proposal.replyDueAt).slice(5)}까지`
+                        : "—"}
                     </td>
                   </tr>
                 </tbody>
@@ -494,7 +511,7 @@ export default function ProposalDocModal(props: {
                 <div className="flex gap-2">
                   {proposal.files.map(file => (
                     <ProposalFileChip
-                      key={file.fileId}
+                      key={file.attachmentId}
                       file={file}
                       className="flex-1"
                     />
@@ -508,7 +525,11 @@ export default function ProposalDocModal(props: {
         <div className="flex items-center gap-2.5 border-t border-sz-n-200 px-5 py-3">
           {pending ? (
             <span className="text-[12px] font-semibold text-sz-n-700">
-              답하기 전 · {replyDueText(proposal.replyDueAt)}
+              답하기 전
+              {proposal.replyDueAt && ` · ${replyDueText(proposal.replyDueAt)}`}
+              {!canAnswer &&
+                proposal.answerInRequestInbox &&
+                " · 요청함에서 답해 주세요"}
             </span>
           ) : (
             <span
@@ -525,7 +546,7 @@ export default function ProposalDocModal(props: {
           <span className="ml-auto text-[11px] text-sz-n-500">
             최종 조건은 계약서로 확정돼요
           </span>
-          {pending && (
+          {pending && canAnswer && (
             <>
               <Btn variant="secondary" onClick={onReject}>
                 거절

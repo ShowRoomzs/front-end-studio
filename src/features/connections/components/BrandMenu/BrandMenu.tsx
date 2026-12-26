@@ -1,6 +1,9 @@
 import { formatDateOnly, parseServerDateTime } from "@/common/utils/formatDate"
-import type { BrandHistory } from "@/features/connections/services/brandInfoService"
-import type { ThreadHeaderResponse } from "@/features/connections/services/threadService"
+import type {
+  ActivityHistoryEntry,
+  ActivityHistoryResponse,
+  ThreadHeaderResponse,
+} from "@/features/connections/services/threadService"
 import { cn } from "@/lib/utils"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
@@ -9,13 +12,17 @@ interface BrandMenuProps {
   /** 대화 헤더 API의 브랜드 정보 — 아직 못 읽었거나 실패하면 null */
   brand: NonNullable<ThreadHeaderResponse["brand"]> | null
   isBrandLoading: boolean
-  /** 브랜드 활동 이력 — 서버 API가 없어 배포본은 null(「준비 중」) */
-  history: BrandHistory | null
+  /** 브랜드 활동 이력(`…/activity-history`) — 아직 못 읽었거나 실패하면 null */
+  history: ActivityHistoryResponse | null
   isHistoryLoading: boolean
 }
 
-function countText(count: number, unit = "건") {
-  return count > 0 ? `${count}${unit}` : "없음"
+/** 「1건 · 합의 완료」 · 0건이면 「없음」(시안 S1a) */
+function entryText(entry: ActivityHistoryEntry | null | undefined) {
+  if (!entry || entry.count <= 0) return "없음"
+  return [`${entry.count}건`, entry.latestResultLabel]
+    .filter(Boolean)
+    .join(" · ")
 }
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -50,8 +57,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * 대화 헤더 브랜드명 ▾ + 드롭다운(시안 04 S1 `.bn` · S1a `.bdd`).
  *
  * 브랜드 정보(상호 · 연결일)와 브랜드 활동 이력 4줄(입점 · 정산 조정 협의 · 운영팀 중재 이슈 · 공구 중단 이력 · 1220 확정)만 — 금액은 보이지 않는다. 연결 해제 · 계약 전체 링크는
- * 개편에서 뺐다(개편정리 4장). 바깥 클릭 · Esc로 닫힌다. 브랜드 정보는 대화 헤더 API에서 오고,
- * 활동 이력은 서버 API가 없어(공개 근거 확인 전) 배포본은 「준비 중」 한 줄이다.
+ * 개편에서 뺐다(개편정리 4장). 바깥 클릭 · Esc로 닫힌다. 브랜드 정보는 대화 헤더 API에서, 활동 이력은
+ * `GET …/connections/threads/{threadId}/activity-history`(상대 계정 전체 건수 · 1220 Y-5)에서 온다.
  */
 export default function BrandMenu(props: BrandMenuProps) {
   const { brandName, brand, isBrandLoading, history, isHistoryLoading } = props
@@ -142,35 +149,30 @@ export default function BrandMenu(props: BrandMenuProps) {
               <>
                 <Row
                   label="입점"
-                  value={parseServerDateTime(history.joinedAt).format(
-                    "YYYY.MM"
-                  )}
-                />
-                <Row
-                  label="정산 조정 협의"
                   value={
-                    history.adjustment.count > 0
-                      ? [
-                          `${history.adjustment.count}건`,
-                          history.adjustment.lastResult,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")
-                      : "없음"
+                    history.joinedAt
+                      ? parseServerDateTime(history.joinedAt).format("YYYY.MM")
+                      : "-"
                   }
                 />
                 <Row
+                  label="정산 조정 협의"
+                  value={entryText(history.settlementAdjustment)}
+                />
+                <Row
                   label="운영팀 중재 이슈"
-                  value={countText(history.mediationCount)}
+                  value={entryText(history.operatorMediation)}
                 />
                 <Row
                   label="공구 중단 이력"
-                  value={countText(history.suspensionCount)}
+                  value={entryText(history.groupBuySuspension)}
                 />
               </>
             ) : (
               <Placeholder>
-                {isHistoryLoading ? "불러오는 중…" : "준비 중이에요"}
+                {isHistoryLoading
+                  ? "불러오는 중…"
+                  : "활동 이력을 불러오지 못했어요"}
               </Placeholder>
             )}
           </Section>

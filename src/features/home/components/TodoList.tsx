@@ -101,7 +101,7 @@ export function TodoList(props: {
             </div>
             {items.map(({ todo, index, text, hot }, position) => (
               <TodoRow
-                key={`${todo.kind}-${todo.target.id ?? index}`}
+                key={`${todo.kind}-${todo.target.id ?? index}-${String(todo.extra?.proposalSendId ?? "")}`}
                 todo={todo}
                 dueText={text}
                 hot={hot}
@@ -122,7 +122,7 @@ function TodoRow(props: {
   first: boolean
 }) {
   const { todo, dueText, hot, first } = props
-  const path = homeTargetPath(todo.target)
+  const path = homeTargetPath(todo.target, todo.extra)
   const locked = todo.blocked != null
   const { main, sub } = splitTitle(todo.title)
 

@@ -1,3 +1,4 @@
+import { connectionService } from "@/features/connections/services/connectionService"
 import { threadService } from "@/features/connections/services/threadService"
 
 /**
@@ -51,6 +52,23 @@ export async function downloadAttachment(
     return true
   } catch {
     // 권한 없음·업로드 미완료 등 실패 사유는 apiInstance 인터셉터가 토스트로 띄운다
+    return false
+  }
+}
+
+/**
+ * 연결 요청 첨부 한 개 저장(요청함 S12 · 첫 카드 S14 · 제안서 첨부) — 대화 첨부와 경로가 다르다
+ * (`GET /v1/creator/connection-requests/attachments/{id}/download`). 서명 URL이 짧아 누를 때마다 새로 받는다.
+ */
+export async function downloadRequestAttachment(
+  attachmentId: number
+): Promise<boolean> {
+  try {
+    const file = await connectionService.getAttachmentDownload(attachmentId)
+    triggerDownload(file.downloadUrl)
+    return true
+  } catch {
+    // 실패 사유는 apiInstance 인터셉터가 토스트로 띄운다
     return false
   }
 }

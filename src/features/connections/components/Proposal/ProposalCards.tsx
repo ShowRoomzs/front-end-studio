@@ -5,14 +5,24 @@ import {
   ProposalFooter,
 } from "@/features/connections/components/Proposal/ProposalParts"
 import type {
+  ProposalFile,
   ReceivedProposal,
-  ThreadProposals,
 } from "@/features/connections/services/proposalService"
 import {
   formatMessageTime,
   formatMonthDay,
 } from "@/features/connections/utils/format"
 import { cn } from "@/lib/utils"
+
+/** 수락한 연결 요청 첫 카드(서버 CONNECTION_REQUEST_ACCEPTED 카드 · `card.connectionRequest`) */
+export interface RequestFirstCardData {
+  requestedAt: string
+  connectedAt: string
+  message: string | null
+  /** 붙어 온 제안서 — 없으면 null */
+  proposal: ReceivedProposal | null
+  files: Array<ProposalFile>
+}
 
 interface ProposalActions {
   isSuspended: boolean
@@ -28,7 +38,7 @@ interface ProposalActions {
  */
 export function RequestFirstCard(
   props: ProposalActions & {
-    card: NonNullable<ThreadProposals["firstCard"]>
+    card: RequestFirstCardData
   }
 ) {
   const { card, isSuspended, selectedId, onView, onReject, onAccept } = props
@@ -40,7 +50,7 @@ export function RequestFirstCard(
           "w-[500px] max-w-full self-center rounded-[8px] border border-sz-n-200 bg-white px-4 pt-3.5 text-left",
           proposal ? "pb-0" : "pb-3.5",
           proposal &&
-            selectedId === proposal.proposalId &&
+            selectedId === proposal.sendId &&
             "border-sz-accent-500 shadow-[0_0_0_1px_var(--color-sz-accent-500)]"
         )}
       >
@@ -67,7 +77,7 @@ export function RequestFirstCard(
           <div className="mt-2 flex gap-2">
             {card.files.map(file => (
               <ProposalFileChip
-                key={file.fileId}
+                key={file.attachmentId}
                 file={file}
                 className="flex-1"
               />
@@ -92,7 +102,7 @@ export function RequestFirstCard(
 }
 
 /**
- * S14 아래 · S15a — 연결된 뒤 대화로 받은 제안서. 브랜드 쪽(왼쪽) 말풍선 + 360px 제안서 카드 + 아래 줄 상태.
+ * S14 아래 · S15a — 연결된 뒤 대화로 받은 제안서(서버 PROPOSAL_SENT 카드). 브랜드 쪽(왼쪽) 360px 제안서 카드 + 아래 줄 상태.
  * [제안서 보기]로 패널에서 고른 카드는 인디고 테두리.
  */
 export function ThreadProposalCard(
@@ -105,15 +115,10 @@ export function ThreadProposalCard(
       <div className="mb-1 text-[11px] text-sz-n-500">{proposal.brandName}</div>
       <div className="flex items-end gap-1.5">
         <div className="min-w-0">
-          {proposal.message && (
-            <div className="inline-block w-fit max-w-full rounded-xl rounded-tl-[2px] border border-sz-n-200 bg-white px-3.5 py-2.5 text-[13px] leading-[1.55] break-words whitespace-pre-wrap text-sz-n-900">
-              {proposal.message}
-            </div>
-          )}
           <div
             className={cn(
-              "mt-1.5 w-[360px] max-w-full rounded-[8px] border border-sz-n-200 bg-white text-left",
-              selectedId === proposal.proposalId &&
+              "w-[360px] max-w-full rounded-[8px] border border-sz-n-200 bg-white text-left",
+              selectedId === proposal.sendId &&
                 "border-sz-accent-500 shadow-[0_0_0_1px_var(--color-sz-accent-500)]"
             )}
           >

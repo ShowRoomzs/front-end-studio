@@ -30,7 +30,7 @@ function idParam(value: string | null) {
  *
  * 쿼리 — `threadId`(열 대화방) · `tab=requests&requestId`(고른 요청 · 없으면 가장 최근 대기 요청) ·
  * `draft=<계약 id>`(계약 상세 [초안 보내기] → 초안 보내기 창 S20 · threadId가 없으면 계약 상세의 브랜드 대화방을 찾는다) ·
- * `messageId`(계약 상세 「초안 승인 기록」 → 그 메시지로 스크롤).
+ * `messageId`(계약 상세 「초안 승인 기록」 → 그 메시지로 스크롤) · `proposal=<보낸 건 id>`(알림 「새 제안서」 → 제안 패널에서 그 건).
  */
 export default function ConnectionsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -53,6 +53,7 @@ export default function ConnectionsPage() {
   const threadIdParam = idParam(searchParams.get("threadId"))
   const draftParam = idParam(searchParams.get("draft"))
   const messageIdParam = idParam(searchParams.get("messageId"))
+  const proposalParam = idParam(searchParams.get("proposal"))
 
   // [초안 보내기]로 왔는데 대화방을 모르면 계약 상세의 브랜드 대화방(없으면 같은 이름의 1:1 대화)으로 옮긴다
   const draftContract = useQuery({
@@ -129,12 +130,12 @@ export default function ConnectionsPage() {
   const requestIdParam = idParam(searchParams.get("requestId"))
   const selectedRequest =
     [...pending, ...resolved].find(
-      request => request.connectionId === requestIdParam
+      request => request.requestId === requestIdParam
     ) ??
     pending[0] ??
     null
 
-  // 수락한 요청은 연결됨 탭의 그 브랜드 대화방으로 옮긴다(대화 목록이 다시 읽힌 뒤)
+  // 수락한 요청은 연결됨 탭의 그 대화방으로 옮긴다(서버가 준 threadId · 없으면 같은 브랜드의 1:1 대화를 대화 목록이 다시 읽힌 뒤 찾는다)
   const [acceptedBrand, setAcceptedBrand] = useState<string | null>(null)
   useEffect(() => {
     if (acceptedBrand === null) return
@@ -152,11 +153,16 @@ export default function ConnectionsPage() {
 
   const handleResponded = (
     request: ConnectionRequestItem,
-    action: "accept" | "reject"
+    action: "accept" | "reject",
+    threadId: number | null
   ) => {
     if (action === "accept") {
       setKeyword("")
-      setAcceptedBrand(request.marketName)
+      if (threadId !== null) {
+        setSearchParams({ threadId: String(threadId) })
+        return
+      }
+      setAcceptedBrand(request.brand.name)
       setSearchParams({})
       return
     }
@@ -190,11 +196,11 @@ export default function ConnectionsPage() {
           onSelectThread={openThread}
           pendingRequests={pending}
           resolvedRequests={resolved}
-          selectedRequestId={selectedRequest?.connectionId ?? null}
-          onSelectRequest={connectionId =>
+          selectedRequestId={selectedRequest?.requestId ?? null}
+          onSelectRequest={requestId =>
             setSearchParams({
               tab: "requests",
-              requestId: String(connectionId),
+              requestId: String(requestId),
             })
           }
         />
@@ -216,6 +222,9 @@ export default function ConnectionsPage() {
             onDraftHandled={clearDraftParam}
             highlightMessageId={
               selectedThread.threadId === threadIdParam ? messageIdParam : null
+            }
+            focusProposalSendId={
+              selectedThread.threadId === threadIdParam ? proposalParam : null
             }
           />
         ) : (

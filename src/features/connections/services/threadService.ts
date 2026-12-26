@@ -107,7 +107,7 @@ export interface ThreadListItem {
 
 /**
  * 대화 헤더(`ThreadHeaderResponse` · 개편정리 12-09 2-3) — 브랜드명 ▾ 드롭다운의 브랜드 정보와 [계약 보기] · [공구 보기] 노출 판단.
- * 운영팀 채널은 `brand = null` · 목록은 빈 배열. 브랜드 활동 이력은 공개 근거 확인 전이라 서버가 내리지 않는다.
+ * 운영팀 채널은 `brand = null` · 목록은 빈 배열. 브랜드 활동 이력은 `…/activity-history`가 따로 내린다(1220 Y-5).
  */
 export interface ThreadHeaderResponse {
   threadId: number
@@ -121,11 +121,32 @@ export interface ThreadHeaderResponse {
     companyName: string
     /** 연결 요청이 수락된 시각(UTC) — 없을 수 있다 */
     connectedAt: string | null
+    /** 브랜드 사이트 — 없으면 null */
+    brandSiteUrl?: string | null
   } | null
   /** 이 브랜드와의 서명 진행 중 계약 id · 최근 순 — 비면 [계약 보기]를 숨긴다 */
   activeContractIds: Array<number>
   /** 이 브랜드와의 진행 중 공구(오픈 준비 ~ 주문 처리 중 · 정산 생성 전) id · 최근 순 — 비면 [공구 보기]를 숨긴다 */
   activeGroupBuyIds: Array<number>
+}
+
+/**
+ * 연결된 상대의 활동 이력(`ActivityHistoryResponse` · 1220 Y-5 · 스튜디오 약관 v1.2 제15조⑤) — 상대 계정 전체의 건수 · 최근 시각 ·
+ * 최근 결과만. 금액 · 매출 · 거래 상대는 없다. 0건이면 「없음」으로 그린다.
+ */
+export interface ActivityHistoryEntry {
+  count: number
+  latestAt: string | null
+  /** 가장 최근 건의 결과 — 정산 조정만(협의 중 · 합의 완료 · 기한 만료 · 요청 철회) */
+  latestResultLabel: string | null
+}
+
+export interface ActivityHistoryResponse {
+  /** 브랜드 입점 시각(「2026.05」) */
+  joinedAt: string | null
+  settlementAdjustment: ActivityHistoryEntry
+  operatorMediation: ActivityHistoryEntry
+  groupBuySuspension: ActivityHistoryEntry
 }
 
 export interface ThreadSummaryResponse {
@@ -152,6 +173,14 @@ export type MessageCardType =
   | "GROUP_BUY_SUSPENSION_NOTICE"
   | "ACCOUNT_SUSPENDED"
   | "ACCOUNT_SUSPENSION_RELEASED"
+  /** 연결 요청 수락 — 연결된 대화방의 첫 카드(S14) · `card.connectionRequest` */
+  | "CONNECTION_REQUEST_ACCEPTED"
+  /** 제안서 카드(S14 아래 · S15a) — `card.proposal`에 사본 요약 + 상태 줄 */
+  | "PROPOSAL_SENT"
+  /** 회색 한 줄 — 수락 · 거절 · 보내기 취소(S18 · S18a) */
+  | "PROPOSAL_ACCEPTED"
+  | "PROPOSAL_REJECTED"
+  | "PROPOSAL_CANCELED"
   /** 스레드 자동 안내(04b) — `card.event`에 내용이 온다 */
   | "THREAD_EVENT"
 
@@ -222,6 +251,14 @@ export interface MessageCardDetail {
     kind?: "TERMINATE" | "CANCEL" | (string & {})
     body?: string | null
     groupBuyId?: number | null
+    /** [해지 동의] 계약 체결일(UTC 순간) — 「08.14 체결」 */
+    contractEstablishedAt?: string | null
+    /** [해지 동의] 공구의 지금 상태 — 공구가 아직 없으면 없음 */
+    groupBuyStatus?: string | null
+    /** [해지 동의] 공구 상태 이름 「준비완료」 */
+    groupBuyStatusLabel?: string | null
+    /** [해지 동의] 공구 시작 시각 — 「(08.24 오픈 예정)」 */
+    groupBuyStartAt?: string | null
   }
 }
 
@@ -238,15 +275,33 @@ export interface MessageCardAction {
 }
 
 /**
- * 스레드 자동 안내 코드 — 백엔드 `ThreadEventCode`(12-10 2-4 · 틀만 먼저). 저장 값은 이름이고 기획 표 번호(E1 ~ E15)는
- * `eventNumber`로 따로 온다(서버는 아직 null — 화면이 코드로 채운다). 서버가 코드를 늘려도 깨지지 않게 문자열도 받는다.
- * 운영팀 채널 안내(TAX_TYPE_* · BUSINESS_TYPE_*)는 `linkType = null`이고 [보기]는 12 기본정보다.
+ * 스레드 자동 안내 코드 — 백엔드 `ThreadEventCode`(04b W4 표 E2 ~ E16 · E1은 첫 카드, E15는 쓰지 않음). 저장 값은 이름이고
+ * 표 번호는 `eventNumber`로 온다(운영팀 채널 안내는 null). 서버가 코드를 늘려도 깨지지 않게 문자열도 받는다.
+ * 운영팀 채널 안내(TAX_TYPE_* · BUSINESS_TYPE_* · ACCOUNT_CHANGE_* 등)는 `linkType = null`이고 [보기]는 12 기본정보다.
  */
 export type ThreadEventCode =
+  | "CONTRACT_ARRIVED"
   | "CONTRACT_SIGNED"
+  | "CONTRACT_CANCELED"
+  | "CONTRACT_DECLINED"
+  | "CONTRACT_EXPIRED"
+  | "CONTRACT_TERMINATED"
+  | "GROUP_BUY_SCHEDULED"
   | "GROUP_BUY_STARTED"
+  | "GROUP_BUY_ENDED"
+  | "GROUP_BUY_SUSPENDED"
+  | "POST_REJECTED"
+  | "SETTLEMENT_CREATED"
+  | "ADJUSTMENT_REQUESTED"
   | "SETTLEMENT_CONFIRMED"
+  | "TAX_INVOICE_REQUESTED"
+  | "TAX_INVOICE_SUBMITTED"
+  | "TAX_INVOICE_VERIFIED"
+  | "TAX_INVOICE_REJECTED"
   | "PAYOUT_COMPLETED"
+  | "DRAFT_APPROVED"
+  | "DRAFT_REVISION_REQUESTED"
+  | "DRAFT_DEEMED_APPROVED"
   /**
    * 지급 뒤 현금영수증 요청(E14 · 요청서 S-2) — 「{공구명} 현금영수증을 MM.DD까지 올려 주세요」(서버 `ThreadEventCode` ·
    * back-end main 5fe54620 · 날짜는 서버가 넣는다). 할 일은 인플루언서 쪽
@@ -255,10 +310,17 @@ export type ThreadEventCode =
   | "CASH_RECEIPT_SUBMITTED"
   | "CASH_RECEIPT_CONFIRMED"
   | "CASH_RECEIPT_REJECTED"
+  | "TAX_TYPE_CHANGE_RECEIVED"
   | "TAX_TYPE_CHANGE_APPROVED"
   | "TAX_TYPE_CHANGE_REJECTED"
+  | "BUSINESS_TYPE_CHANGE_RECEIVED"
   | "BUSINESS_TYPE_CHANGE_APPROVED"
   | "BUSINESS_TYPE_CHANGE_REJECTED"
+  | "ACCOUNT_CHANGE_RECEIVED"
+  | "ACCOUNT_CHANGE_APPROVED"
+  | "ACCOUNT_CHANGE_REJECTED"
+  | "WITHDRAWAL_REJECTED"
+  | "CONTRACT_TERMINATION_REJECTED"
 
 /** [보기]가 여는 곳 — 서버 `MessageRefType` 중 자동 안내가 쓰는 셋. 운영팀 채널 안내는 null */
 export type ThreadEventLinkType = "CONTRACT" | "GROUP_BUY" | "SETTLEMENT"
@@ -270,19 +332,51 @@ export type ThreadEventLinkType = "CONTRACT" | "GROUP_BUY" | "SETTLEMENT"
  */
 export interface ThreadEvent {
   eventCode: ThreadEventCode | (string & {})
-  /** 기획 표 번호(E1 ~ E16) — 서버는 늘 null이라 화면이 코드로 채운다(`EventCard` `EVENT_NUMBER`) */
+  /** 기획 표 번호(E2 ~ E16) — 운영팀 채널 안내는 null */
   eventNumber: string | null
-  /**
-   * 할 일이 남은 안내 — 이것만 안 읽음 수에 든다. 서버 값은 보는 쪽을 가리지 않아(현금영수증 제출은 인플루언서에게도
-   * true) 카드 색은 `EventCard`가 보는 사람 기준으로 덮는다
-   */
+  /** 보는 쪽(나)에게 할 일이 남은 안내 — 이것만 안 읽음 수에 든다. 상대의 할 일이면 false(서버가 보는 쪽 기준으로 준다) */
   actionable: boolean
-  /** 안내 문장(서버 잠정 문장) */
+  /** 안내 문장(보는 쪽 기준) — 대상 이름(「신제품 세럼 공구」)이 문장 앞에 들어 있다 */
   text: string
   linkType: ThreadEventLinkType | (string & {}) | null
   linkId: number | null
   /** 링크 대상 표기 번호(계약번호 · 공구번호 · 정산번호) — 운영팀 채널 안내는 null */
   linkNumber: string | null
+}
+
+/** [연결 요청 수락 첫 카드 · CONNECTION_REQUEST_ACCEPTED] 요청 메시지 · 첨부 · 보낸 때 · 수락 때 */
+export interface MessageCardConnectionRequest {
+  requestId: number
+  message: string | null
+  /** 받기는 `GET /v1/creator/connection-requests/attachments/{attachmentId}/download` */
+  attachments: Array<{
+    attachmentId: number
+    name: string
+    sizeBytes: number
+    contentType: string
+  }>
+  requestedAt: string
+  acceptedAt: string
+  brandName: string
+  showroomName: string
+}
+
+/** [제안서 카드 · PROPOSAL_* · 첫 카드의 붙은 제안서] 사본 요약 + 상태 줄 — 회색 한 줄(수락 · 거절 · 취소)은 state가 없다 */
+export interface MessageCardProposal {
+  sendId: number
+  proposalId: number | null
+  title: string | null
+  productCount: number | null
+  /** 「01.12 ~ 01.18」 · 「7일」 */
+  periodText: string | null
+  /** 회색 한 줄의 주어 — 수락 · 거절은 쇼룸명, 취소는 브랜드명 */
+  responderName: string | null
+  state: {
+    status: "PENDING" | "ACCEPTED" | "REJECTED" | "EXPIRED" | "CANCELED"
+    replyDeadlineAt: string | null
+    respondedAt: string | null
+    canRespond: boolean
+  } | null
 }
 
 /** 시스템 카드(`MessageCardResponse`) — 운영자 개인 정보는 담기지 않는다 */
@@ -297,6 +391,10 @@ export interface MessageCard {
   action: MessageCardAction | null
   /** [자동 안내 · cardType = THREAD_EVENT] — 그 밖의 카드는 null */
   event?: ThreadEvent | null
+  /** [연결 요청 수락 · CONNECTION_REQUEST_ACCEPTED] — 그 밖의 카드는 null */
+  connectionRequest?: MessageCardConnectionRequest | null
+  /** [제안서 카드 · PROPOSAL_*] · [첫 카드] 붙은 제안서 — 없으면 null */
+  proposal?: MessageCardProposal | null
 }
 
 export interface MessageItem {
@@ -374,6 +472,14 @@ export const threadService = {
   getHeader: async (threadId: number) => {
     const { data } = await apiInstance.get<ThreadHeaderResponse>(
       `/creator/threads/${threadId}/header`
+    )
+    return data
+  },
+
+  /** 브랜드 드롭다운의 활동 이력(1220 Y-5) */
+  getActivityHistory: async (threadId: number) => {
+    const { data } = await apiInstance.get<ActivityHistoryResponse>(
+      `/creator/connections/threads/${threadId}/activity-history`
     )
     return data
   },

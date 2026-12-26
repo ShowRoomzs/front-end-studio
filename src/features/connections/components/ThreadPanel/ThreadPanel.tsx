@@ -11,6 +11,7 @@ import {
   WithdrawModal,
 } from "@/features/connections/components/IssueThread/AdjustmentModals"
 import IssuePanel from "@/features/connections/components/IssueThread/IssuePanel"
+import { SysLine } from "@/features/connections/components/IssueThread/SystemCard"
 import { isClosedStatus } from "@/features/connections/components/IssueThread/issueView"
 import type { AdjustmentResponse } from "@/features/connections/components/IssueThread/SystemCard"
 import MessageInput from "@/features/connections/components/MessageInput/MessageInput"
@@ -25,6 +26,7 @@ import {
   RejectProposalModal,
 } from "@/features/connections/components/Proposal/ProposalModals"
 import ProposalPanel from "@/features/connections/components/Proposal/ProposalPanel"
+import { proposalLineText } from "@/features/connections/components/Proposal/proposalView"
 import VideoPlayerModal from "@/features/connections/components/VideoPlayerModal/VideoPlayerModal"
 import {
   CONNECTED_THREAD_DATE_TEXT,
@@ -51,7 +53,10 @@ import {
   brandShortcuts,
   useThreadHeader,
 } from "@/features/connections/hooks/useThreadHeader"
-import type { ReceivedProposal } from "@/features/connections/services/proposalService"
+import {
+  toProposalFile,
+  type ReceivedProposal,
+} from "@/features/connections/services/proposalService"
 import type {
   AttachmentSummary,
   ThreadListItem,
@@ -73,6 +78,8 @@ interface ThreadPanelProps {
   onDraftHandled?: () => void
   /** 계약 상세 「초안 승인 기록」에서 넘어온 메시지 — 스크롤 · 강조 */
   highlightMessageId?: number | null
+  /** 알림 「새 제안서」(H1a)에서 넘어온 제안 — 제안 패널을 열고 그 건을 고른다 */
+  focusProposalSendId?: number | null
 }
 
 /** 열린 초안 보내기 창 — [다시 보내기]면 계약 · 제목이 채워진다 */
@@ -114,6 +121,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
     draftContractId = null,
     onDraftHandled,
     highlightMessageId = null,
+    focusProposalSendId = null,
   } = props
   const navigate = useNavigate()
 
@@ -146,25 +154,36 @@ export default function ThreadPanel(props: ThreadPanelProps) {
 
   const currentImage = lightbox?.images[lightbox.index]
 
-  // 받은 제안서(S14 ~ S19) — 서버에 아직 없어 개발 서버 목업만 부른다(배포본은 카드 · [제안서] 없음)
+  // 받은 제안서(S14 ~ S19) — 이 브랜드에게 받은 건(최신 순). 카드는 메시지 목록의 시스템 카드(첫 카드 · 제안서 카드 · 회색 한 줄)다
   const { data: proposalData } = useThreadProposals(
     thread.threadId,
-    thread.counterpartName,
     isBrandChat
   )
   const respondProposal = useRespondProposal()
-  const allProposals = useMemo(() => {
-    if (!proposalData) return []
-    const list = [...proposalData.proposals]
-    if (proposalData.firstCard?.proposal) {
-      list.push(proposalData.firstCard.proposal)
-    }
-    return list.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))
-  }, [proposalData])
+  const allProposals = useMemo(
+    () =>
+      [...(proposalData ?? [])].sort((a, b) =>
+        b.receivedAt.localeCompare(a.receivedAt)
+      ),
+    [proposalData]
+  )
+  const findProposal = (sendId: number) =>
+    allProposals.find(proposal => proposal.sendId === sendId) ?? null
   const [isProposalPanelOpen, setProposalPanelOpen] = useState(false)
   const [selectedProposalId, setSelectedProposalId] = useState<number | null>(
     null
   )
+  // 알림에서 넘어온 제안 — 목록을 읽은 뒤 한 번 패널을 열고 고른다
+  const [focusedSendId, setFocusedSendId] = useState<number | null>(null)
+  if (
+    focusProposalSendId !== null &&
+    focusProposalSendId !== focusedSendId &&
+    allProposals.some(proposal => proposal.sendId === focusProposalSendId)
+  ) {
+    setFocusedSendId(focusProposalSendId)
+    setSelectedProposalId(focusProposalSendId)
+    setProposalPanelOpen(true)
+  }
   const [docProposal, setDocProposal] = useState<ReceivedProposal | null>(null)
   const [proposalConfirm, setProposalConfirm] =
     useState<ProposalConfirm | null>(null)
@@ -172,7 +191,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
     isSuspended,
     selectedId: isProposalPanelOpen ? selectedProposalId : null,
     onView: (proposal: ReceivedProposal) => {
-      setSelectedProposalId(proposal.proposalId)
+      setSelectedProposalId(proposal.sendId)
       setProposalPanelOpen(true)
     },
     onReject: (proposal: ReceivedProposal) =>
@@ -184,7 +203,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
     if (!proposalConfirm) return
     const { kind, proposal } = proposalConfirm
     respondProposal.mutate(
-      { proposalId: proposal.proposalId, action: kind },
+      { sendId: proposal.sendId, action: kind },
       {
         onSuccess: () => {
           notify.success(
@@ -318,7 +337,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
                     }
                     onClick={() => {
                       if (!isProposalPanelOpen && selectedProposalId === null) {
-                        setSelectedProposalId(allProposals[0].proposalId)
+                        setSelectedProposalId(allProposals[0].sendId)
                       }
                       setProposalPanelOpen(open => !open)
                     }}
@@ -378,22 +397,47 @@ export default function ThreadPanel(props: ThreadPanelProps) {
           }
           onPlayVideo={setPlayingVideo}
           issueView={isIssue ? (issueView ?? null) : null}
-          leading={
-            proposalData?.firstCard ? (
-              <RequestFirstCard
-                card={proposalData.firstCard}
-                {...proposalActions}
-              />
-            ) : null
-          }
-          timeline={(proposalData?.proposals ?? []).map(proposal => ({
-            key: `proposal-${proposal.proposalId}`,
-            at: proposal.receivedAt,
-            node: (
-              <ThreadProposalCard proposal={proposal} {...proposalActions} />
-            ),
-          }))}
           renderMessage={message => {
+            const card = message.card
+            // S14 — 수락한 연결 요청 첫 카드(붙어 온 제안서 · 첨부)
+            if (
+              card?.cardType === "CONNECTION_REQUEST_ACCEPTED" &&
+              card.connectionRequest
+            ) {
+              const request = card.connectionRequest
+              return (
+                <RequestFirstCard
+                  card={{
+                    requestedAt: request.requestedAt,
+                    connectedAt: request.acceptedAt,
+                    message: request.message,
+                    proposal: card.proposal
+                      ? findProposal(card.proposal.sendId)
+                      : null,
+                    files: (request.attachments ?? []).map(toProposalFile),
+                  }}
+                  {...proposalActions}
+                />
+              )
+            }
+            // S14 아래 · S15a — 대화로 받은 제안서 카드(상세를 아직 못 읽었으면 제목 한 줄)
+            if (card?.cardType === "PROPOSAL_SENT" && card.proposal) {
+              const proposal = findProposal(card.proposal.sendId)
+              return proposal ? (
+                <ThreadProposalCard proposal={proposal} {...proposalActions} />
+              ) : (
+                <SysLine>{card.proposal.title ?? card.title}</SysLine>
+              )
+            }
+            // S18 · S18a — 수락 · 거절 · 거둬들임 회색 한 줄
+            if (card?.proposal) {
+              const line = proposalLineText(
+                card.cardType,
+                card.proposal,
+                message.createdAt
+              )
+              if (line) return <SysLine>{line}</SysLine>
+            }
             const draft = drafts.byMessageId.get(message.messageId)
             return draft ? (
               <DraftCard
@@ -415,7 +459,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
         {isProposalPanelOpen && allProposals.length > 0 && (
           <ProposalPanel
             proposals={allProposals}
-            selectedId={selectedProposalId ?? allProposals[0].proposalId}
+            selectedId={selectedProposalId ?? allProposals[0].sendId}
             onSelect={setSelectedProposalId}
             onClose={() => setProposalPanelOpen(false)}
             onOpenDocument={setDocProposal}
@@ -530,7 +574,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
         <ProposalDocModal
           proposal={
             allProposals.find(
-              proposal => proposal.proposalId === docProposal.proposalId
+              proposal => proposal.sendId === docProposal.sendId
             ) ?? docProposal
           }
           isSuspended={isSuspended}

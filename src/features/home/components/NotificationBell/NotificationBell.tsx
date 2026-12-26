@@ -28,9 +28,9 @@ function Title(props: { item: NotificationItem }) {
       </>
     )
   return (
-    <div className="text-[12px] leading-[1.5] text-sz-n-900">
-      {text}
-      {body && ` · ${body}`}
+    <div className="min-w-0">
+      <div className="text-[12px] leading-[1.5] text-sz-n-900">{text}</div>
+      {body && <div className="truncate text-[11px] text-sz-n-500">{body}</div>}
     </div>
   )
 }
