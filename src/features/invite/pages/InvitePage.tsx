@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { useMutation, useQuery } from "@tanstack/react-query"
+import { isAxiosError } from "axios"
 import toast from "react-hot-toast"
 
 import { COOKIE_NAME } from "@/common/constants/cookie"
 import { useCookie } from "@/common/hooks/useCookie"
 import { cookie } from "@/common/lib/cookie"
-import { mockScenario } from "@/common/utils/devMock"
 import { RejectedApplicationModal } from "@/features/auth/components/RejectedApplicationModal"
 import SignupPage from "@/features/auth/pages/SignupPage"
 import type { LoginResult } from "@/features/auth/utils/resolveLoginResult"
@@ -17,19 +17,18 @@ import {
   InviteClosedScreen,
   InviteJoinedScreen,
   InviteLoadingScreen,
-  InvitePreparingScreen,
 } from "@/features/invite/components/InviteResultScreens"
 import {
   InviteBanner,
   InviteShell,
 } from "@/features/invite/components/InviteShell"
 import { ProposalView } from "@/features/invite/components/ProposalView"
-import { INVITE_SCREEN_ENABLED } from "@/features/invite/constants/invite"
+import { INVITE_CLAIMED_CODE } from "@/features/invite/constants/invite"
 import { inviteService } from "@/features/invite/services/inviteService"
 import { inviteButtonClass, inviteFineClass } from "@/features/invite/styles"
 import type {
-  InviteClaimResult,
   InviteDetail,
+  ProposalInviteClaimDto,
 } from "@/features/invite/types/invite"
 import { cn } from "@/lib/utils"
 
@@ -39,57 +38,44 @@ import { cn } from "@/lib/utils"
  * 파트너센터 제안서의 QR · [링크 복사] · 안내문 끝 줄이 여기로 온다. 로그인 없이 열린다.
  *
  * 상태는 라우팅이 아니라 한 화면 안의 단계다:
- *   I1 제안서(proposal) → I2 로그인(login) → I3 신청(apply · 스튜디오 신청서 그대로) → I4 신청 완료(applied)
- *                                         ↘ I5 · I5a 이미 입점(joined) / 심사 중이면 바로 I4
+ *   I1 제안서(proposal) → I2 로그인(login) → 이어받기(claim) → I3 신청(apply · 스튜디오 신청서 그대로) → I4 신청 완료(applied)
+ *                                                          ↘ I5 · I5a 이미 입점(joined) / 심사 중 신청에 묶임 → I4
  *   I6 [관심 없어요] 시트(전용 링크만) → I7 마감(closed)
  *
- * ⚠️ 서버에 초대 API가 아직 없다(AB 설계서 대기). 배포본은 서버를 부르지 않고 「준비 중」만 보이고,
- * 개발 서버는 목업(mocks/inviteMock.ts)으로 전 상태를 그린다 — `?mock=i2 … i7`로 바로 볼 수 있다.
+ * 서버: 조회 · [관심 없어요]는 `/v1/common/proposal-invites/{code}`(로그인 없음), 이어받기는 로그인 뒤
+ * `/v1/user/proposal-invites/{code}/claim`이 갈래(신청 필요 · 심사 중 · 요청함 · 대화방 · 마감)를 정한다.
+ * 신청서는 `inviteCode`를 실어 보내 서버가 제안을 신청에 묶는다.
  */
 export default function InvitePage() {
-  if (!INVITE_SCREEN_ENABLED) {
-    return <InvitePreparingScreen />
-  }
   return <InviteFlow />
 }
 
 type Step = "proposal" | "login" | "apply" | "applied" | "joined" | "closed"
 
-/** 개발 서버 `?mock=` → 처음 보일 단계 */
-const SCENARIO_STEP: Record<string, Step> = {
-  i1: "proposal",
-  i2: "login",
-  i3: "apply",
-  i4: "applied",
-  i5: "joined",
-  i5a: "joined",
-  i6: "proposal",
-  i7: "closed",
-}
-
-const SCENARIO_CLAIM: Record<string, InviteClaimResult> = {
-  i5: { kind: "REQUEST_CREATED" },
-  i5a: { kind: "ADDED_TO_THREAD", threadId: 1 },
-}
+type Joined = { target: "requests" } | { target: "thread"; threadId: number }
 
 type RejectedResult = Extract<LoginResult, { kind: "rejected" }>
+
+const errorCode = (error: unknown) =>
+  isAxiosError(error)
+    ? (error.response?.data?.code as string | undefined)
+    : undefined
 
 function InviteFlow() {
   const { code = "" } = useParams<{ code: string }>()
   const navigate = useNavigate()
-  const [scenario] = useState(() => mockScenario())
 
   const [role] = useCookie<string>(COOKIE_NAME.ROLE)
   const [, setAccessToken] = useCookie<string>(COOKIE_NAME.ACCESS_TOKEN)
   const [, setRefreshToken] = useCookie<string>(COOKIE_NAME.REFRESH_TOKEN)
 
-  const [step, setStep] = useState<Step>(
-    () => (scenario && SCENARIO_STEP[scenario]) || "proposal"
-  )
-  const [claimResult, setClaimResult] = useState<InviteClaimResult | null>(
-    () => (scenario && SCENARIO_CLAIM[scenario]) || null
-  )
-  const [declineOpen, setDeclineOpen] = useState(scenario === "i6")
+  const [step, setStep] = useState<Step>("proposal")
+  const [joined, setJoined] = useState<Joined | null>(null)
+  /** 이어받기 응답 — 전용 링크면 브랜드가 넣은 @아이디(I3 계정 아이디 미리 채움 · Z-2) */
+  const [prefillAccountId, setPrefillAccountId] = useState<string>()
+  /** 이어받기가 409 PROPOSAL_INVITE_CLAIMED — 조회 뒤 다른 사람이 먼저 이어받았다 */
+  const [takenByOther, setTakenByOther] = useState(false)
+  const [declineOpen, setDeclineOpen] = useState(false)
   const [declineError, setDeclineError] = useState<string | null>(null)
   const [rejected, setRejected] = useState<RejectedResult | null>(null)
 
@@ -101,14 +87,48 @@ function InviteFlow() {
     retry: false,
   })
 
+  /** 이어받기 갈래 → 다음 단계(61 설계서 6-4) */
+  const applyClaim = (result: ProposalInviteClaimDto) => {
+    switch (result.outcome) {
+      case "NEED_APPLICATION":
+        setPrefillAccountId(result.prefillAccountId ?? undefined)
+        setStep("apply")
+        return
+      case "APPLICATION_PENDING":
+        setStep("applied")
+        return
+      case "REQUEST_CREATED":
+        setJoined({ target: "requests" })
+        setStep("joined")
+        return
+      case "THREAD_CARD":
+        setJoined(
+          result.threadId !== null
+            ? { target: "thread", threadId: result.threadId }
+            : { target: "requests" }
+        )
+        setStep("joined")
+        return
+      case "REJECTED_RECENTLY":
+        // 반려 뒤 재신청 대기 중 — 서버가 전용 링크를 닫았다(브랜드 쪽 「기한 지남」)
+        toast.error("반려된 신청이 있어 지금은 제안에 답할 수 없어요.")
+        setStep("closed")
+        return
+      case "CLOSED":
+        setStep("closed")
+        return
+    }
+  }
+
   const claimMutation = useMutation({
     mutationFn: () => inviteService.claim(code),
-    onSuccess: result => {
-      setClaimResult(result)
-      setStep("joined")
-    },
-    onError: () => {
+    onSuccess: applyClaim,
+    onError: error => {
       setStep("proposal")
+      if (errorCode(error) === INVITE_CLAIMED_CODE) {
+        setTakenByOther(true)
+        return
+      }
       toast.error("제안을 넣지 못했어요. 잠시 후 다시 시도해 주세요.")
     },
   })
@@ -119,12 +139,18 @@ function InviteFlow() {
       setDeclineOpen(false)
       setStep("closed")
     },
-    onError: () => {
+    onError: error => {
+      // 409 PROPOSAL_INVITE_CLOSED — 그사이 닫혔거나 이어받은 링크
+      if (isAxiosError(error) && error.response?.status === 409) {
+        setDeclineOpen(false)
+        setStep("closed")
+        return
+      }
       setDeclineError("보내지 못했어요. 잠시 후 다시 시도해 주세요.")
     },
   })
 
-  /** [신청하고 답하기] · 「로그인하고 답하기」 — 이미 스튜디오에 로그인한 크리에이터면 바로 넣는다 */
+  /** [신청하고 답하기] · 「로그인하고 답하기」 — 이미 스튜디오에 로그인한 크리에이터면 바로 이어받는다 */
   const startAnswer = () => {
     if (role === "CREATOR") {
       claimMutation.mutate()
@@ -148,12 +174,13 @@ function InviteFlow() {
         claimMutation.mutate()
         return
       case "onboarding":
-        // 승인됐지만 필수 정보를 아직 안 넣은 사람 — 온보딩부터. 이 초대를 요청함에 넣는 일은 서버가 맡아야 한다.
+        // 승인됐지만 필수 정보를 아직 안 넣은 사람 — 온보딩부터. registerToken만 있어 이어받기를 부를 수 없다(서버 미제공)
         navigate("/onboarding", {
           state: { registerToken: result.registerToken },
         })
         return
       case "pendingReview":
+        // 심사 중이면 로그인이 403(토큰 없음)이라 이어받기(APPLICATION_PENDING 묶기)를 부를 수 없다 — 화면만 I4
         setStep("applied")
         return
       case "rejected":
@@ -161,12 +188,12 @@ function InviteFlow() {
         setRejected(result)
         return
       case "noApplication":
-        // 신청 API가 로그인을 요구해 토큰부터 저장한다(01 로그인 모달 D와 같은 이유)
+        // 이어받기 · 신청 API가 로그인을 요구해 토큰부터 저장한다 → 이어받기가 NEED_APPLICATION이면 I3
         setAccessToken(result.accessToken)
         if (result.refreshToken) {
           setRefreshToken(result.refreshToken)
         }
-        setStep("apply")
+        claimMutation.mutate()
         return
       case "error":
         return
@@ -179,8 +206,8 @@ function InviteFlow() {
       cookie.set(COOKIE_NAME.ROLE, "CREATOR", { path: "/" })
     }
     const target =
-      claimResult?.kind === "ADDED_TO_THREAD"
-        ? `/connections?threadId=${claimResult.threadId}`
+      joined?.target === "thread"
+        ? `/connections?threadId=${joined.threadId}`
         : "/connections?tab=requests"
     window.location.assign(target)
   }
@@ -200,11 +227,11 @@ function InviteFlow() {
 
   const invite = inviteQuery.data ?? null
   if (!invite) {
-    // 조회 실패 · 잘못된 코드 → I7
+    // 닫힌 링크 · 잘못된 코드 · 조회 실패 → I7
     return <InviteClosedScreen invite={null} />
   }
 
-  if (step === "closed" || (invite.status === "CLOSED" && !scenario)) {
+  if (step === "closed") {
     return <InviteClosedScreen invite={invite} />
   }
 
@@ -238,11 +265,8 @@ function InviteFlow() {
         <SignupPage
           invite={{
             banner,
-            // Z-2 — 브랜드가 받는 사람에 @아이디를 넣은 전용 링크만 미리 채운다
-            prefillAccountId:
-              invite.linkType === "PERSONAL"
-                ? (invite.recipientAccountId ?? undefined)
-                : undefined,
+            code,
+            prefillAccountId,
             onExit: backToProposal,
             onSubmitted: goApplied,
           }}
@@ -254,9 +278,7 @@ function InviteFlow() {
       return (
         <InviteJoinedScreen
           invite={invite}
-          target={
-            claimResult?.kind === "ADDED_TO_THREAD" ? "thread" : "requests"
-          }
+          target={joined?.target ?? "requests"}
           onOpen={openStudio}
         />
       )
@@ -267,6 +289,7 @@ function InviteFlow() {
           footer={
             <ProposalFooter
               invite={invite}
+              taken={takenByOther}
               onDecline={() => {
                 setDeclineError(null)
                 setDeclineOpen(true)
@@ -294,20 +317,22 @@ function InviteFlow() {
 
 /**
  * I1 아래 고정 줄 — [관심 없어요] [신청하고 답하기] + 「로그인하고 답하기」.
- * - [관심 없어요]는 받는 사람이 정해진 전용 링크에만(Z-2 · 공용 링크는 누가 눌렀는지 알 수 없다)
- * - 전용 링크를 이미 다른 사람이 썼으면 버튼 자리에 안내만(I7 메모)
+ * - [관심 없어요]는 받는 사람이 정해진 전용 링크에만(Z-2 · 공용 링크는 누가 눌렀는지 알 수 없다) — 서버 `canDecline`
+ * - 전용 링크를 이미 다른 사람이 썼으면 버튼 자리에 안내만(I7 메모) — 조회 `CLAIMED_BY_OTHER` · 이어받기 409
  * - 주 버튼은 가입 화면이라 검정(01m · DS 「검정 주 액션은 로그인 · 가입 · 온보딩에만」)
  */
 function ProposalFooter({
   invite,
+  taken,
   onDecline,
   onAnswer,
 }: {
   invite: InviteDetail
+  taken: boolean
   onDecline: () => void
   onAnswer: () => void
 }) {
-  if (invite.status === "TAKEN") {
+  if (taken || invite.status === "TAKEN" || !invite.canApply) {
     return (
       <p className="flex h-[52px] items-center justify-center rounded-[12px] bg-sz-n-50 text-[14px] text-sz-n-600">
         이미 다른 분이 신청한 링크예요
@@ -315,7 +340,7 @@ function ProposalFooter({
     )
   }
 
-  const canDecline = invite.linkType === "PERSONAL"
+  const canDecline = invite.canDecline
   return (
     <>
       <div

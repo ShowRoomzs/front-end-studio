@@ -24,7 +24,9 @@ export const DEFAULT_BASIC_INFO_TAB: BasicInfoTab = "settlement"
 
 /**
  * 사업자 정보 · 정산 계좌 변경 증빙 — 최대 20MB · jpg · jpeg · png · pdf(1220 Y-13 · 두 서비스 공통).
- * 서버 `CREATOR_DOCUMENT`는 아직 10MB — 올리기 요청 중(12-22). 세금계산서 · 현금영수증은 10MB 그대로(정산 기능)
+ * 서버 `CREATOR_DOCUMENT`는 아직 10MB다(back-end main 5fe54620 · 12-23 배포 `ImageService.CREATOR_DOCUMENT_MAX_FILE_SIZE`) —
+ * 10 ~ 20MB 파일은 화면을 통과한 뒤 서버 400 문구(「10MB 이하의 파일을 선택해 주세요」)가 필드 아래에 뜬다. 서버가 20MB로 올리면
+ * 이 주석만 지운다. 세금계산서 · 현금영수증은 10MB 그대로(정산 기능)
  */
 export const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024
 export const DOCUMENT_ALLOWED_EXT = ["jpg", "jpeg", "png", "pdf"]
