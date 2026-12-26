@@ -19,7 +19,6 @@ import {
   evidenceRecipientName,
   isCashReceipt,
   isReceiptAfterPayout,
-  withSubject,
 } from "@/features/settlement/utils/detail"
 import {
   formatFullDate,
@@ -37,7 +36,8 @@ const dash = <span className="text-sz-n-500">—</span>
  * 공구를 진행한 브랜드(사업자등록번호 · 상호) · 용도 = 지출증빙용 · 금액은 부가세 구분 없이 리워드 전액 한 줄.
  * ⧉는 사업자등록번호 · 금액에만 있고 그 값 하나만 복사한다(시안 `.cvw`).
  *
- * 서버 `cashReceipt` 블록은 증빙 = 현금영수증 ∧ 확정 후에만 온다(확정 전 · 0원 리워드는 null → 카드 없음).
+ * 서버 `cashReceipt` 블록은 문서가 있을 때만 온다 — 문서는 내 몫 지급 완료 때 생긴다(12-23 서버 · 지급 전 · 0원 리워드는
+ * null → 카드 없음). 옛 규칙(확정 때 생성) 문서만 지급 전에도 오고, 그때는 입금 뒤에 올리라고만 쓴다.
  */
 export default function CashReceiptInfoCard(props: {
   detail: SettlementDetail
@@ -49,11 +49,13 @@ export default function CashReceiptInfoCard(props: {
   const brand = evidenceRecipientName(detail)
   const amount = receipt.amount
   const registrationNumber = receipt.recipient.registrationNumber
-  const editable =
-    receipt.cardStatus === "PENDING_INPUT" || receipt.cardStatus === "REJECTED"
-  const { paidAt, payoutDueDate } = detail.timeline
+  const { paidAt } = detail.timeline
   // 12.11 순서(D6 ~ D6c) — 이미 받은 리워드에 대해 발급한다 · 확인은 지급과 무관
   const afterPayout = isReceiptAfterPayout(detail)
+  const editable =
+    afterPayout &&
+    (receipt.cardStatus === "PENDING_INPUT" ||
+      receipt.cardStatus === "REJECTED")
   // 12.22 S-4 — 지급 뒤 올리기 전에만 「제출 기한」 줄(D6 · D6d)
   const due = cashReceiptDueOf(detail)
 
@@ -67,8 +69,8 @@ export default function CashReceiptInfoCard(props: {
           </>
         ) : (
           <>
-            <Em>{brand}</Em> 사업자등록번호로 <Em>{formatWon(amount)}</Em>{" "}
-            지출증빙용 현금영수증을 발급해 주세요
+            리워드가 입금되면 <Em>{brand}</Em> 사업자등록번호로{" "}
+            <Em>{formatWon(amount)}</Em> 지출증빙용 현금영수증을 발급해 주세요
           </>
         )
       case "SUBMITTED":
@@ -85,25 +87,21 @@ export default function CashReceiptInfoCard(props: {
             발급해 주세요
           </>
         )
-      case "VERIFIED": {
-        const date = paidAt ?? payoutDueDate
-        const who =
-          receipt.confirmedBy === "AUTO" ? (
-            <>확인 기한이 지나 현금영수증이 자동 확인돼</>
-          ) : (
-            <>
-              <Em>{brand}</Em>
-              {subjectJosa(brand)} 현금영수증을 확인해
-            </>
-          )
-        if (!date || afterPayout) return <>{who}요</>
-        return (
+      case "VERIFIED":
+        return receipt.confirmedBy === "AUTO" ? (
+          <>확인 기한이 지나 현금영수증이 자동 확인됐어요</>
+        ) : (
           <>
-            {who} <Em>{formatMonthDay(date)}</Em>에{" "}
-            {paidAt ? "지급됐어요" : "지급돼요"}
+            <Em>{brand}</Em>
+            {subjectJosa(brand)}{" "}
+            {receipt.confirmedAt && (
+              <>
+                <Em>{formatMonthDay(receipt.confirmedAt)}</Em>에{" "}
+              </>
+            )}
+            현금영수증을 확인했어요
           </>
         )
-      }
     }
   })()
 
@@ -156,8 +154,6 @@ export default function CashReceiptInfoCard(props: {
         소득공제용이 아니라 <b className="font-semibold">지출증빙용</b>으로,{" "}
         {brand} <b className="font-semibold">사업자등록번호</b>로 발급해 주세요
         {editable && " · 발급한 뒤 파일을 오른쪽에 올려 주세요"}
-        {/* 옛 순서(지금 서버)만 확인이 지급 조건이다 — 12.11 순서에서는 이 말을 지웠다(시안 rev.7) */}
-        {!afterPayout && ` · ${withSubject(brand)} 확인하면 지급돼요`}
       </K3Note>
     </K3Card>
   )

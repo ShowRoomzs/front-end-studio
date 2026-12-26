@@ -19,7 +19,7 @@ const DEFAULT_LINK_LABEL: Record<ThreadEventLinkType, string> = {
 
 /** 할 일 동사로 바꾸는 링크 문구(시안 04b W2 「현금영수증 올리기」 · W3 「이유 보기」) */
 const EVENT_LINK_LABEL: Partial<Record<ThreadEventCode, string>> = {
-  CASH_RECEIPT_REQUIRED: "현금영수증 올리기",
+  CASH_RECEIPT_REQUESTED: "현금영수증 올리기",
   CASH_RECEIPT_REJECTED: "현금영수증 올리기",
   TAX_TYPE_CHANGE_APPROVED: "기본정보 보기",
   TAX_TYPE_CHANGE_REJECTED: "이유 보기",
@@ -39,8 +39,7 @@ const EVENT_NUMBER: Partial<Record<ThreadEventCode, string>> = {
   CASH_RECEIPT_CONFIRMED: "E13",
   CASH_RECEIPT_REJECTED: "E13",
   PAYOUT_COMPLETED: "E14",
-  // E14 다음 카드(지급 뒤 현금영수증 요청) — 표에서 E14 줄에 붙어 있다
-  CASH_RECEIPT_REQUIRED: "E14",
+  CASH_RECEIPT_REQUESTED: "E14",
 }
 
 const eventNumberOf = (event: ThreadEvent): string | null =>
