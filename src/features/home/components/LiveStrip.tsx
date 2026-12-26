@@ -27,7 +27,11 @@ function Kpi(props: { label: string; value: ReactNode; extra: ReactNode }) {
 }
 
 function Unit(props: { children: string }) {
-  return <small className="text-[14px] font-medium">{props.children}</small>
+  return (
+    <small className="ml-px text-[12px] font-normal text-sz-n-500">
+      {props.children}
+    </small>
+  )
 }
 
 /** 「오늘 +336,000원」 — 숫자만 인디고 */

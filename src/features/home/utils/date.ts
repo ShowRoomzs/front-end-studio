@@ -32,12 +32,6 @@ export function dateKey(value: string): string {
     : toKst(value).format("YYYY-MM-DD")
 }
 
-/** "2026.08.20 (목)" — 할 일 제목 줄 */
-export function formatTodayLine(todayKey: string): string {
-  const day = dayjs(todayKey)
-  return `${day.format("YYYY.MM.DD")} (${WEEKDAYS[day.day()]})`
-}
-
 /** "08.21" — 한국 날짜 */
 export function formatMonthDay(value: string): string {
   return dayjs(dateKey(value)).format("MM.DD")
@@ -51,14 +45,6 @@ export function formatKstMonthDayTime(value: string): string {
 /** 오늘(KST)부터 그 날짜까지 남은 날 — 내일 = 1 */
 export function daysUntil(value: string, todayKey: string): number {
   return dayjs(dateKey(value)).diff(dayjs(todayKey), "day")
-}
-
-/** 「D-1」 · 「D-day」 · 지난 기한 「D+2」 */
-export function formatDDay(days: number): string {
-  if (days === 0) {
-    return "D-day"
-  }
-  return days > 0 ? `D-${days}` : `D+${-days}`
 }
 
 /** 종료까지 — 「1일 9시간」 · 「9시간」 · 「25분」 */
@@ -117,6 +103,17 @@ export function formatKstDateTime(value: string): string {
 /** "2026.10.22" — 한국 날짜(LocalDate는 그대로 · 시각은 그 순간의 한국 날짜) */
 export function formatKstDate(value: string): string {
   return dayjs(dateKey(value)).format("YYYY.MM.DD")
+}
+
+/** "23:59" — 한국 시각 */
+export function formatKstTime(value: string): string {
+  return toKst(value).format("HH:mm")
+}
+
+/** "08.23(일)" — 한국 날짜 · 요일 */
+export function formatKstWeekdayDate(value: string): string {
+  const day = dayjs(dateKey(value))
+  return `${day.format("MM.DD")}(${WEEKDAYS[day.day()]})`
 }
 
 /** "08.24(월) 09:00" — 한국 시각 · 요일 */

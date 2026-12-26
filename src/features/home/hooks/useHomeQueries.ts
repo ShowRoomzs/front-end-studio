@@ -37,10 +37,11 @@ export function useGetHomeLive(enabled: boolean) {
 }
 
 /** `GET /v1/creator/home/calendar?month=` */
-export function useGetHomeCalendar(month: string) {
+export function useGetHomeCalendar(month: string, enabled = true) {
   return useQuery({
     queryKey: [HOME_QUERY_KEYS.CALENDAR, month],
     queryFn: () => homeService.getCalendar(month),
+    enabled,
     staleTime: 60_000,
   })
 }
