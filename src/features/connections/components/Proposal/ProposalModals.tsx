@@ -118,7 +118,10 @@ export function AcceptRequestModal(props: {
           </b>
           <small className="text-[11px] leading-normal text-sz-n-500">
             {proposal.title} · 안 고르면 대화에서{" "}
-            {formatMonthDay(proposal.replyDueAt)}까지 답해요
+            {proposal.replyDueAt
+              ? `${formatMonthDay(proposal.replyDueAt)}까지 `
+              : ""}
+            답해요
           </small>
         </span>
       </button>

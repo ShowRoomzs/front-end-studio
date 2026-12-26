@@ -4,16 +4,20 @@ import {
   Sub,
 } from "@/features/connections/components/IssueThread/cardParts"
 import type { MessageCard } from "@/features/connections/services/threadService"
-import { formatDateTime } from "@/features/connections/utils/format"
+import { parseServerDateTime } from "@/common/utils/formatDate"
+import {
+  formatDateTime,
+  formatMonthDay,
+} from "@/features/connections/utils/format"
 import { HOME_PATHS } from "@/features/home/constants/params"
+import dayjs from "dayjs"
 import { Link } from "react-router-dom"
 
 /**
  * 04b W3a — 운영팀 채널의 「계약 해지 동의 확인」 카드(서버 CONTRACT_CLOSE_CONSENT_REQUEST · 경고색).
  * 체결 전 운영팀 취소도 같은 카드(제목 「계약 취소 동의 확인」 · notice.kind = CANCEL).
  * 틀은 13 S8 정지 카드와 같다 — 머리 「{브랜드} 요청 · 일시」 / 계약 / 사유 / 브랜드 메모 / 처리. 버튼 없이 카드 아래 답글로 의견.
- *
- * 시안의 계약 줄 아래 「08.14 체결 · 공구 준비완료」는 카드에 체결일 · 공구 상태가 없어(백엔드 요청) 그리지 않는다.
+ * 계약 줄 아래 「08.14 체결 · 공구 준비완료(08.24 오픈 예정)」 — 체결일은 카드 스냅샷, 공구 상태는 조회 때 지금 값(61 7-4).
  */
 export default function CloseConsentCard(props: {
   card: MessageCard
@@ -33,6 +37,22 @@ export default function CloseConsentCard(props: {
     .filter(Boolean)
     .join(" · ")
   const memo = detail.notice?.body?.trim()
+  const notice = detail.notice
+  const startAt = notice?.groupBuyStartAt
+  const contractSub = [
+    notice?.contractEstablishedAt
+      ? `${formatMonthDay(notice.contractEstablishedAt)} 체결`
+      : null,
+    notice?.groupBuyStatusLabel
+      ? `공구 ${notice.groupBuyStatusLabel}${
+          startAt && parseServerDateTime(startAt).isAfter(dayjs())
+            ? `(${formatMonthDay(startAt)} 오픈 예정)`
+            : ""
+        }`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ")
 
   return (
     <div className="w-full max-w-[620px] self-center">
@@ -57,7 +77,12 @@ export default function CloseConsentCard(props: {
           </>
         }
       >
-        {contract && <ResRow label="계약">{contract}</ResRow>}
+        {contract && (
+          <ResRow label="계약">
+            {contract}
+            {contractSub && <Sub>{contractSub}</Sub>}
+          </ResRow>
+        )}
         {detail.reasonLabel && (
           <ResRow label="사유">{detail.reasonLabel}</ResRow>
         )}

@@ -1,6 +1,5 @@
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import { copyText } from "@/common/utils/copyText"
-import { parseServerDateTime } from "@/common/utils/formatDate"
 import { Button } from "@/components/ui/button"
 import BrandAvatar from "@/features/connections/components/BrandAvatar/BrandAvatar"
 import ProposalDocModal from "@/features/connections/components/Proposal/ProposalDocModal"
@@ -13,26 +12,30 @@ import {
   ProposalFileChip,
 } from "@/features/connections/components/Proposal/ProposalParts"
 import { CONNECTION_QUERY_KEYS } from "@/features/connections/constants/queryKeys"
-import { useRequestDetail } from "@/features/connections/hooks/useProposals"
+import {
+  useProposalDetail,
+  useRequestDetail,
+} from "@/features/connections/hooks/useProposals"
 import { useRespondToRequest } from "@/features/connections/hooks/useRespondToRequest"
 import {
   connectionService,
   type ConnectionRequestItem,
 } from "@/features/connections/services/connectionService"
+import { toProposalFile } from "@/features/connections/services/proposalService"
 import { formatMonthDay } from "@/features/connections/utils/format"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import { cn } from "@/lib/utils"
 import { useQuery } from "@tanstack/react-query"
-import dayjs from "dayjs"
 import { useState, type ReactNode } from "react"
 
 interface RequestInboxPanelProps {
   /** 왼쪽 목록에서 고른 요청 — 없으면 빈 안내 */
   request: ConnectionRequestItem | null
-  /** 답한 뒤 — 수락이면 그 대화방으로, 거절이면 다음 요청으로 옮긴다 */
+  /** 답한 뒤 — 수락이면 그 대화방(서버가 준 threadId)으로, 거절이면 다음 요청으로 옮긴다 */
   onResponded: (
     request: ConnectionRequestItem,
-    action: "accept" | "reject"
+    action: "accept" | "reject",
+    threadId: number | null
   ) => void
 }
 
@@ -51,18 +54,17 @@ function Label(props: { children: ReactNode }) {
 }
 
 /**
- * 연결 요청함 상세(시안 04 S12 ~ S12d · S19a) — 왼쪽에서 고른 요청 하나.
+ * 연결 요청함 상세(시안 04 S12 ~ S12d · S19a) — 왼쪽에서 고른 요청 하나(`GET /v1/creator/connection-requests/{id}`).
  *
  * 머리 = 브랜드 이미지 · 브랜드명 · 「MM.DD 받음 · MM.DD까지 답해 주세요」(기한은 제안서가 붙은 요청만) /
  * 본문 = 브랜드 소개(3줄 + [더 보기] · 사이트 새 탭) → 메시지 → 제안서(없으면 「붙어 온 제안서가 없어요」) → 첨부 /
  * 아래 고정 줄 = 안내 + [거절] [수락]. 처리한 요청은 버튼 자리에 상태 글자만.
  *
- * 제안서가 붙은 요청의 [수락]은 S12b 확인 창, 제안서 없는 요청의 [수락]은 확인 창 없이 바로(S12a · 12.20 확정) · [거절]은 늘 S12d 확인 창.
+ * 제안서가 붙은 요청의 [수락]은 S12b 확인 창(서버 `canAcceptWithProposal`일 때), 제안서 없는 요청의 [수락]은 확인 창 없이
+ * 바로(S12a · 12.20 확정) · [거절]은 늘 S12d 확인 창. 붙은 제안서 문서는 `GET /v1/creator/proposal-sends/{sendId}`.
  *
- * 서버에는 아직 요청 메시지 · 브랜드 소개 · 제안서 · 첨부가 없다(요청서 AB) — 배포본은 머리(브랜드 · 받은 날)와 버튼만 그리고
- * 제안서 없는 요청 흐름이다. 개발 서버는 목업 상세로 전부 그린다.
- *
- * 계정 이용 정지(시안 13 S2) — [수락]만 비활성 + 툴팁, [거절]은 허용. 요청 브랜드가 정지면 서버가 `acceptable = false`.
+ * 계정 이용 정지(시안 13 S2) — [수락]만 비활성 + 툴팁, [거절]은 허용. 요청 브랜드가 정지면 서버가 `brand.available = false` ·
+ * `actions.canAccept = false`.
  */
 export default function RequestInboxPanel(props: RequestInboxPanelProps) {
   const { request } = props
@@ -70,11 +72,7 @@ export default function RequestInboxPanel(props: RequestInboxPanelProps) {
     return <EmptyInbox />
   }
   return (
-    <RequestDetailView
-      key={request.connectionId}
-      {...props}
-      request={request}
-    />
+    <RequestDetailView key={request.requestId} {...props} request={request} />
   )
 }
 
@@ -84,57 +82,69 @@ function RequestDetailView(
   const { request, onResponded } = props
   const { respond, respondingId } = useRespondToRequest()
   const { isSuspended } = useAccountStatus()
-  const { data: detail, isLoading: isDetailLoading } = useRequestDetail(request)
+  const { data: detail, isLoading: isDetailLoading } = useRequestDetail(
+    request.requestId
+  )
+  const sendId = detail?.proposal?.sendId ?? null
+  const { data: proposal = null } = useProposalDetail(sendId)
   const [confirm, setConfirm] = useState<Confirm>(null)
   const [isDocOpen, setDocOpen] = useState(false)
   const [isIntroOpen, setIntroOpen] = useState(false)
 
-  const proposal = detail?.proposal ?? null
-  const isPending = request.status === "REQUESTED"
-  const isExpired =
-    isPending &&
-    detail?.replyDueAt != null &&
-    parseServerDateTime(detail.replyDueAt).isBefore(dayjs())
-  const canRespond = isPending && !isExpired
-  const isUnacceptable = request.acceptable === false
+  const status = detail?.status ?? request.status
+  const isPending = status === "PENDING"
+  const canRespond = detail
+    ? detail.actions.canAccept || detail.actions.canReject
+    : isPending
+  const isUnacceptable = detail
+    ? detail.actions.canReject && !detail.actions.canAccept
+    : !request.brand.available
   const acceptBlocked = isSuspended || isUnacceptable
-  const isResponding = respondingId === request.connectionId
+  const isResponding = respondingId === request.requestId
+  const replyDeadlineAt = detail?.replyDeadlineAt ?? request.replyDeadlineAt
+  const closedAt = detail?.closedAt ?? request.closedAt
+  const files = (detail?.attachments ?? [])
+    .filter(file => file.status !== "REJECTED")
+    .map(toProposalFile)
+  const brandIntro = detail?.brand.intro?.trim() || null
+  const siteUrl = detail?.brand.siteUrl || null
 
   const statusText = (() => {
-    if (isExpired) return "회신 기한이 지났어요"
-    const at = detail?.respondedAt ? formatMonthDay(detail.respondedAt) : null
-    if (request.status === "CONNECTED" || request.status === "DISCONNECTED") {
-      return at ? `${at}에 수락했어요` : "수락했어요"
+    const at = closedAt ? formatMonthDay(closedAt) : null
+    switch (status) {
+      case "EXPIRED":
+        return "회신 기한이 지났어요"
+      case "ACCEPTED":
+        return at ? `${at}에 수락했어요` : "수락했어요"
+      case "REJECTED":
+        return at ? `${at}에 거절했어요` : "거절했어요"
+      case "CANCELED":
+        return "브랜드가 요청을 취소했어요"
+      default:
+        return null
     }
-    if (request.status === "REJECTED") {
-      return at ? `${at}에 거절했어요` : "거절했어요"
-    }
-    return null
   })()
 
   const subText = [
     `${formatMonthDay(request.requestedAt)} 받음`,
     isPending &&
-      detail?.replyDueAt &&
-      `${formatMonthDay(detail.replyDueAt)}까지 답해 주세요`,
+      replyDeadlineAt &&
+      `${formatMonthDay(replyDeadlineAt)}까지 답해 주세요`,
   ]
     .filter(Boolean)
     .join(" · ")
 
-  const run = async (action: "accept" | "reject", acceptProposal?: boolean) => {
-    const done = await respond(request.connectionId, action, {
-      proposalId: proposal?.proposalId ?? null,
-      acceptProposal,
-    })
+  const run = async (action: "accept" | "reject", acceptProposal = false) => {
+    const result = await respond(request.requestId, action, acceptProposal)
     setConfirm(null)
-    if (done) {
+    if (result.done) {
       setDocOpen(false)
-      onResponded(request, action)
+      onResponded(request, action, result.threadId)
     }
   }
 
   const clickAccept = () => {
-    if (proposal) {
+    if (proposal && detail?.actions.canAcceptWithProposal) {
       setConfirm("accept")
       return
     }
@@ -145,12 +155,12 @@ function RequestDetailView(
     <div className="flex min-w-0 flex-1 flex-col bg-white">
       <div className="flex shrink-0 items-center gap-3 border-b border-sz-n-200 px-6 py-4">
         <BrandAvatar
-          imageUrl={request.marketImageUrl}
-          name={request.marketName}
+          imageUrl={request.brand.logoUrl}
+          name={request.brand.name}
         />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[13px] font-semibold text-sz-n-900">
-            {request.marketName}
+            {request.brand.name}
           </div>
           <div className="mt-0.5 text-[11px] text-sz-n-500">{subText}</div>
         </div>
@@ -158,19 +168,19 @@ function RequestDetailView(
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="max-w-[680px] px-6 pt-1 pb-6">
-          {detail?.brandIntro && (
+          {brandIntro && (
             <>
               <Label>브랜드 소개</Label>
               <p
                 className={cn(
-                  "m-0 text-[13px] leading-[1.65] text-sz-n-700",
+                  "m-0 text-[13px] leading-[1.65] whitespace-pre-line text-sz-n-700",
                   !isIntroOpen && "line-clamp-3"
                 )}
               >
-                {detail.brandIntro}
+                {brandIntro}
               </p>
               <div className="mt-1 flex items-center gap-2.5 text-[12px]">
-                {!isIntroOpen && detail.brandIntro.length > 120 && (
+                {!isIntroOpen && brandIntro.length > 120 && (
                   <button
                     type="button"
                     onClick={() => setIntroOpen(true)}
@@ -179,12 +189,12 @@ function RequestDetailView(
                     더 보기
                   </button>
                 )}
-                {!isIntroOpen &&
-                  detail.brandIntro.length > 120 &&
-                  detail.siteUrl && <span className="text-sz-n-300">·</span>}
-                {detail.siteUrl && (
+                {!isIntroOpen && brandIntro.length > 120 && siteUrl && (
+                  <span className="text-sz-n-300">·</span>
+                )}
+                {siteUrl && (
                   <a
-                    href={detail.siteUrl}
+                    href={siteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sz-accent-600 underline underline-offset-2"
@@ -205,7 +215,6 @@ function RequestDetailView(
             </>
           )}
 
-          {/* 상세를 읽은 때만 — 배포본은 서버에 제안서가 없어 「없어요」로 단정하지 않는다 */}
           {detail && (
             <>
               <Label>제안서</Label>
@@ -217,19 +226,21 @@ function RequestDetailView(
                 />
               ) : (
                 <div className="text-[12px] text-sz-n-500">
-                  붙어 온 제안서가 없어요
+                  {detail.proposal
+                    ? `${detail.proposal.title} · 불러오는 중…`
+                    : "붙어 온 제안서가 없어요"}
                 </div>
               )}
             </>
           )}
 
-          {detail && detail.files.length > 0 && (
+          {files.length > 0 && (
             <>
-              <Label>첨부 파일 {detail.files.length}</Label>
+              <Label>첨부 파일 {files.length}</Label>
               <div className="flex flex-wrap gap-2">
-                {detail.files.map(file => (
+                {files.map(file => (
                   <ProposalFileChip
-                    key={file.fileId}
+                    key={file.attachmentId}
                     file={file}
                     className="w-[260px]"
                   />
@@ -241,8 +252,8 @@ function RequestDetailView(
           {!detail && !isDetailLoading && (
             <p className="mt-[18px] text-[12px] leading-[1.7] text-sz-n-500">
               {isPending
-                ? `${request.marketName}에서 연결을 요청했어요. 수락하면 대화방이 열리고, 대화에서 조건을 이야기할 수 있어요.`
-                : `${request.marketName}에서 보낸 연결 요청이에요.`}
+                ? `${request.brand.name}에서 연결을 요청했어요. 수락하면 대화방이 열리고, 대화에서 조건을 이야기할 수 있어요.`
+                : `${request.brand.name}에서 보낸 연결 요청이에요.`}
             </p>
           )}
         </div>
@@ -254,7 +265,7 @@ function RequestDetailView(
             <span className="flex-1 text-[12px] text-sz-n-600">
               {isUnacceptable
                 ? UNACCEPTABLE_REQUEST_TEXT
-                : proposal
+                : detail?.proposal
                   ? "수락하면 대화가 열려요. 제안서는 대화에서 따로 답하거나 지금 함께 수락할 수 있어요."
                   : "수락하면 대화가 열려요."}
             </span>
@@ -284,7 +295,7 @@ function RequestDetailView(
           <span
             className={cn(
               "flex-1 text-[12px]",
-              request.status === "CONNECTED"
+              status === "ACCEPTED"
                 ? "font-semibold text-sz-success-text"
                 : "text-sz-n-500"
             )}
@@ -296,7 +307,7 @@ function RequestDetailView(
 
       {confirm === "accept" && proposal && (
         <AcceptRequestModal
-          brandName={request.marketName}
+          brandName={request.brand.name}
           proposal={proposal}
           isPending={isResponding}
           onClose={() => setConfirm(null)}
@@ -305,7 +316,7 @@ function RequestDetailView(
       )}
       {confirm === "reject" && (
         <RejectRequestModal
-          brandName={request.marketName}
+          brandName={request.brand.name}
           proposal={proposal}
           isPending={isResponding}
           onClose={() => setConfirm(null)}
@@ -316,6 +327,7 @@ function RequestDetailView(
         <ProposalDocModal
           proposal={proposal}
           statusOverride={canRespond ? null : statusText}
+          canAnswer={canRespond}
           isSuspended={acceptBlocked}
           onReject={() => setConfirm("reject")}
           onAccept={clickAccept}

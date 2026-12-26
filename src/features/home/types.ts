@@ -83,7 +83,7 @@ export interface HomeGuide {
   total: number
 }
 
-/** THREAD — 정산 조정 이슈 스레드(BE 12-04 · 할 일 SETTLEMENT_ADJUSTMENT_RESPOND) */
+/** THREAD — 정산 조정 이슈 스레드(할 일 SETTLEMENT_ADJUSTMENT_RESPOND) · 제안 답하기 대화방(PROPOSAL_RESPOND) */
 export type HomeTargetType =
   "SETTLEMENT" | "CONTRACT" | "GROUP_BUY" | "THREAD" | "CONNECTION_REQUESTS"
 
@@ -101,6 +101,9 @@ export type HomeTodoKind =
   | "GROUP_BUY_POST_WRITE"
   | "GROUP_BUY_POST_RESUBMIT"
   | "GROUP_BUY_POST_HIDDEN_FIX"
+  /** 대화방으로 받은 기다리는 제안마다 1장 — 기한은 회신 기한, 목적지는 그 대화방(target THREAD · extra.messageId = 그 카드) */
+  | "PROPOSAL_RESPOND"
+  /** 기다리는 연결 요청 — 제안서가 붙은 요청이 있으면 dueAt · dueLabel = 가장 이른 회신 기한 */
   | "CONNECTION_REQUESTS"
 
 /** 할 일 카드 한 장 — 정렬 · 문구 · 정지 중 막힘은 서버가 정한다 */
@@ -120,7 +123,8 @@ export interface HomeTodo {
    * 종류별 보조 값 — TAX_INVOICE_ISSUE: settlementId · groupBuyName · confirmedAt · amount · rejected /
    * CONTRACT_SIGN: brandSigned · brandName / EXTENSION_RESPOND: extensionDays · brandName · acceptBlocked ·
    * acceptBlockedMessage / SETTLEMENT_ADJUSTMENT_RESPOND: adjustmentId · settlementId · groupBuyName · brandName ·
-   * proposedAmount(최근 제안 금액) · originalAmount / CONNECTION_REQUESTS: count
+   * proposedAmount(최근 제안 금액) · originalAmount / PROPOSAL_RESPOND: proposalSendId · messageId · brandName ·
+   * acceptBlocked · acceptBlockedMessage / CONNECTION_REQUESTS: count · withProposalCount · earliestProposalDeadlineAt
    */
   extra: Record<string, unknown> | null
 }

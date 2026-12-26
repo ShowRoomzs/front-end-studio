@@ -33,7 +33,7 @@ interface ThreadListPanelProps {
   resolvedRequests: Array<ConnectionRequestItem>
   /** 오른쪽에 열린 요청(시안 04 S12 · 요청함에 들어오면 가장 최근 대기 요청이 골라진다) */
   selectedRequestId: number | null
-  onSelectRequest: (connectionId: number) => void
+  onSelectRequest: (requestId: number) => void
 }
 
 /** 이름 앞 작은 태그 — 운영팀 「운영」(회색) · 정산 조정 이슈 「이슈」(노랑) · 시안 04 `.optg` */
@@ -131,13 +131,19 @@ function Row(props: RowProps) {
   )
 }
 
-/** 요청 줄 미리보기 — 제안서 제목은 서버에 아직 없어(AB) 대기 줄은 「연결 요청이 왔어요」 */
+/** 요청 줄 미리보기 — 대기 줄은 붙은 제안서 제목(없으면 「연결 요청이 왔어요」), 처리함은 결과 */
 const REQUEST_STATUS_TEXT: Record<ConnectionRequestItem["status"], string> = {
-  REQUESTED: "연결 요청이 왔어요",
-  CONNECTED: "수락함",
+  PENDING: "연결 요청이 왔어요",
+  ACCEPTED: "수락함",
   REJECTED: "거절함",
-  DISCONNECTED: "연결 해제됨",
+  EXPIRED: "기한 지남",
+  CANCELED: "취소됨",
 }
+
+const requestPreview = (request: ConnectionRequestItem) =>
+  request.status === "PENDING" && request.proposalTitle
+    ? request.proposalTitle
+    : REQUEST_STATUS_TEXT[request.status]
 
 /**
  * 좌측 목록 (시안 04 A1 `.cs-list`).
@@ -208,21 +214,21 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
 
   const renderRequest = (request: ConnectionRequestItem) => (
     <Row
-      key={request.connectionId}
+      key={request.requestId}
       avatar={
         <BrandAvatar
-          imageUrl={request.marketImageUrl}
-          name={request.marketName}
+          imageUrl={request.brand.logoUrl}
+          name={request.brand.name}
         />
       }
-      name={request.marketName}
+      name={request.brand.name}
       time={formatListTime(request.requestedAt)}
-      preview={REQUEST_STATUS_TEXT[request.status]}
+      preview={requestPreview(request)}
       previewClassName={
-        request.status === "CONNECTED" ? "text-sz-success-text" : undefined
+        request.status === "ACCEPTED" ? "text-sz-success-text" : undefined
       }
-      isActive={request.connectionId === selectedRequestId}
-      onClick={() => onSelectRequest(request.connectionId)}
+      isActive={request.requestId === selectedRequestId}
+      onClick={() => onSelectRequest(request.requestId)}
     />
   )
 

@@ -4,27 +4,19 @@ import {
   THREAD_QUERY_KEYS,
 } from "@/features/connections/constants/queryKeys"
 import { connectionService } from "@/features/connections/services/connectionService"
-import {
-  isMockRequest,
-  proposalService,
-} from "@/features/connections/services/proposalService"
 import { useQueryClient } from "@tanstack/react-query"
 import { useCallback, useState } from "react"
 
-interface RespondOptions {
-  /**
-   * 붙어 온 제안서(S12b · S12c · S12d) — 수락은 「함께 수락」을 켰을 때만 제안도 수락, 거절은 늘 함께 거절이다(AB 「연결 거절 =
-   * 붙은 제안서도 거절」). 제안서 API가 없어 개발 서버 목업에만 반영된다.
-   */
-  proposalId?: number | null
-  acceptProposal?: boolean
-}
+/** 처리 결과 — 수락이면 열린 대화방 id(서버 응답) */
+export type RespondResult =
+  { done: false } | { done: true; threadId: number | null }
 
 /**
- * 연결 요청 수락·거절 (시안 04 S12 ~ S12d).
+ * 연결 요청 수락·거절 (시안 04 S12 ~ S12d · `POST /v1/creator/connection-requests/{id}/accept|reject`).
  *
+ * 수락은 「함께 수락」을 켰을 때만 붙어 온 제안서도 수락하고(`acceptProposal`), 거절은 붙은 제안서도 함께 거절된다(서버가 처리).
  * 수락하면 그 즉시 대화방이 열리므로 요청 목록뿐 아니라 **대화 목록과 배지 합계까지** 다시 조회해야 「연결됨」 탭에 바로
- * 나타난다. 일괄 처리는 없다 — 하나씩만 처리한다. 성공하면 true — 화면이 다음 요청 · 대화방으로 옮긴다.
+ * 나타난다. 일괄 처리는 없다 — 하나씩만 처리한다.
  */
 export function useRespondToRequest() {
   const queryClient = useQueryClient()
@@ -32,30 +24,22 @@ export function useRespondToRequest() {
 
   const respond = useCallback(
     async (
-      connectionId: number,
+      requestId: number,
       action: "accept" | "reject",
-      options: RespondOptions = {}
-    ) => {
+      acceptProposal = false
+    ): Promise<RespondResult> => {
       if (respondingId !== null) {
-        return false
+        return { done: false }
       }
 
-      setRespondingId(connectionId)
+      setRespondingId(requestId)
       try {
-        if (isMockRequest(connectionId)) {
-          await proposalService.respondMockRequest(connectionId, action)
-        } else if (action === "accept") {
-          await connectionService.accept(connectionId)
+        let threadId: number | null = null
+        if (action === "accept") {
+          threadId = (await connectionService.accept(requestId, acceptProposal))
+            .threadId
         } else {
-          await connectionService.reject(connectionId)
-        }
-
-        const { proposalId } = options
-        if (
-          proposalId != null &&
-          (action === "reject" || options.acceptProposal)
-        ) {
-          await proposalService.respond(proposalId, action).catch(() => {})
+          await connectionService.reject(requestId)
         }
 
         notify.success(
@@ -65,24 +49,19 @@ export function useRespondToRequest() {
           action === "accept" ? { message: "대화방이 열렸어요" } : undefined
         )
 
-        await Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: [CONNECTION_QUERY_KEYS.REQUESTS],
-          }),
-          queryClient.invalidateQueries({
-            queryKey: [CONNECTION_QUERY_KEYS.REQUEST_DETAIL],
-          }),
-          queryClient.invalidateQueries({
-            queryKey: [THREAD_QUERY_KEYS.THREAD_LIST],
-          }),
-          queryClient.invalidateQueries({
-            queryKey: [THREAD_QUERY_KEYS.THREAD_SUMMARY],
-          }),
-        ])
-        return true
+        await Promise.all(
+          [
+            CONNECTION_QUERY_KEYS.REQUESTS,
+            CONNECTION_QUERY_KEYS.REQUEST_DETAIL,
+            CONNECTION_QUERY_KEYS.PROPOSAL_DETAIL,
+            THREAD_QUERY_KEYS.THREAD_LIST,
+            THREAD_QUERY_KEYS.THREAD_SUMMARY,
+          ].map(key => queryClient.invalidateQueries({ queryKey: [key] }))
+        )
+        return { done: true, threadId }
       } catch {
         // 실패 사유는 apiInstance 인터셉터가 토스트로 띄운다
-        return false
+        return { done: false }
       } finally {
         setRespondingId(null)
       }

@@ -1,9 +1,8 @@
-import { notify } from "@/common/lib/notify"
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import {
   cardSubText,
   effectiveStatus,
-  replyDueText,
+  pendingText,
   resolvedText,
 } from "@/features/connections/components/Proposal/proposalView"
 import type {
@@ -11,6 +10,7 @@ import type {
   ReceivedProposal,
 } from "@/features/connections/services/proposalService"
 import { getAttachmentIcon } from "@/features/connections/utils/attachmentIcon"
+import { downloadRequestAttachment } from "@/features/connections/utils/download"
 import { formatBytes } from "@/features/connections/utils/format"
 import { Button } from "@/components/ui/button"
 import Btn from "@/features/contracts/components/shared/Btn"
@@ -21,7 +21,7 @@ export const SMALL_BTN = "h-7 px-2.5 text-[11px]"
 
 /**
  * 제안서 · 연결 요청 첨부 파일(시안 `.file-chip` · 누르면 내려받기).
- * 제안서 첨부를 내려받는 서버 경로가 아직 없어(AB) 개발 서버 목업에서는 안내만 띄운다.
+ * 첨부는 연결 요청에 붙어 온 것이다 — `GET /v1/creator/connection-requests/attachments/{id}/download`로 매번 새로 서명받는다.
  */
 export function ProposalFileChip(props: {
   file: ProposalFile
@@ -32,11 +32,7 @@ export function ProposalFileChip(props: {
   return (
     <button
       type="button"
-      onClick={() =>
-        notify.info("개발 목업 파일이에요", {
-          message: "제안서 첨부는 서버가 준비되면 내려받을 수 있어요",
-        })
-      }
+      onClick={() => void downloadRequestAttachment(file.attachmentId)}
       className={cn(
         "flex min-w-0 items-center gap-2.5 rounded-[6px] border border-sz-n-200 bg-white px-2.5 py-2 text-left hover:bg-sz-n-50",
         className
@@ -115,6 +111,21 @@ export function ProposalFooter(props: {
   const { proposal, isSuspended, onReject, onAccept, className } = props
   const status = effectiveStatus(proposal)
 
+  if (status === "PENDING" && !proposal.canRespond) {
+    return (
+      <div
+        className={cn(
+          "flex items-center border-t border-sz-n-200 px-3.5 py-2.5",
+          className
+        )}
+      >
+        <span className="flex-1 text-[12px] text-sz-n-600">
+          {pendingText(proposal)}
+        </span>
+      </div>
+    )
+  }
+
   if (status === "PENDING") {
     return (
       <div
@@ -124,7 +135,7 @@ export function ProposalFooter(props: {
         )}
       >
         <span className="flex-1 text-[12px] text-sz-n-600">
-          {replyDueText(proposal.replyDueAt)}
+          {pendingText(proposal)}
         </span>
         <Btn variant="secondary" className={SMALL_BTN} onClick={onReject}>
           거절

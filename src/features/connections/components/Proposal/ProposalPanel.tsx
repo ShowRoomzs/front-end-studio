@@ -1,4 +1,3 @@
-import { notify } from "@/common/lib/notify"
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import { formatDateOnly } from "@/common/utils/formatDate"
 import { Button } from "@/components/ui/button"
@@ -8,12 +7,14 @@ import {
 } from "@/features/connections/components/Proposal/ProposalParts"
 import {
   effectiveStatus,
+  isRespondable,
+  pendingText,
   periodLongText,
   PROPOSAL_STATUS_TEXT,
-  replyDueText,
   sourceShort,
   sourceText,
 } from "@/features/connections/components/Proposal/proposalView"
+import { useDownloadProposalPdf } from "@/features/connections/hooks/useProposals"
 import type { ReceivedProposal } from "@/features/connections/services/proposalService"
 import { formatMonthDay } from "@/features/connections/utils/format"
 import Btn from "@/features/contracts/components/shared/Btn"
@@ -52,7 +53,7 @@ function Kv(props: { label: string; children: string; tone?: string }) {
 export default function ProposalPanel(props: {
   proposals: Array<ReceivedProposal>
   selectedId: number
-  onSelect: (proposalId: number) => void
+  onSelect: (sendId: number) => void
   onClose: () => void
   onOpenDocument: (proposal: ReceivedProposal) => void
   onReject: (proposal: ReceivedProposal) => void
@@ -70,14 +71,14 @@ export default function ProposalPanel(props: {
     isSuspended,
   } = props
   const selected =
-    proposals.find(proposal => proposal.proposalId === selectedId) ??
-    proposals[0]
+    proposals.find(proposal => proposal.sendId === selectedId) ?? proposals[0]
+  const pdf = useDownloadProposalPdf()
   if (!selected) return null
 
   const status = effectiveStatus(selected)
   const statusLine =
     status === "PENDING"
-      ? `${PROPOSAL_STATUS_TEXT.PENDING} · ${replyDueText(selected.replyDueAt)}`
+      ? `${PROPOSAL_STATUS_TEXT.PENDING} · ${pendingText(selected)}`
       : selected.respondedAt && (status === "ACCEPTED" || status === "REJECTED")
         ? `${PROPOSAL_STATUS_TEXT[status]} · ${formatMonthDay(selected.respondedAt)}`
         : PROPOSAL_STATUS_TEXT[status]
@@ -99,12 +100,12 @@ export default function ProposalPanel(props: {
 
       <div className="border-b border-sz-n-200">
         {proposals.map((proposal, index) => {
-          const isOn = proposal.proposalId === selected.proposalId
+          const isOn = proposal.sendId === selected.sendId
           return (
             <button
-              key={proposal.proposalId}
+              key={proposal.sendId}
               type="button"
-              onClick={() => onSelect(proposal.proposalId)}
+              onClick={() => onSelect(proposal.sendId)}
               className={cn(
                 "flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[12px]",
                 index > 0 && "border-t border-sz-n-100",
@@ -166,11 +167,8 @@ export default function ProposalPanel(props: {
           <Btn
             variant="secondary"
             className={SMALL_BTN}
-            onClick={() =>
-              notify.info("PDF는 아직 준비 중이에요", {
-                message: "제안서 PDF는 서버가 준비되면 내려받을 수 있어요",
-              })
-            }
+            disabled={pdf.isPending}
+            onClick={() => pdf.mutate(selected)}
           >
             PDF 내려받기
           </Btn>
@@ -191,12 +189,12 @@ export default function ProposalPanel(props: {
         {selected.files.length > 0 && (
           <div className="mt-2 flex flex-col gap-2">
             {selected.files.map(file => (
-              <ProposalFileChip key={file.fileId} file={file} />
+              <ProposalFileChip key={file.attachmentId} file={file} />
             ))}
           </div>
         )}
 
-        {status === "PENDING" && (
+        {isRespondable(selected) && (
           <div className="mt-4 flex gap-1.5 border-t border-sz-n-200 pt-3.5">
             <Btn
               variant="secondary"
