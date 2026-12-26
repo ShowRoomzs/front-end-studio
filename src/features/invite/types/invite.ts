@@ -1,21 +1,145 @@
 /*
-  01m 제안 초대 · 모바일(v0.4) — 화면이 그리는 값의 모양.
+  01m 제안 초대 · 모바일(v0.4) — 서버 응답 모양과 화면이 그리는 값의 모양.
 
-  ⚠️ 서버 계약이 아직 없다. 로그인 없는 초대 API(`studio.showroomz.com/invite/{코드}`)는 백엔드
-  수정요청 AB절 · 계획서 61 §7-5에서 「별도 설계서(@hc)」로 미뤄졌고 back-end main · feat/add에
-  컨트롤러가 없다(2026-12-22 확인). 아래 모양은 시안 I1(= 파트너센터 03a 제안 P3a)의 칸을
-  그대로 옮긴 프론트 가정이다 — 설계서가 나오면 DTO에 맞춰 이 파일부터 고친다.
+  서버(back-end main 5fe54620 · 12-23 운영 배포):
+  - GET  /v1/common/proposal-invites/{code}          로그인 없이 조회(`ProposalInviteViewResponse`)
+  - POST /v1/common/proposal-invites/{code}/decline  [관심 없어요](204 · 닫혔으면 409 PROPOSAL_INVITE_CLOSED)
+  - POST /v1/user/proposal-invites/{code}/claim      로그인 뒤 이어받기(`ProposalInviteClaimResponse` · USER · CREATOR 토큰)
+  - POST /v1/creator/application 의 `inviteCode`      신청서에 초대를 묶는다(닫힌 코드면 신청만 받고 초대는 무시)
 */
 
-/** 받는 사람을 넣고 만든 전용 링크 / 비우고 만든 공용 링크(Z-2) */
-export type InviteLinkType = "PERSONAL" | "PUBLIC"
+// ---------------------------------------------------------------- 서버 응답
+
+/** OPEN = 답할 수 있음 · CLAIMED_BY_OTHER = 전용 링크를 이미 다른 사람이 이어받음 · CLOSED = 열 수 없음(이유를 나누지 않는다) */
+export type InviteViewState = "OPEN" | "CLAIMED_BY_OTHER" | "CLOSED"
+
+/** 받는 사람(@아이디)을 넣고 만든 전용 링크 / 비우고 만든 공용 링크(Z-2) */
+export type InviteLinkKind = "DEDICATED" | "PUBLIC"
+
+type ServerSampleType = "ADVANCE" | "AFTER_CONFIRM" | "NONE"
+type ServerPostTiming = "OPEN_DAY" | "DAY_BEFORE" | "FREE"
+type ServerTeaserStory = "NONE" | "TWO_DAYS_BEFORE" | "DAY_BEFORE"
+type ServerPriceDisclosure = "ALLOWED" | "LINK_ONLY"
 
 /**
- * - OPEN = 답할 수 있음
- * - TAKEN = 전용 링크를 이미 다른 사람이 씀 — I1은 열리되 버튼 자리에 안내(I7 메모)
- * - CLOSED = 회신 기한 지남 · 브랜드가 거둬들임 · 이미 답함 → I7
+ * 보낸 때 사본(`ProposalSnapshotContent`) — 빈 칸은 응답에서 빠진다(`@JsonInclude(NON_NULL)`).
+ * 날짜(`period.start` · `end`)는 LocalDate(KST 날짜).
  */
-export type InviteLinkStatus = "OPEN" | "TAKEN" | "CLOSED"
+export interface ProposalSnapshotDto {
+  title?: string
+  replyDays?: number
+  brand?: {
+    name?: string
+    logoUrl?: string
+    siteUrl?: string
+    intro?: string
+    achievements?: string
+  }
+  items?: Array<{
+    productId?: number
+    name?: string
+    thumbnailUrl?: string
+    regularPrice?: number
+    groupBuyPrice?: number
+    rewardRate?: number
+    unitReward?: number
+    features?: Array<string>
+    options?: Array<{ name?: string; representative?: boolean }>
+    optionPricesDiffer?: boolean
+  }>
+  priceNegotiable?: boolean
+  consumerBenefit?: string
+  conditions?: {
+    rewardRateMin?: number
+    rewardRateMax?: number
+    fixedFeeAmount?: number
+    period?: {
+      type?: "DATES" | "DAYS"
+      start?: string
+      end?: string
+      days?: number
+      negotiable?: boolean
+    }
+    sample?: { type?: ServerSampleType; composition?: string }
+  }
+  schedule?: {
+    sampleOffsetDays?: number
+    draftDaysBefore?: number
+    contractDaysBefore?: number
+    sampleOffsetCustom?: boolean
+    draftCustom?: boolean
+    contractCustom?: boolean
+  }
+  content?: {
+    feed?: number
+    reels?: number
+    story?: number
+    postTiming?: ServerPostTiming
+    teaserStory?: ServerTeaserStory
+    postRetentionDays?: number
+    highlights?: string
+    mustInclude?: string
+    preReview?: boolean
+    revisionCount?: number
+    avoidExpressions?: string
+    priceDisclosure?: ServerPriceDisclosure
+    secondaryUse?: boolean
+    secondaryUseMonths?: number
+  }
+  shipping?: {
+    deliveryFee?: number
+    freeShippingThreshold?: number
+    jejuSurcharge?: number
+    remoteAreaSurcharge?: number
+    shippingLeadDays?: number
+    preparedQuantity?: number
+  }
+  note?: string
+}
+
+/** `ProposalInviteViewResponse` — CLOSED면 state 말고는 모두 null */
+export interface ProposalInviteViewDto {
+  state: InviteViewState
+  kind: InviteLinkKind | null
+  brand: { marketId: number; name: string; logoUrl: string | null } | null
+  proposal: ProposalSnapshotDto | null
+  /** 브랜드가 보내기 창에 쓴 메시지 — 시안 01m에 자리가 없어 그리지 않는다 */
+  message: string | null
+  /** 전용 링크의 회신 기한(UTC · Z) — 공용이면 null(`replyDays`로 「받은 날부터 N일」) */
+  replyDeadlineAt: string | null
+  replyDays: number | null
+  /** [관심 없어요] — 전용 · OPEN만 */
+  canDecline: boolean
+  /** [신청하고 답하기] · 「로그인하고 답하기」 — OPEN만 */
+  canApply: boolean
+}
+
+/**
+ * 이어받기 결과(61 설계서 6-4) — 판정 순서는 신청 API와 같다.
+ * - NEED_APPLICATION = 신청 이력 없음 → I3 신청서(전용 링크면 `prefillAccountId`로 계정 아이디 미리 채움)
+ * - APPLICATION_PENDING = 심사 중 신청에 묶음 → I4
+ * - REQUEST_CREATED = 이미 인플루언서 · 연결 요청을 만들었거나 기다리는 요청이 있음 → I5
+ * - THREAD_CARD = 이미 연결된 브랜드라 대화방에 제안서 카드 → I5a
+ * - REJECTED_RECENTLY = 반려 뒤 재신청 대기 기간(전용 링크는 이때 닫힌다)
+ * - CLOSED = 닫힌 링크 → I7
+ */
+export type InviteClaimOutcome =
+  | "NEED_APPLICATION"
+  | "APPLICATION_PENDING"
+  | "REQUEST_CREATED"
+  | "THREAD_CARD"
+  | "REJECTED_RECENTLY"
+  | "CLOSED"
+
+export interface ProposalInviteClaimDto {
+  outcome: InviteClaimOutcome
+  requestId: number | null
+  threadId: number | null
+  messageId: number | null
+  prefillAccountId: string | null
+}
+
+// ---------------------------------------------------------------- 화면 값
 
 /** 제안서의 「이름 — 값」 한 줄(진행 조건 · 일정 · 콘텐츠 가이드 · 배송 등) */
 export interface InviteRow {
@@ -23,7 +147,7 @@ export interface InviteRow {
   value: string
 }
 
-/** 2 상품 소개 */
+/** 2 상품 소개 — 특장점을 쓴 상품만 */
 export interface InviteProductIntro {
   name: string
   imageUrl: string | null
@@ -37,26 +161,31 @@ export interface InviteProductPrice {
   imageUrl: string | null
   /** 예: 「단품 · 2개 세트 · 3개 세트 외 2개」 — 옵션이 없으면 null */
   composition: string | null
-  listPrice: number
+  listPrice: number | null
   /** 기본 옵션 기준 공구가 */
-  groupBuyPrice: number
+  groupBuyPrice: number | null
   /** 옵션마다 공구가가 다르면 true — 공구가 뒤에 「*」 */
   variesByOption: boolean
   /** 리워드율(%) */
-  rewardRate: number
+  rewardRate: number | null
+  /** 1개당 리워드(원) — 서버 사본 값 */
+  unitReward: number | null
 }
 
 export interface InviteDetail {
   code: string
-  linkType: InviteLinkType
-  status: InviteLinkStatus
-  /** 전용 링크에 브랜드가 넣은 받는 사람 @아이디(@ 없이) — I3 계정 아이디 미리 채움(Z-2) */
-  recipientAccountId: string | null
-  /** 회신 기한 — 날짜만(KST) */
-  replyDeadline: string
+  linkKind: InviteLinkKind
+  /** OPEN · 이미 다른 사람이 이어받은 전용 링크(TAKEN — I1은 열리되 버튼 자리에 안내) */
+  status: "OPEN" | "TAKEN"
+  canDecline: boolean
+  canApply: boolean
+  /** 전용 링크 회신 기한 — KST 날짜(YYYY-MM-DD) · 공용 링크면 null */
+  replyDeadline: string | null
+  /** 공용 링크 — 받은 날부터 N일 */
+  replyDays: number | null
   title: string
   brand: { name: string; profileImageUrl: string | null }
-  /** 1 브랜드 소개 — 브랜드 프로필 소개(`Market.marketDescription`)와 같은 값 */
+  /** 1 브랜드 소개 */
   brandIntro: string
   brandIntroRows: InviteRow[]
   productIntros: InviteProductIntro[]
@@ -74,11 +203,3 @@ export interface InviteDetail {
   /** 8 비고 — 없으면 섹션을 그리지 않는다 */
   note: string | null
 }
-
-/**
- * 로그인한 승인 크리에이터가 답하러 들어왔을 때 서버가 한 일.
- * - REQUEST_CREATED = 제안서를 붙인 연결 요청을 요청함에 넣음(I5)
- * - ADDED_TO_THREAD = 이미 연결된 브랜드라 대화방에 제안서 카드로 넣음(I5a)
- */
-export type InviteClaimResult =
-  { kind: "REQUEST_CREATED" } | { kind: "ADDED_TO_THREAD"; threadId: number }

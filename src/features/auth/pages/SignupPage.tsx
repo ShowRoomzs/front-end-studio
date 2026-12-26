@@ -76,12 +76,15 @@ type ChannelForm = {
  * Step1의 본인인증 값은 서버로 보내지 않는다 — 백엔드 DTO에 해당 필드가 없다.
  *
  * 제안 초대(01m I3)도 이 신청서를 그대로 쓴다 — `invite`를 넘기면 모든 단계 위에 초대 띠를 얹고,
- * 브랜드가 넣은 @아이디가 있으면 계정 아이디를 미리 채우며, 제출 뒤 완료(H) 대신 I4로 넘긴다.
+ * 브랜드가 넣은 @아이디가 있으면 계정 아이디를 미리 채우며, 신청에 초대 코드를 실어 보내고(서버가 제안을 묶는다)
+ * 제출 뒤 완료(H) 대신 I4로 넘긴다.
  */
 export type SignupInviteOptions = {
   /** 모든 단계 위에 그리는 초대 띠 */
   banner: ReactNode
-  /** 브랜드가 받는 사람에 @아이디를 넣었을 때만 값이 있다(Z-2) */
+  /** 초대 코드 — 신청서 `inviteCode`로 보낸다 */
+  code: string
+  /** 브랜드가 받는 사람에 @아이디를 넣었을 때만 값이 있다(Z-2 · 이어받기 응답 `prefillAccountId`) */
   prefillAccountId?: string
   /** Step1 [이전] · 로그인 토큰이 없을 때 · 연령 미충족 [확인] — 초대 화면으로 돌아간다 */
   onExit: () => void
@@ -213,13 +216,13 @@ export default function SignupPage({
         channelUrl: values.channelUrl.trim(),
         accountId: values.accountId.trim(),
         followerCount: Number(values.followerCount),
+        inviteCode: invite?.code,
         businessEmail: values.businessEmail.trim(),
         agreeTermsOfService: !!agreements.agreeTermsOfService,
         agreeOperationalPolicy: !!agreements.agreeOperationalPolicy,
         agreePrivacyPolicy: !!agreements.agreePrivacyPolicy,
         agreeMarketingPolicy: !!agreements.agreeMarketingPolicy,
       })
-      // 초대 신청을 그 초대와 묶는 값은 아직 서버 신청 DTO에 없다(AB 설계서 대기) — 화면만 I4로 넘긴다
       if (invite) {
         invite.onSubmitted()
         return

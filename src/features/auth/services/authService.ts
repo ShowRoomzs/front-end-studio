@@ -59,6 +59,8 @@ export type CreatorApplicationRequest = {
   channelUrl: string
   accountId: string
   followerCount: number
+  /** 제안 초대 링크로 들어왔으면 그 코드 — 신청에 제안을 묶는다(닫힌 코드면 서버가 초대만 무시) */
+  inviteCode?: string
   businessEmail: string
   agreeTermsOfService: boolean
   agreeOperationalPolicy: boolean
