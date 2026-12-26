@@ -47,7 +47,7 @@ export type TokenResponse = {
   rejectReasonLabel?: string
   /** 반려일시 */
   rejectedAt?: string
-  /** 반려일 + 14일 */
+  /** 반려일 + 14일 — 재신청 대기를 없애는 AF-25가 배포되면 서버에서 사라진다 */
   reapplyAvailableAt?: string
 }
 

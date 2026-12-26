@@ -29,7 +29,7 @@ import { COOKIE_NAME } from "@/common/constants/cookie"
  * 라우팅을 새로 만들지 말고 로그인 액션 완료 시점에 모달만 토글한다.
  *
  * 화면 하단의 "스튜디오 신청하기" 링크는 §7-4에서 **삭제 확정**됐다.
- * 신청 진입은 오직 모달 D의 [신청하기]뿐이다.
+ * 신청 진입은 모달 D의 [신청하기]와 모달 C의 [새로 신청하기]뿐이다.
  *
  * 구조는 앱(front-end)의 AuthHomeView와 같다 — SocialButton이 소셜 SDK 호출까지 끝내고
  * 결과만 handlePressSocialButton으로 올려주면, 여기서 백엔드 로그인 mutation을 태운다.
@@ -78,9 +78,12 @@ export default function LoginPage() {
           return
         }
 
-        // 모달 D에서 [신청하기]를 누르면 곧바로 신청 API를 호출해야 하는데
+        // 모달 C [새로 신청하기] · D [신청하기]를 누르면 곧바로 신청 API를 호출해야 하는데
         // 그 API는 로그인 상태를 요구한다. 모달을 띄우기 전에 토큰을 저장해 둔다.
-        if (next.kind === "noApplication") {
+        if (
+          (next.kind === "noApplication" || next.kind === "rejected") &&
+          next.accessToken
+        ) {
           setAccessToken(next.accessToken)
           if (next.refreshToken) {
             setRefreshToken(next.refreshToken)
@@ -162,6 +165,7 @@ export default function LoginPage() {
           reasonLabel={result.reasonLabel}
           reapplyAvailableAt={result.reapplyAvailableAt}
           onClose={closeModal}
+          onReapply={result.accessToken ? () => navigate("/signup") : undefined}
         />
       )}
 

@@ -120,7 +120,6 @@ export interface ProposalInviteViewDto {
  * - APPLICATION_PENDING = 심사 중 신청에 묶음 → I4
  * - REQUEST_CREATED = 이미 인플루언서 · 연결 요청을 만들었거나 기다리는 요청이 있음 → I5
  * - THREAD_CARD = 이미 연결된 브랜드라 대화방에 제안서 카드 → I5a
- * - REJECTED_RECENTLY = 반려 뒤 재신청 대기 기간(전용 링크는 이때 닫힌다)
  * - CLOSED = 닫힌 링크 → I7
  */
 export type InviteClaimOutcome =
@@ -128,7 +127,6 @@ export type InviteClaimOutcome =
   | "APPLICATION_PENDING"
   | "REQUEST_CREATED"
   | "THREAD_CARD"
-  | "REJECTED_RECENTLY"
   | "CLOSED"
 
 export interface ProposalInviteClaimDto {

@@ -47,10 +47,8 @@ const SERVER_ERROR_MESSAGE =
   "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
 
 const SUBMIT_ERROR_BY_CODE: Record<string, string> = {
-  DUPLICATE_APPLICATION: "이미 검수 대기 중인 신청이 있습니다.",
-  APPLICATION_REAPPLY_COOLDOWN:
-    "반려일로부터 14일이 지나야 다시 신청할 수 있습니다.",
-  ALREADY_REGISTERED: "이미 크리에이터 권한이 있는 계정입니다.",
+  DUPLICATE_APPLICATION: "이미 심사 중인 신청이 있어요",
+  ALREADY_REGISTERED: "이미 인플루언서로 가입한 계정이에요",
 }
 
 /**
@@ -481,7 +479,7 @@ export default function SignupPage({
                   }
                   htmlFor="followerCount"
                   error={errors.followerCount?.message}
-                  help="자기 신고 값 — 운영자가 채널 주소로 실제 확인 후 심사"
+                  help="자기 신고 값 — 운영팀이 채널 주소로 실제 확인 후 심사"
                 >
                   <NumberField
                     id="followerCount"

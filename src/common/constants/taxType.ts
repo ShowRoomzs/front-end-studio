@@ -32,7 +32,11 @@ export const TAX_TYPE_EVIDENCE_NOTE: Record<TaxType, string> = {
   SIMPLIFIED_RECEIPT: "세금계산서 대신 지출증빙용 현금영수증을 발급해요",
 }
 
-/** 라디오 아래 회색 한 줄(시안 02 `.help` · 12 `.hint`) */
+/** 라디오 아래 회색 한 줄 — 02 온보딩(`.help` · 12.24 — 다르면 운영팀이 바로 바꾸고 알린다 · AF-46) */
+export const TAX_TYPE_HELP_ONBOARDING =
+  "홈택스 사업자 정보에서 확인할 수 있어요 · 고른 유형은 운영팀이 홈택스에서 확인하고, 다르면 맞는 유형으로 바꾼 뒤 알려 드려요"
+
+/** 라디오 아래 회색 한 줄 — 12 기본정보 모달(`.hint`) */
 export const TAX_TYPE_HELP =
   "홈택스 사업자 정보에서 확인할 수 있어요 · 고른 유형은 운영팀이 홈택스에서 확인해요"
 

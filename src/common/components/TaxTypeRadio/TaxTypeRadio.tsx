@@ -1,6 +1,7 @@
 import {
   TAX_TYPE_EVIDENCE_NOTE,
   TAX_TYPE_HELP,
+  TAX_TYPE_HELP_ONBOARDING,
   TAX_TYPE_LABEL,
   TAX_TYPES,
   type TaxType,
@@ -116,7 +117,9 @@ export default function TaxTypeRadio(props: {
           )
         })}
       </div>
-      <p className="mt-1.5 text-[11px] text-sz-n-500">{TAX_TYPE_HELP}</p>
+      <p className="mt-1.5 text-[11px] text-sz-n-500">
+        {isCard ? TAX_TYPE_HELP : TAX_TYPE_HELP_ONBOARDING}
+      </p>
     </div>
   )
 }

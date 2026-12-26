@@ -13,8 +13,8 @@ import type { TokenResponse } from "@/features/auth/services/authService"
  * | 승인 크리에이터 | accessToken + role=CREATOR | approved |
  * | 승인 + 정보 미입력 | registerToken(5분), isNewMember | onboarding |
  * | PENDING | 403 ACCOUNT_NOT_APPROVED (예외) | pendingReview |
- * | REJECTED + 쿨다운 중 | code=ACCOUNT_REJECTED, 토큰 없음 | rejected |
- * | 신청 이력 없음 / 쿨다운 경과 | code=ACCOUNT_ROLE_MISMATCH + USER 토큰 | noApplication |
+ * | REJECTED | code=ACCOUNT_REJECTED + USER 토큰(AF-25 배포 전 서버는 14일 동안 토큰 없음) | rejected |
+ * | 신청 이력 없음 | code=ACCOUNT_ROLE_MISMATCH + USER 토큰 | noApplication |
  */
 export type LoginResult =
   | { kind: "approved"; accessToken: string; refreshToken: string }
@@ -24,7 +24,11 @@ export type LoginResult =
       kind: "rejected"
       /** 통지 라벨 — 서버 값 · 없으면 코드 대체 표 · 모르면 「기타」 */
       reasonLabel: string
+      /** 옛 서버(AF-25 배포 전)만 — 토큰이 없을 때의 재신청 가능 시각 */
       reapplyAvailableAt?: string
+      /** 신청서용 토큰 — 있으면 [새로 신청하기]로 바로 이어진다 */
+      accessToken?: string
+      refreshToken?: string
     }
   /**
    * 신청 화면으로 보내기 전에 이 토큰을 반드시 저장해야 한다 —
@@ -45,10 +49,12 @@ export function resolveLoginResult(res: TokenResponse): LoginResult {
         res.rejectReasonType
       ),
       reapplyAvailableAt: res.reapplyAvailableAt,
+      accessToken: res.accessToken,
+      refreshToken: res.refreshToken,
     }
   }
 
-  // 신청 이력이 없거나 쿨다운이 지난 경우. 승인됐지만 계정 권한이 어긋난 예외 상황도
+  // 신청 이력이 없는 경우. 승인됐지만 계정 권한이 어긋난 예외 상황도
   // 같은 코드로 오는데, 그때는 신청 API가 ALREADY_REGISTERED로 거부하며 사유를 알려준다.
   if (res.code === "ACCOUNT_ROLE_MISMATCH") {
     if (!res.accessToken) {
