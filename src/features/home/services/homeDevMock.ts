@@ -163,12 +163,15 @@ function extensionRespond(suspendedNow: boolean): HomeTodo {
   }
 }
 
-/** 정산 조정 응답(BE 12-04 · 통합 요청 C7) — 정지 중에도 막지 않는다(진행 중 정산을 지키는 일) */
+/**
+ * 정산 조정 응답(BE 12-04 · 통합 요청 C7) — 정지 중에도 막지 않는다(진행 중 정산을 지키는 일).
+ * 시안 그림에는 없다. h5에만 넣어 하루 기한 3건(달력 「+1」)도 함께 확인한다.
+ */
 function adjustmentRespond(): HomeTodo {
   return {
     kind: "SETTLEMENT_ADJUSTMENT_RESPOND",
-    dueAt: kst(3, "23:59:59"),
-    dueLabel: `합의 기한 ${md(3)}`,
+    dueAt: kst(1, "23:59:59"),
+    dueLabel: `합의 기한 ${md(1)}`,
     title: "정산 조정 응답 · 데일리 선크림 공구",
     description:
       "○○ 브랜드가 리워드 480,000원을 제안했어요 · 기한 안에 합의하지 않으면 원래 금액으로 확정돼요",
@@ -186,26 +189,34 @@ function adjustmentRespond(): HomeTodo {
   }
 }
 
-function postWrite(suspendedNow: boolean): HomeTodo {
+/** 제안 답하기 — 회신 기한은 날짜로만 말한다(시안 03 rev.8). 정지 중에는 수락만 막혀 줄은 그대로 열린다 */
+function proposalRespond(suspendedNow: boolean): HomeTodo {
   return {
-    kind: "GROUP_BUY_POST_WRITE",
-    dueAt: kst(4, "10:00:00"),
-    dueLabel: `오픈 ${md(4)}`,
-    title: "공구 게시물 작성 · 여름 수분 세럼 공구",
-    description: "오픈 전에 게시물을 등록하면 운영팀 검토 후 공개돼요",
-    actionLabel: "작성하기",
-    target: { type: "GROUP_BUY", id: 502 },
-    blocked: suspendedNow ? { message: "정지 해제 후 등록할 수 있어요" } : null,
-    extra: null,
+    kind: "PROPOSAL_RESPOND",
+    dueAt: kst(3, "23:59:59"),
+    dueLabel: `회신 기한 ${md(3)}`,
+    title: "제안 답하기 · 퓨어랩",
+    description:
+      "퓨어랩 브랜드가 공구를 제안했어요 · 기한이 지나면 자동으로 마감돼요",
+    actionLabel: "제안서 보기",
+    target: { type: "THREAD", id: 41 },
+    blocked: null,
+    extra: {
+      proposalSendId: 61,
+      messageId: 7001,
+      brandName: "퓨어랩",
+      acceptBlocked: suspendedNow,
+    },
   }
 }
 
+/** 기한은 등록 마감일 23:59(시안 03 rev.8 · AK-7) — 서버는 아직 오픈 시각을 준다 */
 function postResubmit(suspendedNow: boolean, offset: number): HomeTodo {
   return {
     kind: "GROUP_BUY_POST_RESUBMIT",
-    dueAt: kst(offset, "10:00:00"),
-    dueLabel: `오픈 ${md(offset)}`,
-    title: "게시물 재등록 · 수분 토너 대용량 공구",
+    dueAt: kst(offset, "23:59:59"),
+    dueLabel: `등록 마감 ${md(offset)}`,
+    title: "공구 게시물 재등록 · 수분 토너 대용량 공구",
     description:
       "운영팀이 게시물을 반려했어요 · 사유를 확인하고 다시 등록해 주세요",
     actionLabel: "수정하기",
@@ -222,14 +233,14 @@ function connectionRequests(suspendedNow: boolean): HomeTodo {
     kind: "CONNECTION_REQUESTS",
     dueAt: null,
     dueLabel: null,
-    title: "연결 요청 · 모이스처하우스 · 퓨어랩",
+    title: "연결 요청 · 모이스처하우스",
     description: "브랜드가 연결을 요청했어요 · 수락하면 계약을 받을 수 있어요",
     actionLabel: "요청 보기",
     target: { type: "CONNECTION_REQUESTS", id: null },
     blocked: suspendedNow
       ? { message: "연결 수락은 정지 해제 후 할 수 있어요" }
       : null,
-    extra: { count: 2 },
+    extra: { count: 1, withProposalCount: 0 },
   }
 }
 
@@ -265,17 +276,16 @@ function todos(scenario: string): Array<HomeTodo> {
         contractSign(),
         extensionRespond(true),
         adjustmentRespond(),
-        postWrite(true),
-        postResubmit(true, 12),
+        proposalRespond(true),
+        postResubmit(true, 6),
         connectionRequests(true),
       ]
     default:
       return [
         contractSign(),
         extensionRespond(false),
-        adjustmentRespond(),
-        postWrite(false),
-        postResubmit(false, 12),
+        proposalRespond(false),
+        postResubmit(false, 6),
         connectionRequests(false),
       ]
   }
@@ -284,6 +294,19 @@ function todos(scenario: string): Array<HomeTodo> {
 function upcoming(scenario: string): Array<HomeUpcoming> {
   if (scenario === "h3") {
     return []
+  }
+  if (scenario === "h4") {
+    return [
+      {
+        date: day(1),
+        title: "공구 오픈 · 수분 토너 대용량 공구",
+        description: "오픈되면 게시물이 공개되고 판매가 시작돼요",
+        target: { type: "GROUP_BUY", id: 503 },
+        kind: "GROUP_BUY_OPEN",
+        groupBuyStatus: "PREPARING",
+        postStatus: "REJECTED",
+      },
+    ]
   }
   return [
     {
@@ -410,8 +433,8 @@ export function mockCalendar(scenario: Scenario, month: string) {
             groupBuyId: 500,
             name: "글로우 세럼 공구",
             brandName: "글로우랩",
-            startAt: kst(-20, "10:00:00"),
-            endAt: kst(-13, "23:59:59"),
+            startAt: kst(-50, "10:00:00"),
+            endAt: kst(-43, "23:59:59"),
             status: "ENDED",
             hold: null,
           },
@@ -419,18 +442,18 @@ export function mockCalendar(scenario: Scenario, month: string) {
             groupBuyId: 501,
             name: "글로우 크림 앵콜 공구",
             brandName: "△△ 코스메틱",
-            startAt: kst(-6, "10:00:00"),
-            endAt: kst(1, "23:59:59"),
-            status: "IN_PROGRESS",
+            startAt: s === "h4" ? kst(-17, "10:00:00") : kst(-6, "10:00:00"),
+            endAt: s === "h4" ? kst(-10, "23:59:59") : kst(1, "23:59:59"),
+            status: s === "h4" ? "ENDED" : "IN_PROGRESS",
             hold: null,
           },
           {
             groupBuyId: 502,
             name: "여름 수분 세럼 공구",
             brandName: "○○ 브랜드",
-            startAt: kst(4, "10:00:00"),
-            endAt: kst(11, "23:59:59"),
-            status: "UPCOMING",
+            startAt: s === "h4" ? kst(-7, "10:00:00") : kst(4, "10:00:00"),
+            endAt: s === "h4" ? kst(0, "23:59:59") : kst(11, "23:59:59"),
+            status: s === "h4" ? "IN_PROGRESS" : "UPCOMING",
             hold:
               s === "h5"
                 ? {
@@ -445,8 +468,8 @@ export function mockCalendar(scenario: Scenario, month: string) {
             groupBuyId: 503,
             name: "수분 토너 대용량 공구",
             brandName: "퓨어랩",
-            startAt: kst(12, "10:00:00"),
-            endAt: kst(19, "23:59:59"),
+            startAt: s === "h4" ? kst(1, "10:00:00") : kst(12, "10:00:00"),
+            endAt: s === "h4" ? kst(8, "23:59:59") : kst(19, "23:59:59"),
             status: "UPCOMING",
             hold: null,
           },
@@ -552,6 +575,21 @@ function seedNotifications(): Array<NotificationItem> {
       target: { type: "THREAD", id: 41, sub: null },
       read: false,
       createdAt: utcAgo(60 * 25),
+    },
+    {
+      ...base,
+      // 6-02 — 운영팀이 노출 중지를 유지하기로 한 알림(시안 03 rev.9). 서버 유형 전까지 DEV 목업에만 있다
+      notificationId: 1007,
+      type: "GROUP_BUY_POST_SUSPENSION_KEPT",
+      category: "공구",
+      actorType: "OPERATOR",
+      actorLabel: "운영팀",
+      title: "글로우 세럼 공구 게시물 노출 중지가 이어져요",
+      body: "효능을 단정하는 표현이 본문에 남아 있어요",
+      emphasis: "글로우 세럼 공구",
+      target: { type: "GROUP_BUY", id: 500, sub: null },
+      read: true,
+      createdAt: utcAgo(60 * 27),
     },
     {
       ...base,

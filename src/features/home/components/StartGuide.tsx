@@ -1,4 +1,4 @@
-import TaskRow from "@/features/home/components/TaskRow"
+import { Button } from "@/components/ui/button"
 import {
   CHECKLIST_COPY,
   GUIDE_STEPS,
@@ -17,7 +17,7 @@ function Check(props: { on: boolean }) {
   return (
     <div
       className={cn(
-        "mx-auto flex size-[22px] items-center justify-center rounded-full text-[12px] font-bold",
+        "mx-0.5 flex size-5 items-center justify-center rounded-full text-[12px] font-bold",
         props.on
           ? "bg-sz-success-bg text-sz-success-text"
           : "border-[1.5px] border-sz-n-300"
@@ -40,7 +40,7 @@ function readLinkCopied() {
 function GuideSteps() {
   const policy = usePolicyValues()
   return (
-    <div className="mt-4 rounded-[8px] border border-sz-n-200 bg-white px-4 py-3">
+    <div className="mt-4 rounded-[8px] border border-sz-n-200 bg-white px-[18px] py-4">
       <div className="text-[12px] font-semibold text-sz-n-900">
         공구는 이렇게 진행돼요
       </div>
@@ -107,25 +107,23 @@ export default function StartGuide(props: { guide: HomeGuide }) {
     }
   }
 
-  const action = (item: HomeChecklistItem, done: boolean) => {
+  const action = (item: HomeChecklistItem) => {
     switch (item.key) {
       case "SETTLEMENT_INFO":
         return {
-          label: "보기",
+          label: "확인하기",
           onAction: () => navigate(HOME_PATHS.basicInfo("settlement")),
         }
       case "PROFILE":
         return {
-          label: "보기",
+          label: "채우기",
           onAction: () => navigate(HOME_PATHS.SHOWROOM_PROFILE),
         }
       case "FIRST_POST":
-        return done
-          ? { label: "보기", onAction: () => navigate(HOME_PATHS.POST_LIST) }
-          : {
-              label: "작성하기",
-              onAction: () => navigate(HOME_PATHS.POST_NEW),
-            }
+        return {
+          label: "작성하기",
+          onAction: () => navigate(HOME_PATHS.POST_NEW),
+        }
       case "SHOWROOM_LINK":
         return {
           label: "링크 복사",
@@ -144,27 +142,50 @@ export default function StartGuide(props: { guide: HomeGuide }) {
           {completed} / {guide.total} 완료
         </span>
       </div>
-      <div className="mt-2 flex flex-col gap-2.5">
+      <div className="mt-2 rounded-[8px] border border-sz-n-200 bg-white">
         {guide.checklist.map(item => {
           const done = isDone(item)
           const { label, onAction, disabled } = {
             disabled: false,
-            ...action(item, done),
+            ...action(item),
           }
+          // 링크는 다시 복사할 일이 있어 완료 뒤에도 버튼을 남긴다
+          const showsButton = !done || item.key === "SHOWROOM_LINK"
           return (
-            <TaskRow
+            <div
               key={item.key}
-              lead={<Check on={done} />}
-              leadSub={done ? "완료" : ""}
-              muted
-              title={CHECKLIST_COPY[item.key].title}
-              description={CHECKLIST_COPY[item.key].description}
-              actionLabel={label}
-              secondary={done}
-              done={done}
-              disabled={disabled}
-              onAction={onAction}
-            />
+              className="grid grid-cols-[24px_minmax(0,1fr)_96px] items-center gap-3.5 border-t border-sz-n-100 px-4 py-3.5 first:border-t-0"
+            >
+              <Check on={done} />
+              <div className="min-w-0">
+                <div
+                  className={cn(
+                    "truncate text-[13px] font-semibold",
+                    done ? "text-sz-n-500" : "text-sz-n-900"
+                  )}
+                >
+                  {CHECKLIST_COPY[item.key].title}
+                </div>
+                <div className="mt-px text-[12px] break-keep text-sz-n-600">
+                  {CHECKLIST_COPY[item.key].description}
+                </div>
+              </div>
+              {showsButton ? (
+                <Button
+                  type="button"
+                  variant={done ? "outline" : "default"}
+                  disabled={disabled}
+                  onClick={onAction}
+                  className="w-24"
+                >
+                  {label}
+                </Button>
+              ) : (
+                <span className="text-center text-[12px] text-sz-n-500">
+                  완료
+                </span>
+              )}
+            </div>
           )
         })}
       </div>

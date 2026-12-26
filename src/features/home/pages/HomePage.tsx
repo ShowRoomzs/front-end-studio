@@ -4,15 +4,13 @@ import HomeCalendar from "@/features/home/components/HomeCalendar"
 import LiveStrip from "@/features/home/components/LiveStrip"
 import { RewardCard, ShowroomCard } from "@/features/home/components/SideCards"
 import StartGuide from "@/features/home/components/StartGuide"
-import { TodoList, UpcomingList } from "@/features/home/components/TodoList"
+import TodoList from "@/features/home/components/TodoList"
 import {
   useGetCreatorHome,
   useGetHomeLive,
 } from "@/features/home/hooks/useHomeQueries"
 import { useNow } from "@/features/home/hooks/useNow"
-import type { CreatorHome } from "@/features/home/types"
-import { formatTodayLine, kstDateKey } from "@/features/home/utils/date"
-import { cn } from "@/lib/utils"
+import { kstDateKey } from "@/features/home/utils/date"
 import { useState } from "react"
 
 /** 시안 03 `.page-h` — 「홈」 제목 줄 + 오른쪽 끝 [사용 가이드](시안 15 · 2026.12.20) */
@@ -25,90 +23,33 @@ function PageTitle() {
   )
 }
 
-/** 시안 `.fx-h` — 22px 제목 + 한 줄 */
-function Heading(props: { title: string; description: string }) {
-  return (
-    <div>
-      <div className="text-[22px] font-semibold text-sz-n-900">
-        {props.title}
-      </div>
-      <div className="mt-1 text-[12px] text-sz-n-500">{props.description}</div>
-    </div>
-  )
-}
-
-/** 왼쪽 2/3 위 — H3 시작 가이드 · H1/H4/H5 할 일 · H2 다가오는 일정 */
-function MainColumn(props: { home: CreatorHome; todayKey: string }) {
-  const { home, todayKey } = props
-  const today = formatTodayLine(todayKey)
-
-  if (home.guide.visible) {
-    return (
-      <>
-        <Heading
-          title="쇼룸 스튜디오에 오신 걸 환영해요"
-          description="브랜드와 공구를 진행하고 리워드를 받는 곳이에요 · 처음이라면 아래 순서만 알아두세요"
-        />
-        <StartGuide guide={home.guide} />
-      </>
-    )
-  }
-
-  if (home.todos.length === 0) {
-    const hasUpcoming = home.upcoming.length > 0
-    return (
-      <>
-        <Heading
-          title="지금 처리할 일이 없어요"
-          description={`새로 처리할 일이 생기면 여기에 기한 순으로 나타나요${hasUpcoming ? " · 아래는 다가오는 일정이에요" : ""} · ${today}`}
-        />
-        {hasUpcoming && (
-          <UpcomingList items={home.upcoming} todayKey={todayKey} />
-        )}
-      </>
-    )
-  }
-
-  // 처리할 일은 카드 머리(「처리할 일 N」)가 제목을 대신한다(시안 03 · 2026.12.09)
-  return (
-    <TodoList
-      todos={home.todos}
-      todayKey={todayKey}
-      notice={
-        home.account.sanction
-          ? "정지 중에도 진행 중인 공구와 관련된 일은 처리할 수 있어요"
-          : null
-      }
-    />
-  )
-}
+/** 왼쪽 달력 · 오른쪽 340 카드 열(시안 03 L1) — 좁은 창에서는 한 줄로 쌓는다 */
+const GRID_CLASS =
+  "grid grid-cols-[minmax(0,1fr)_340px] gap-5 max-[1180px]:grid-cols-1"
 
 function HomeSkeleton() {
   return (
-    <div className="grid animate-pulse grid-cols-[minmax(0,1fr)_340px] items-start gap-5">
-      <div className="flex flex-col gap-2.5">
-        <div className="h-7 w-56 rounded bg-sz-n-200" />
-        <div className="mt-2 h-[72px] rounded-[8px] bg-sz-n-100" />
-        <div className="h-[72px] rounded-[8px] bg-sz-n-100" />
-        <div className="h-[72px] rounded-[8px] bg-sz-n-100" />
-      </div>
-      <div className="flex flex-col gap-3 pt-[74px]">
-        <div className="h-[110px] rounded-[8px] bg-sz-n-100" />
-        <div className="h-[140px] rounded-[8px] bg-sz-n-100" />
+    <div className={`${GRID_CLASS} animate-pulse`}>
+      <div className="h-[600px] rounded-[8px] bg-sz-n-100" />
+      <div className="flex flex-col gap-3">
+        <div className="h-[300px] rounded-[8px] bg-sz-n-100" />
+        <div className="h-[130px] rounded-[8px] bg-sz-n-100" />
+        <div className="h-[150px] rounded-[8px] bg-sz-n-100" />
       </div>
     </div>
   )
 }
 
 /**
- * 쇼룸 스튜디오 홈 — ui-studio-14-home rev.4(H1 · H2 · H3 · H4 · H5 · 알림 종 H1a는 탑바).
- * 홈이 답하는 질문은 "지금 내가 뭘 해야 하나" 하나다 — 화면 2/3 할 일(카드 한 장 · 버튼 하나) · 아래 월 달력 ·
- * 오른쪽 1/3 리워드 · 쇼룸 숫자. 할 일 정렬 · 문구 · 정지 중 막힘은 서버가 정한다(1017 설계서 5-0).
+ * 쇼룸 스튜디오 홈 — ui-studio-03-home rev.9(H1 · H2 · H3 · H4 · H5 · 알림 종 H1a는 탑바).
+ * 왼쪽 = 일정 달력 · 오른쪽 = 처리할 일 → 리워드 → 쇼룸(L1). 가입 직후(H3)만 시작 가이드가 왼쪽을 쓰고 달력은 그 아래로 내려간다.
+ * 할 일 문구 · 정지 중 막힘은 서버가 정한다(1017 설계서 5-0).
  */
 export default function HomePage() {
   const now = useNow()
   const todayKey = kstDateKey(now)
   const [month, setMonth] = useState(() => todayKey.slice(0, 7))
+  const [focus, setFocus] = useState<{ key: string; at: number } | null>(null)
 
   const { data: home, isPending, isError, refetch } = useGetCreatorHome()
   const { data: liveData } = useGetHomeLive(home != null)
@@ -144,33 +85,54 @@ export default function HomePage() {
   }
 
   const live = liveData !== undefined ? liveData : home.live
-  const hasTodoList = !home.guide.visible && home.todos.length > 0
+  const isNewMember = home.guide.visible
+
+  const calendar = (
+    <HomeCalendar
+      month={month}
+      onChangeMonth={setMonth}
+      todayKey={todayKey}
+      todos={home.todos}
+      upcoming={home.upcoming}
+      onSelectTodo={key => setFocus({ key, at: Date.now() })}
+      isNewMember={isNewMember}
+      className={isNewMember ? "mt-4" : "flex-1"}
+    />
+  )
 
   return (
     <div>
       <PageTitle />
       {live && <LiveStrip live={live} now={now} />}
-      <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5">
-        <div className="min-w-0">
-          <MainColumn home={home} todayKey={todayKey} />
-          <HomeCalendar
-            month={month}
-            onChangeMonth={setMonth}
-            todayKey={todayKey}
-            isNewMember={home.guide.visible}
-          />
+      {isNewMember ? (
+        <div className={`${GRID_CLASS} items-start`}>
+          <div className="min-w-0">
+            <div className="text-[22px] font-semibold text-sz-n-900">
+              쇼룸 스튜디오에 오신 걸 환영해요
+            </div>
+            <div className="mt-1 text-[12px] text-sz-n-500">
+              브랜드와 공구를 진행하고 리워드를 받는 곳이에요 · 처음이라면 아래
+              순서만 알아두세요
+            </div>
+            <StartGuide guide={home.guide} />
+            {calendar}
+          </div>
+          {/* 시안 `.side-c` — 제목 줄 아래 첫 카드와 높이를 맞춘다 */}
+          <div className="flex flex-col gap-3 pt-[71px] max-[1180px]:pt-0">
+            <RewardCard reward={home.reward} />
+            <ShowroomCard showroom={home.showroom7d} />
+          </div>
         </div>
-        {/* 시안 `.side-c` padding-top 74px — 제목 줄 아래 첫 카드와 높이를 맞춘다(할 일 카드는 제목이 카드 안이라 0) */}
-        <div
-          className={cn(
-            "flex flex-col gap-3",
-            hasTodoList ? "pt-0" : "pt-[74px]"
-          )}
-        >
-          <RewardCard reward={home.reward} />
-          <ShowroomCard showroom={home.showroom7d} />
+      ) : (
+        <div className={GRID_CLASS}>
+          <div className="flex min-w-0 flex-col">{calendar}</div>
+          <div className="flex min-w-0 flex-col gap-3">
+            <TodoList todos={home.todos} todayKey={todayKey} focus={focus} />
+            <RewardCard reward={home.reward} />
+            <ShowroomCard showroom={home.showroom7d} />
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }
