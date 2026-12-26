@@ -1,13 +1,20 @@
 import { mockDelay } from "@/common/utils/devMock"
+import { parseServerDateTime } from "@/common/utils/formatDate"
 import { PERFORMANCE_MONTH_OPTIONS } from "@/features/performance/constants/params"
 import type {
   AgeGroup,
   CreatorPerformanceDetail,
   CreatorPerformanceListItem,
   CreatorPerformanceListPage,
+  CreatorPerformanceSales,
   CreatorPerformanceStatus,
   CreatorPerformanceSummary,
+  CreatorPerformanceTraffic,
+  OptionRow,
+  PerformanceDay,
   PerformanceListParams,
+  PostBlock,
+  ProductRow,
 } from "@/features/performance/types"
 import { AxiosError, AxiosHeaders, type AxiosResponse } from "axios"
 import dayjs from "dayjs"
@@ -330,8 +337,207 @@ const ages = (
     male,
   }))
 
+/*
+  아래 상세 목업은 12-23 이전 모양으로 적었다 — 서버가 새로 주는 칸(게시물 info · 날짜별 · 시간대별 `daily` ·
+  옵션 줄 · 정가 · 공구가 · 단계 시각 · `reportAvailable`)은 `complete()`가 시안 D1 모양으로 채운다.
+*/
+
+type MockPost = Omit<PostBlock, "info">
+type MockProduct = Omit<
+  ProductRow,
+  | "regularPrice"
+  | "groupBuyPrice"
+  | "discountRate"
+  | "quantityRatio"
+  | "options"
+>
+type MockDetail = Omit<
+  CreatorPerformanceDetail,
+  | "traffic"
+  | "sales"
+  | "daily"
+  | "ordersClosedAt"
+  | "settlementConfirmedAt"
+  | "reportAvailable"
+> & {
+  traffic: Omit<CreatorPerformanceTraffic, "post"> & { post: MockPost | null }
+  sales: Omit<CreatorPerformanceSales, "products"> & {
+    products: Array<MockProduct>
+  }
+}
+
+/** 날짜별 비중(시안 D1 데일리 선크림 7일 1,099 · 779 · 504 · 412 · 366 · 504 · 916) */
+const DAY_SHAPE = [0.24, 0.17, 0.11, 0.09, 0.08, 0.11, 0.2]
+/** 시간대 모양(0 ~ 23시 · 21시 최다 — 시안 D1) */
+const HOUR_SHAPE = [
+  13, 8, 4, 3, 3, 6, 13, 27, 40, 44, 47, 54, 71, 63, 49, 45, 48, 56, 70, 85,
+  105, 122, 89, 34,
+]
+
+/** 배분 — 합이 total이 되도록 큰 나머지부터 1씩 */
+function distribute(total: number, weights: Array<number>) {
+  const sum = weights.reduce((a, b) => a + b, 0) || 1
+  const raw = weights.map(w => (total * w) / sum)
+  const out = raw.map(Math.floor)
+  let rest = total - out.reduce((a, b) => a + b, 0)
+  const order = raw
+    .map((value, index) => ({ index, frac: value - Math.floor(value) }))
+    .sort((a, b) => b.frac - a.frac)
+  for (let i = 0; rest > 0; i = (i + 1) % order.length, rest -= 1) {
+    out[order[i].index] += 1
+  }
+  return out
+}
+
+function peak(values: Array<number>) {
+  const max = Math.max(0, ...values)
+  return max > 0 ? values.indexOf(max) : null
+}
+
+function mockDays(detail: MockDetail): Array<PerformanceDay> {
+  const start = parseServerDateTime(detail.groupBuy.periodStartAt).startOf(
+    "day"
+  )
+  const end = parseServerDateTime(detail.groupBuy.periodEndAt).startOf("day")
+  const dates: Array<string> = []
+  for (
+    let d = start;
+    !d.isAfter(end) && dates.length < 31;
+    d = d.add(1, "day")
+  ) {
+    dates.push(d.format("YYYY-MM-DD"))
+  }
+  const shape = dates.map((_, i) => DAY_SHAPE[i % DAY_SHAPE.length])
+  const post = detail.traffic.post
+  const views = distribute(post?.impressions ?? 0, shape)
+  const orders = distribute(detail.funnel.orderCount, shape)
+  const postOrders = distribute(post?.orders ?? 0, shape)
+  const salesTotal = detail.sales.products.reduce(
+    (t, p) => t + p.confirmedAmount,
+    0
+  )
+  const sales = distribute(Math.round(salesTotal / 10000), shape).map(
+    v => v * 10000
+  )
+  return dates.map((date, i) => {
+    const hourViews = distribute(views[i], HOUR_SHAPE)
+    const hourOrders = distribute(orders[i], HOUR_SHAPE)
+    const hourPostOrders = distribute(postOrders[i], HOUR_SHAPE)
+    return {
+      date,
+      postImpressions: post ? views[i] : null,
+      orders: orders[i],
+      postOrders: postOrders[i],
+      confirmedSales: sales[i],
+      salesRatio:
+        salesTotal > 0 ? Math.round((sales[i] / salesTotal) * 1000) / 10 : null,
+      peakViewHour: post ? peak(hourViews) : null,
+      peakOrderHour: peak(hourOrders),
+      hours: HOUR_SHAPE.map((_, hour) => ({
+        hour,
+        postImpressions: post ? hourViews[hour] : null,
+        orders: hourOrders[hour],
+        postOrders: hourPostOrders[hour],
+      })),
+    }
+  })
+}
+
+/** 첫 상품만 두 옵션 60 : 40(시안 D1 「무기자차 · 톤업」) */
+function mockOptions(product: MockProduct, index: number): Array<OptionRow> {
+  if (index !== 0 || product.confirmedQuantity < 2) return []
+  const split = (value: number) => {
+    const first = Math.round(value * 0.6)
+    return [first, value - first]
+  }
+  const [q1, q2] = split(product.confirmedQuantity)
+  const [o1, o2] = split(product.orders)
+  const unit = product.confirmedQuantity
+    ? product.confirmedAmount / product.confirmedQuantity
+    : 0
+  const row = (
+    variantId: number,
+    name: string,
+    orders: number,
+    quantity: number
+  ): OptionRow => {
+    const amount = Math.round(unit * quantity)
+    return {
+      variantId,
+      optionName: name,
+      extraPrice: 0,
+      orders,
+      confirmedQuantity: quantity,
+      confirmedAmount: amount,
+      rewardAmount: Math.floor((amount * product.rewardRate) / 100),
+      ratioInProduct:
+        Math.round((quantity / product.confirmedQuantity) * 1000) / 10,
+    }
+  }
+  return [row(9101, "무기자차", o1, q1), row(9102, "톤업", o2, q2)]
+}
+
+function complete(detail: MockDetail): CreatorPerformanceDetail {
+  const end = parseServerDateTime(detail.groupBuy.periodEndAt)
+  const settled = detail.groupBuy.status === "SETTLED"
+  const closed =
+    settled ||
+    detail.groupBuy.status === "ADJUSTING" ||
+    detail.reward.settlementStatusLabel !== null
+  const quantityTotal = detail.sales.products.reduce(
+    (t, p) => t + p.confirmedQuantity,
+    0
+  )
+  const post = detail.traffic.post
+  return {
+    ...detail,
+    traffic: {
+      ...detail.traffic,
+      post: post && {
+        ...post,
+        info: {
+          title: `${detail.groupBuy.groupBuyTitle.replace(/ 공구$/, "")}, 일주일만 열어요`,
+          publishedAt: parseServerDateTime(detail.groupBuy.periodStartAt)
+            .subtract(3, "day")
+            .toISOString(),
+          exposedFrom: detail.groupBuy.periodStartAt,
+          exposedTo: detail.groupBuy.periodEndAt,
+        },
+      },
+    },
+    sales: {
+      ...detail.sales,
+      products: detail.sales.products.map((product, index) => {
+        const groupBuyPrice = product.confirmedQuantity
+          ? Math.round(product.confirmedAmount / product.confirmedQuantity)
+          : null
+        return {
+          ...product,
+          regularPrice: groupBuyPrice && Math.round(groupBuyPrice * 1.25),
+          groupBuyPrice,
+          discountRate: groupBuyPrice && 20,
+          quantityRatio:
+            quantityTotal > 0
+              ? Math.round((product.confirmedQuantity / quantityTotal) * 1000) /
+                10
+              : null,
+          options: mockOptions(product, index),
+        }
+      }),
+    },
+    daily: {
+      estimated: detail.sales.estimated,
+      postViewsAvailable: post !== null,
+      days: mockDays(detail),
+    },
+    ordersClosedAt: closed ? end.add(12, "day").toISOString() : null,
+    settlementConfirmedAt: settled ? end.add(15, "day").toISOString() : null,
+    reportAvailable: settled,
+  }
+}
+
 /** D1 정산 완료(확정 성과) — 데일리 선크림 공구 */
-const SETTLED: CreatorPerformanceDetail = {
+const SETTLED: MockDetail = {
   groupBuy: {
     groupBuyId: 28,
     groupBuyNumber: "GB-20260801-003",
@@ -559,7 +765,7 @@ const SETTLED: CreatorPerformanceDetail = {
 }
 
 /** D3 조정 협의 — 여름 수분 세럼 공구(판매 · 유입 · 소비자 지표는 확정값) */
-const ADJUSTING: CreatorPerformanceDetail = {
+const ADJUSTING: MockDetail = {
   groupBuy: {
     groupBuyId: 31,
     groupBuyNumber: "GB-20260824-001",
@@ -794,7 +1000,7 @@ const ADJUSTING: CreatorPerformanceDetail = {
 }
 
 /** D4 정산 완료(조정 합의 반영) — D3이 합의로 끝나 지급까지 완료된 뒤 */
-const AGREED: CreatorPerformanceDetail = {
+const AGREED: MockDetail = {
   ...ADJUSTING,
   groupBuy: {
     ...ADJUSTING.groupBuy,
@@ -867,7 +1073,7 @@ const AGREED: CreatorPerformanceDetail = {
 }
 
 /** D2 집계 중(정산 전 · 예정 표시) — 하이드라 앰플 공구 */
-const COLLECTING: CreatorPerformanceDetail = {
+const COLLECTING: MockDetail = {
   groupBuy: {
     groupBuyId: 30,
     groupBuyNumber: "GB-20260820-002",
@@ -1100,7 +1306,7 @@ const COLLECTING: CreatorPerformanceDetail = {
 }
 
 /** D2' 집계 중(정산 확인 중 · 지급 예정) — 주문은 다 끝나 「예정」은 없고 돈만 「정산 후 확정」 */
-const REVIEWING: CreatorPerformanceDetail = {
+const REVIEWING: MockDetail = {
   ...SETTLED,
   groupBuy: {
     ...SETTLED.groupBuy,
@@ -1152,7 +1358,7 @@ const REVIEWING: CreatorPerformanceDetail = {
 }
 
 /** D1 변형 — 게시물 없음 · 분포 비공개(표본 30명 미만) · 사업자 · 고정 지급비 없음 · 1:1 스레드 없음 */
-const SPARSE: CreatorPerformanceDetail = {
+const SPARSE: MockDetail = {
   ...SETTLED,
   rewardBar: {
     ...SETTLED.rewardBar,
@@ -1188,7 +1394,7 @@ const SPARSE: CreatorPerformanceDetail = {
   recollaboration: { marketId: 4, threadId: null },
 }
 
-const SCENARIOS: Record<string, CreatorPerformanceDetail> = {
+const SCENARIOS: Record<string, MockDetail> = {
   settled: SETTLED,
   collecting: COLLECTING,
   reviewing: REVIEWING,
@@ -1198,7 +1404,7 @@ const SCENARIOS: Record<string, CreatorPerformanceDetail> = {
 }
 
 /** 시나리오가 없을 때 — 목업 목록 ID의 상태로 고른다(머리는 그 행 값) */
-const BY_ID: Record<number, CreatorPerformanceDetail> = {
+const BY_ID: Record<number, MockDetail> = {
   31: ADJUSTING,
   30: COLLECTING,
   29: REVIEWING,
@@ -1239,18 +1445,20 @@ export function getDetailMock(
   const listRow = fromScenario
     ? undefined
     : LIST_ROWS.find(item => item.groupBuyId === groupBuyId)
-  if (!listRow) return mockDelay(picked)
-  return mockDelay({
-    ...picked,
-    groupBuy: {
-      ...picked.groupBuy,
-      groupBuyId: listRow.groupBuyId,
-      groupBuyNumber: listRow.groupBuyNumber,
-      groupBuyTitle: listRow.groupBuyTitle,
-      brandName: listRow.brandName,
-      marketId: listRow.marketId,
-      periodStartAt: listRow.periodStartAt,
-      periodEndAt: listRow.periodEndAt,
-    },
-  })
+  if (!listRow) return mockDelay(complete(picked))
+  return mockDelay(
+    complete({
+      ...picked,
+      groupBuy: {
+        ...picked.groupBuy,
+        groupBuyId: listRow.groupBuyId,
+        groupBuyNumber: listRow.groupBuyNumber,
+        groupBuyTitle: listRow.groupBuyTitle,
+        brandName: listRow.brandName,
+        marketId: listRow.marketId,
+        periodStartAt: listRow.periodStartAt,
+        periodEndAt: listRow.periodEndAt,
+      },
+    })
+  )
 }

@@ -208,46 +208,81 @@ export interface PostBlock {
   likes: number
   /** 앱에 공유 이벤트가 없어 항상 null(「—」) · 화면에서 뺐다(12.15) */
   shares: number | null
-  /*
-    ── 아래는 **서버에 아직 없다**(요청서 AD C · 설계서 63 · 이름은 FE 가안). 오면 그대로 쓰고, 없으면 개발 서버만
-    목업 · 배포본은 「준비 중」(`utils/devFill.ts`).
-  */
-  /** 게시물 제목(콘텐츠 성과 미리보기 한 줄) */
-  title?: string | null
-  /** 게시물 등록 시각(UTC 순간) */
-  postedAt?: string | null
+  /** 제목 · 등록 시각 · 노출 기간(설계서 63 C) */
+  info: PerformancePostInfo
 }
 
-/** 날짜별 조회 · 주문(AD A · 공구 기간 하루 한 줄 · 주문일 기준) — 서버 미제공 */
-export interface DailyContentMetric {
-  /** LocalDate(KST) */
-  date: string
-  postViews: number
+/*
+  콘텐츠 성과의 날짜별 · 시간대별 값 — back-end `api/common/performance/dto/PerformanceDailyDto.java`
+  (설계서 63 A · B · 파트너 12와 같은 모양). 날짜 · 시는 KST · 주문과 거래액은 주문일(결제 시각) 기준.
+*/
+
+/** 공구 게시물 기본 정보 */
+export interface PerformancePostInfo {
+  title: string
+  /** 등록 시각(UTC 순간) */
+  publishedAt: string | null
+  /** 노출 시작 = 공구 시작과 등록 중 늦은 쪽(UTC 순간) */
+  exposedFrom: string
+  /** 노출 끝 = 공구 종료(UTC 순간) */
+  exposedTo: string
+}
+
+/** 1시간(0 ~ 23 · KST) */
+export interface PerformanceHour {
+  hour: number
+  /** 게시물 조회(회) — 날짜별로 낼 수 없으면 null */
+  postImpressions: number | null
+  /** 결제 완료 하위주문 전체 */
   orders: number
-  /** 그날 주문의 확정 거래액(보고서 07 일자별 추이) */
-  confirmedSalesAmount: number
+  /** 그중 게시물에서 이어진 주문 — 화면의 시간대별 막대 */
+  postOrders: number
 }
 
-/** 시간대별 조회 · 주문(AD B · 하루 0 ~ 23시 · KST) — 서버 미제공 */
-export interface HourlyContentMetric {
+/** 하루 */
+export interface PerformanceDay {
   /** LocalDate(KST) */
   date: string
-  /** 24칸 */
-  views: Array<number>
-  /** 24칸 */
-  orders: Array<number>
+  /** 게시물 조회(회) — `postViewsAvailable`이 false면 null */
+  postImpressions: number | null
+  /** 결제 완료 하위주문 전체 */
+  orders: number
+  /** 그중 게시물에서 이어진 주문 — 화면의 날짜별 막대 */
+  postOrders: number
+  /** 그날 주문한 건 중 구매확정분(원) — 날짜 합 = 공구 확정 거래액 */
+  confirmedSales: number
+  /** 확정 거래액 비중(%) — 거래액 0이면 null */
+  salesRatio: number | null
+  peakViewHour: number | null
+  peakOrderHour: number | null
+  /** 0 ~ 23시 24칸 */
+  hours: Array<PerformanceHour>
 }
 
-/** 옵션별 성과(AD J) — 서버 미제공 · 조회는 상품 단위만 집계라 옵션 줄에는 없다 */
+export interface PerformanceDaily {
+  /** 확정 거래액이 예정값인가(집계 중) */
+  estimated: boolean
+  /** 게시물 조회를 날짜별로 낼 수 있는가 — 게시물이 없거나 옛 공구면 false(조회 칸 null) */
+  postViewsAvailable: boolean
+  /** 공구 기간 하루 1줄 */
+  days: Array<PerformanceDay>
+}
+
+/** 옵션 한 줄(설계서 63 J) — 조회는 상품 단위로만 집계해 없다(「–」) · 리워드율은 상품의 율 */
 export interface OptionRow {
+  /** 지워진 옵션은 null */
+  variantId: number | null
   optionName: string
-  /** 옵션 추가금(원) */
-  extraPrice: number
+  /** 공구가에 더해지는 금액(원) 「+0원」 */
+  extraPrice: number | null
+  /** 한 주문에 두 옵션이 들면 둘 다 센다 */
   orders: number
   confirmedQuantity: number
   confirmedAmount: number
-  rewardRate: number
+  /** 계약 기준 */
   rewardAmount: number
+  /** 상품 안 비중(%) = 확정 수량 ÷ 그 상품 확정 수량 */
+  ratioInProduct: number | null
 }
 
 export interface CreatorPerformanceTraffic {
@@ -256,10 +291,6 @@ export interface CreatorPerformanceTraffic {
   sources: Array<SourceItem>
   /** 게시물이 없으면 null */
   post: PostBlock | null
-  /** 서버 미제공(AD A) — 이름은 FE 가안 */
-  daily?: Array<DailyContentMetric> | null
-  /** 서버 미제공(AD B) — 이름은 FE 가안 */
-  hourly?: Array<HourlyContentMetric> | null
 }
 
 export interface CreatorPerformanceFunnel {
@@ -288,8 +319,16 @@ export interface ProductRow {
   /** % (BigDecimal — 12.0) */
   rewardRate: number
   rewardAmount: number
-  /** 옵션별 성과 — 서버 미제공(AD J) · 옵션이 없는 상품은 빈 배열 */
-  options?: Array<OptionRow> | null
+  /** 정가(원) — 계약 때 값 */
+  regularPrice: number | null
+  /** 공구가(원) */
+  groupBuyPrice: number | null
+  /** 할인율(% 정수) */
+  discountRate: number | null
+  /** 수량 비중(%) = 확정 수량 ÷ 전체 확정 수량 */
+  quantityRatio: number | null
+  /** 옵션별 — 옵션이 하나뿐인 상품은 [] */
+  options: Array<OptionRow>
 }
 
 export interface Highlight {
@@ -437,6 +476,14 @@ export interface CreatorPerformanceDetail {
   followers: CreatorPerformanceFollowers
   reward: CreatorPerformanceReward
   recollaboration: Recollaboration
+  /** 콘텐츠 성과 — 날짜별 · 시간대별 조회와 주문 */
+  daily: PerformanceDaily
+  /** 주문이 전부 종결된 시각(UTC 순간) — 집계 중이면 null */
+  ordersClosedAt: string | null
+  /** 정산 확정 시각(UTC 순간) — 확정 전이면 null */
+  settlementConfirmedAt: string | null
+  /** [성과 보고서 다운로드] 활성 — 정산 완료에서만 · `GET /v1/creator/performance/{groupBuyId}/report` */
+  reportAvailable: boolean
 }
 
 // ------------------------------------------------------------------ 화면 상태(URL)
