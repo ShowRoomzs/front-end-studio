@@ -5,11 +5,10 @@ import type {
 } from "@/features/contracts/types"
 
 /*
-  서버가 아직 주지 않는 계약 값(1220 개발전달 · 요청서 AC · 61 계획 2-5) — 화면은 전부 그리고,
-  **개발 서버(`pnpm dev`)에서만** 목업 값으로 채운다. 배포본은 그 줄을 숨긴다(가짜 의무를 보이지 않는다 ·
-  `common/utils/devMock.ts`와 같은 규칙). 서버에 값이 생기면 그 값을 먼저 쓴다.
+  계약 값 읽기(1220 개발전달 · 요청서 AC · 61 계획 2-5).
 
-  - 게시 유지(`postRetentionDays`) · 샘플(`sampleProvided` · `sampleComposition`) — back-end main 835c5a2e에 없다
+  - 게시 유지(`postRetentionDays`) · 샘플(`sampleProvided` · `sampleComposition`)은 서버 값(back-end main 5fe54620
+    `CreatorContractDetailResponse.Content`). 배포 전에 만든 옛 계약은 null이라 그 줄을 숨긴다(가짜 의무를 보이지 않는다).
 
   시안 상태 미리보기(개발 서버 전용): 계약 상세 `?mock=s6a`(초안 승인 기록 1건) · `?mock=s6r`(브랜드 해지 요청),
   공구 상세 `?mock=b4r`(브랜드 해지 요청 · 공구 상세가 읽는 원 계약 응답에 얹는다).
@@ -17,27 +16,22 @@ import type {
 
 const DEV = import.meta.env.DEV
 
-/** 게시 유지 기간(일) — 서버 값 → (개발 서버) 시안 기본값 30 → (배포본) null = 줄 숨김 */
+/** 게시 유지 기간(일) — 30 · 60 · 90 · 옛 계약은 null = 줄 숨김 */
 export function postRetentionDaysOf(
   content: CreatorContractContent
 ): number | null {
-  if (content.postRetentionDays != null) {
-    return content.postRetentionDays
-  }
-  return DEV ? 30 : null
+  return content.postRetentionDays
 }
 
-/** 샘플 — 서버 값 → (개발 서버) 시안 값 「제공 · 본품 1개」 → (배포본) null = 줄 숨김 */
+/** 샘플 — 옛 계약은 null = 줄 숨김 */
 export function sampleOf(
   content: CreatorContractContent
 ): { provided: boolean; composition: string | null } | null {
-  if (content.sampleProvided != null) {
-    return {
-      provided: content.sampleProvided,
-      composition: content.sampleComposition ?? null,
-    }
+  if (content.sampleProvided === null) return null
+  return {
+    provided: content.sampleProvided,
+    composition: content.sampleComposition,
   }
-  return DEV ? { provided: true, composition: "본품 1개" } : null
 }
 
 /** 시안 상태 미리보기 — 배포본에서는 `mockScenario()`가 늘 null이라 응답을 그대로 돌려준다 */

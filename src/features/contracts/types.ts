@@ -49,8 +49,8 @@ export type CreatorFixedFeePaymentState =
 export type CreatorSettlementTiming = "GROUP_BUY_ENDED"
 
 /**
- * 고정 지급비 지급 시점 4택(요청서 J · 12.10) — 「계약 체결 후」(CONTRACT_SIGNED)는 서버 enum에 아직 없다
- * (back-end main 835c5a2e · 61 계획 2-2). 들어오면 서버 `triggerLabel`을 그대로 쓴다
+ * 고정 지급비 지급 시점 4택(요청서 J · 12.10 · 서버 `FixedFeeTrigger` · back-end main 5fe54620) — 「계약 체결 후」
+ * (CONTRACT_SIGNED)는 양측 서명이 끝나 계약이 성립한 때. 라벨은 서버 `triggerLabel`을 먼저 쓴다
  */
 export type FixedFeeTrigger =
   | "CONTRACT_SIGNED"
@@ -216,15 +216,12 @@ export interface CreatorContractContent {
   secondaryUseMonths: number | null
   preReview: boolean | null
   note: string | null
-  /**
-   * 게시 유지 기간(공구 종료 후 30 · 60 · 90일 · 계약서 제8조③ · 요청서 AC) — 서버에 아직 없다
-   * (61 계획 2-5 `postRetentionDays`). 이미 체결된 옛 계약은 null로 남는다(D14)
-   */
-  postRetentionDays?: number | null
-  /** 샘플 제공 여부(계약서 제12조 · AC) — 서버에 아직 없다(61 계획 2-5 `sampleProvided`) */
-  sampleProvided?: boolean | null
-  /** 샘플 구성 40자 — 제공 안 함이면 null(61 계획 2-5 `sampleComposition`) */
-  sampleComposition?: string | null
+  /** 게시 유지 기간(일) — 30 · 60 · 90(계약서 제8조③ · AC). 배포 전 계약은 null(D14) */
+  postRetentionDays: number | null
+  /** 샘플 제공 여부(계약서 제12조 · AC) — 배포 전 계약은 null */
+  sampleProvided: boolean | null
+  /** 샘플 구성 — 비어 있으면 「따로 정하지 않음」 · 제공 안 함이면 null */
+  sampleComposition: string | null
   /** 종결 3종이면 false — 카드는 남기되 「효력 없음」으로 표기한다(§27-6) */
   obligationAlive: boolean
 }

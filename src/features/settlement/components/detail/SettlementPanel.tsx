@@ -49,7 +49,6 @@ import {
   formatRatio,
   formatWon,
 } from "@/features/settlement/utils/format"
-import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import { cn } from "@/lib/utils"
 import { X } from "lucide-react"
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react"
@@ -101,7 +100,6 @@ export default function SettlementPanel(props: {
   const paid = status === "PAID" || !!timeline.paidAt
   const failure = payoutFailureOf(detail)
   const afterPayout = isReceiptAfterPayout(detail)
-  const policy = usePolicyValues()
   const cashPickerRef = useRef<HTMLInputElement>(null)
 
   // ── 상태 문장 ─────────────────────────────────────
@@ -117,11 +115,12 @@ export default function SettlementPanel(props: {
     if (review?.canRequestAdjustment) {
       due = <InfoDueBadge>{days <= 0 ? "D-DAY" : `D-${days}`}</InfoDueBadge>
       title = "리워드를 확인해 주세요"
-      // Z-11 — 지급일은 「자동 확정일 + 3영업일」(확인 중에는 서버가 날짜를 주지 않는다)
+      // Z-11 — 확인 중에는 서버가 자동 확정일 + 3영업일로 미리 계산한 날(`payoutForecast.date`)을 준다
+      const forecastDate = detail.payoutForecast?.date ?? timeline.payoutDueDate
       sub = `${formatMonthDayTime(deadline)}까지 조정 요청할 수 있어요 · 요청이 없으면 자동 확정되고 ${
-        timeline.payoutDueDate
-          ? formatMonthDay(timeline.payoutDueDate)
-          : payoutBasisText(detail, policy.settlementPayoutBusinessDays)
+        forecastDate
+          ? formatMonthDay(forecastDate)
+          : (payoutBasisText(detail) ?? "지급일")
       }에 지급돼요`
     } else {
       title = "자동 확정을 기다리고 있어요"

@@ -211,28 +211,39 @@ export interface SettlementTimeline {
   payoutDueDate: string | null
   /** 「자동 확정 08.28 + 3영업일」 · 「발행 확인 후 + 3영업일」 등 — 서버 문장 */
   payoutDueNote: string | null
-  /**
-   * 지급 예정일 기준(61 5-3 · Z-11 · AA-10) — **서버에 아직 없다**. 오면 「YYYY.MM.DD · 자동 확정일 + 3영업일」의
-   * 뒷말을 이 값으로 고른다. 없으면 상태(확인 중 · 협의 · 세금계산서 확인 전)로 같은 말을 만든다.
-   */
-  payoutDueBasis?: PayoutDueBasis | null
   paidAt: string | null
 }
 
-/** 지급 예정일 기준 — 자동 확정일 · 합의로 확정된 날 · 발행 확인일(각 + 3영업일) */
-export type PayoutDueBasis =
-  "AUTO_CONFIRMED" | "AGREED" | "TAX_INVOICE_VERIFIED"
-
 /**
- * 내 몫 지급 실패(61 5-2 · Y-14 · Z-8) — **서버에 아직 없다**(지금은 지급 행 상태 FAILED만 온다).
- * 오면 D7 패널의 보내지 못한 금액 · 사유 · 날짜를 이 값으로 그린다.
+ * 지급 예정일 기준(서버 `SettlementPartyDto.PayoutForecast.basis` · 61 5-3) — 자동 확정일 · 합의로 확정된 날 ·
+ * 확정된 날(기한 만료 · 철회) · 발행 확인일 · 현금영수증 확인일(폐기 — 옛 규칙으로 보류된 건만)
  */
+export type PayoutDueBasis =
+  | "AUTO_CONFIRMED"
+  | "AGREED"
+  | "CONFIRMED"
+  | "TAX_INVOICE_VERIFIED"
+  | "CASH_RECEIPT_CONFIRMED"
+
+/** 지급 예정일 + 기준 문장(서버 `PayoutForecast` · Z-11 · AA-10) — 「2026.10.12 · 자동 확정일 + 3영업일」 */
+export interface PayoutForecast {
+  /** 지급 예정일(LocalDate) — 확인 중이면 자동 확정일 + N영업일로 미리 계산 · 협의 · 증빙 확인 전은 null */
+  date: string | null
+  basis: PayoutDueBasis | (string & {})
+  /** 「자동 확정일 + 3영업일」 — 서버 문장 */
+  sentence: string
+}
+
+/** 내 몫 지급 실패(서버 `SettlementPartyDto.PayoutFailure` · 61 5-2 · Y-14 · Z-8) — 내 지급 행이 실패일 때만 */
 export interface PayoutFailure {
-  failedAt: string | null
+  /** 입금이 돌아온 시각 — 「MM.DD 입금이 은행에서 돌아왔어요」 */
+  failedAt: string
+  /** 보내지 못한 금액 */
   amount: number
-  reasonCode: string | null
-  /** 「예금주와 계좌가 맞지 않음」 */
-  reasonLabel: string | null
+  /** ACCOUNT_HOLDER_MISMATCH · ACCOUNT_UNAVAILABLE · OTHER */
+  reasonCode: string
+  /** 「예금주와 계좌가 맞지 않음」 · 「계좌를 사용할 수 없음」 · 「은행에서 입금이 돌아옴」 */
+  reasonLabel: string
 }
 
 /** 정산 확인 중에서만 */
@@ -550,8 +561,10 @@ export interface SettlementDetail {
   /** 증빙 = 현금영수증 ∧ 확정 후만 · 그 밖 null */
   cashReceipt: SettlementCashReceipt | null
   items: SettlementItems
-  /** 내 몫 지급 실패 — 서버 미제공(61 5-2) · 없으면 내 지급 행(FAILED)과 금액으로 그린다 */
-  payoutFailure?: PayoutFailure | null
+  /** 내 몫 지급 실패 — 내 행이 실패일 때만 · 그 밖 null */
+  payoutFailure: PayoutFailure | null
+  /** 지급 예정일 · 기준 문장 — 지급 완료 · 실패 · 지급 대상 아님이면 null */
+  payoutForecast: PayoutForecast | null
 }
 
 // ── 증빙 제출(3-1 · 12.09 · 12.10) ───────────────────
