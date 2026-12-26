@@ -364,17 +364,8 @@ export default function StatsPanel(props: StatsPanelProps) {
               </tbody>
             </table>
           ) : (
-            <div className="flex items-center justify-between gap-3">
-              <StatsEmptyLine>
-                {stats.periodLabel}에 올린 게시물이 없어요
-              </StatsEmptyLine>
-              <button
-                type="button"
-                onClick={() => navigate("/posts/new")}
-                className="shrink-0 cursor-pointer text-[12px] font-medium text-sz-accent-500 hover:text-sz-accent-600"
-              >
-                게시물 작성 ›
-              </button>
+            <div className="flex flex-1 items-center justify-center py-7 text-center text-[12px] leading-[1.6] text-sz-n-500">
+              {stats.periodLabel}에 올린 게시물이 없어요
             </div>
           )}
         </StatsCard>

@@ -33,6 +33,7 @@ const EVENT_LINK_LABEL: Partial<Record<ThreadEventCode, string>> = {
   BUSINESS_TYPE_CHANGE_REJECTED: "이유 보기",
   ACCOUNT_CHANGE_APPROVED: "기본정보 보기",
   ACCOUNT_CHANGE_REJECTED: "이유 보기",
+  WITHDRAWAL_REJECTED: "이유 보기",
 }
 
 /** 운영팀 채널 안내 중 [보기]가 붙는 것(승인 · 반려) — 서버는 `linkType = null`이고 [보기]는 12 기본정보다. 접수 안내는 링크 없음 */
@@ -58,7 +59,12 @@ function linkPath(event: ThreadEvent): string | null {
         ? HOME_PATHS.settlement(linkId)
         : HOME_PATHS.SETTLEMENT_LIST
     default:
-      return linkType === null && isAccountEvent(event.eventCode)
+      if (linkType !== null) return null
+      // 탈퇴 반려 사유는 계정 탭의 탈퇴 칸에 있다
+      if (event.eventCode === "WITHDRAWAL_REJECTED") {
+        return HOME_PATHS.basicInfo("account")
+      }
+      return isAccountEvent(event.eventCode)
         ? HOME_PATHS.basicInfo("settlement")
         : null
   }

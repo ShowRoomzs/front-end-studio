@@ -1,3 +1,4 @@
+import EmptyState from "@/common/components/EmptyState/EmptyState"
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import { Button } from "@/components/ui/button"
 import FilterTabs from "@/features/posts/components/FilterTabs"
@@ -5,7 +6,7 @@ import PostCard from "@/features/posts/components/PostCard"
 import { useGetPostList } from "@/features/posts/hooks/useGetPostList"
 import type { PostStatus } from "@/features/posts/services/postService"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
-import { Image as ImageIcon, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 
 const TAB_PARAM_TO_STATUS: Record<string, PostStatus> = {
@@ -60,7 +61,7 @@ export default function PostListPage() {
       <div className="mb-4 flex items-end justify-between gap-4 border-b border-sz-n-200">
         <FilterTabs active={status} counts={counts} onChange={changeTab} />
         {/*
-          빈 상태에서는 주 CTA가 목록 자리의 [+ 첫 게시물 작성] 하나뿐이라
+          빈 상태에서는 주 CTA가 목록 자리의 [+ 게시물 작성] 하나뿐이라
           툴바 버튼을 보조 버튼으로 강등한다 — 파란 버튼이 두 개면 어디를 눌러야 할지 갈린다
         */}
         <SuspendedTooltip active={isSuspended} className="mb-[9px]">
@@ -88,7 +89,7 @@ export default function PostListPage() {
           ))}
         </div>
       ) : posts.length === 0 ? (
-        <EmptyState
+        <PostEmptyState
           isEmptyAccount={isEmptyAccount}
           isCreateBlocked={isSuspended}
           onCreate={() => navigate("/posts/new")}
@@ -126,9 +127,10 @@ export default function PostListPage() {
   )
 }
 
-function EmptyState(props: {
+/** 빈 화면(S2) — 아이콘 없이 제목 · 설명 한 줄씩. 여기서 바로 만들 수 있는 목록이라 버튼 하나를 둔다(AK-30) */
+function PostEmptyState(props: {
   isEmptyAccount: boolean
-  /** 계정 이용 정지 중 — [+ 첫 게시물 작성]도 툴바 버튼처럼 비활성 */
+  /** 계정 이용 정지 중 — [게시물 작성]도 툴바 버튼처럼 비활성 */
   isCreateBlocked: boolean
   onCreate: () => void
 }) {
@@ -136,31 +138,30 @@ function EmptyState(props: {
 
   return (
     <div className="rounded-[8px] border border-sz-n-200 bg-white">
-      <div className="flex flex-col items-center px-5 py-[72px] text-center">
-        <div className="mb-3.5 flex size-11 items-center justify-center rounded-full bg-sz-n-100">
-          <ImageIcon className="size-5 text-sz-n-400" aria-hidden />
-        </div>
-        <div className="mb-1.5 text-[13px] font-semibold text-sz-n-900">
-          {isEmptyAccount ? "아직 게시물이 없어요" : "해당하는 게시물이 없어요"}
-        </div>
-        <div className="mb-[18px] text-[12px] leading-[1.75] text-sz-n-500">
-          {isEmptyAccount
-            ? "사진과 글을 올리면 내 쇼룸에 바로 보여요"
-            : "다른 상태 탭을 확인해 보세요."}
-        </div>
-        {isEmptyAccount && (
-          <SuspendedTooltip active={isCreateBlocked}>
-            <Button
-              type="button"
-              size="sm"
-              disabled={isCreateBlocked}
-              onClick={onCreate}
-            >
-              <Plus className="size-3.5" aria-hidden />첫 게시물 작성
-            </Button>
-          </SuspendedTooltip>
-        )}
-      </div>
+      {isEmptyAccount ? (
+        <EmptyState
+          title="아직 게시물이 없어요"
+          description="사진과 글을 올리면 내 쇼룸에 바로 보여요"
+          action={
+            <SuspendedTooltip active={isCreateBlocked}>
+              <Button
+                type="button"
+                size="sm"
+                disabled={isCreateBlocked}
+                onClick={onCreate}
+              >
+                <Plus className="size-3.5" aria-hidden />
+                게시물 작성
+              </Button>
+            </SuspendedTooltip>
+          }
+        />
+      ) : (
+        <EmptyState
+          title="해당하는 게시물이 없어요"
+          description="다른 상태 탭을 확인해 보세요"
+        />
+      )}
     </div>
   )
 }

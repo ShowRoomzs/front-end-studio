@@ -16,7 +16,7 @@ import type {
 /**
  * 서버 이력 → 처리 이력 목록(최신순). 서버 정렬에 기대지 않고 시각으로 다시 정렬한다.
  * `eventType`이 null인 행은 서버가 합성한 「연결 성립」이다(계약 이벤트가 아니다).
- * 브랜드는 표시명 스냅샷, 운영자는 「운영자」(익명), 내 서명은 내 쇼룸명을 쓴다.
+ * 브랜드는 표시명 스냅샷, 운영자는 「운영팀」(익명), 기한 만료는 「시스템」, 내 서명은 내 쇼룸명을 쓴다.
  */
 export function toHistoryItems(
   history: Array<CreatorContractHistoryEntry>,

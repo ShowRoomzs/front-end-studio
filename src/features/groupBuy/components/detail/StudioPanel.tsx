@@ -13,11 +13,13 @@ import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import { SANCTION_HOLD_STATUS } from "@/common/constants/suspension"
 import { Button } from "@/components/ui/button"
 import type { CreatorContractTerminationRequested } from "@/features/contracts/types"
+import { devPostFixReview } from "@/features/groupBuy/utils/devFill"
 import { toPanelHistory } from "@/features/groupBuy/utils/history"
 import {
   type Detail,
   type EndedSettlement,
   type SellingSituation,
+  calendarDaysUntil,
   localMonthDay,
   md,
   mdDate,
@@ -305,24 +307,27 @@ export function StudioPanel(props: {
       const endDue = dDay(timeline.daysUntilEnd)
       if (situation === "suspendedPost") {
         // B5a
+        const fixReview = devPostFixReview()
         title = "게시물이 노출 중지됐어요"
-        sub =
-          "지적된 내용을 고치면 운영팀이 확인 후 해제해요 · 그동안 새 주문이 들어오지 않아요"
+        sub = fixReview
+          ? `고친 내용을 운영팀이 확인하고 있어요 · ${mdDate(fixReview.dueAt)}까지 알려 드려요`
+          : "지적된 내용을 고치면 운영팀이 확인 후 해제해요 · 그동안 새 주문이 들어오지 않아요"
         buttons.push(editButton(true), operatorButton(false))
         quiet = suspendAction
         fine =
           "공구 기간은 그대로 흘러가요 · 빨리 고칠수록 판매할 날이 남아요 · 이미 들어온 주문은 브랜드가 계속 처리해요"
       } else if (situation === "notice" && detail.adminSuspension) {
         // B13 — 소명 창구는 운영팀 채널 하나(기-21)
-        const days = detail.adminSuspension.businessDaysUntilExecution
-        due =
-          days !== null ? (
-            <DueBadge tone={days <= 1 ? "danger" : "warning"}>
-              {days}영업일
-            </DueBadge>
-          ) : undefined
-        title = `${md(detail.adminSuspension.executeScheduledAt)}에 중단될 예정이에요`
-        sub = "소명이 받아들여지면 철회돼요"
+        const { appealDeadlineAt, executeScheduledAt } = detail.adminSuspension
+        const days = appealDeadlineAt ? calendarDaysUntil(appealDeadlineAt) : -1
+        due = days >= 0 ? dDay(days) : undefined
+        title = `${md(executeScheduledAt)}에 중단될 예정이에요`
+        sub =
+          days >= 0
+            ? `${mdwt(appealDeadlineAt)}까지 소명할 수 있어요 · 받아들여지면 철회돼요`
+            : appealDeadlineAt
+              ? "소명 기한이 지났어요 · 받아들여지면 철회돼요"
+              : "소명이 받아들여지면 철회돼요"
         buttons.push(operatorButton(true, "운영팀 채널에서 소명"), threadButton)
         quiet = suspendAction
       } else if (situation === "brandRequest" || situation === "myRequest") {

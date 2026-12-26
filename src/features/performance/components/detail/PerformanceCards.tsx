@@ -5,6 +5,7 @@ import {
 } from "@/common/components/DetailLayout/DetailLayout"
 import { parseServerDateTime } from "@/common/utils/formatDate"
 import { Button } from "@/components/ui/button"
+import { GROUP_BUY_LIST_PATH } from "@/features/performance/constants/params"
 import { ToneBadge } from "@/features/performance/components/shared/PerformanceParts"
 import type {
   CreatorPerformanceConsumers,
@@ -37,6 +38,7 @@ import {
 import { cn } from "@/lib/utils"
 import dayjs from "dayjs"
 import { Fragment, useState, type ReactNode } from "react"
+import { Link } from "react-router-dom"
 
 /*
   09 성과 관리 상세(P3 · ui-studio-09 rev.3) 왼쪽 카드 — 한눈에 보기 · 전환 · 콘텐츠 성과 · 상품 · 옵션별 성과 · 구매 소비자 · 팔로워(1220).
@@ -635,10 +637,13 @@ export function PostCard({ detail }: { detail: CreatorPerformanceDetail }) {
             {formatPeriod(info.exposedFrom, info.exposedTo)} 노출
           </span>
         </div>
-        {/* 게시물 주소(딥링크)는 서버가 아직 주지 않는다 — 생기면 연결 */}
-        <span className="shrink-0 text-[12px] text-sz-n-400" title={NOT_READY}>
+        {/* 공구 게시물은 공구 상세의 「내 공구 게시물」 카드에서 본다(1226 1-4) */}
+        <Link
+          to={`${GROUP_BUY_LIST_PATH}/${detail.groupBuy.groupBuyId}`}
+          className="shrink-0 text-[12px] font-medium text-sz-accent-500 hover:text-sz-accent-600"
+        >
           게시물 보기 ›
-        </span>
+        </Link>
       </div>
       <FlowRow
         label="게시물 조회"
@@ -1091,7 +1096,10 @@ export function FollowersCard(props: {
             label: "종료 시점",
             value: `${formatNumber(followers.countAtEnd)}명`,
           },
-          { label: "구매자 중 팔로워", value: formatRate(followerBuyerRate) },
+          {
+            label: "구매 소비자 중 팔로워",
+            value: formatRate(followerBuyerRate),
+          },
         ]}
       />
       <table className="w-full border-collapse text-[13px]">

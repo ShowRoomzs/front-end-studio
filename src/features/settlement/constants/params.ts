@@ -8,7 +8,6 @@ import type {
 } from "@/features/settlement/types"
 
 export const SETTLEMENT_LIST_PATH = "/settlement"
-export const GROUP_BUY_LIST_PATH = "/group-buy"
 /** 연결·소통 — 이슈 스레드는 `?threadId=`로 연다 */
 export const CONNECTIONS_PATH = "/connections"
 

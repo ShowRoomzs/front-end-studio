@@ -24,7 +24,7 @@ import type {
   CreatorGroupBuySortType,
   CreatorGroupBuyTab,
 } from "@/features/groupBuy/types"
-import { useCallback, useMemo } from "react"
+import { useCallback } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import GuideButton from "@/features/guide/components/GuideButton"
 
@@ -77,19 +77,6 @@ export default function GroupBuyListPage() {
   const actionRequired = summary?.actionRequiredCount ?? 0
   const isEmpty = !isLoading && (list?.content.length ?? 0) === 0
 
-  const emptyState = useMemo(
-    () => (
-      <GroupBuyEmptyState
-        hasCondition={hasCondition}
-        tab={params.tab}
-        keyword={params.keyword}
-        onReset={reset}
-        onGoContracts={() => navigate("/contracts")}
-      />
-    ),
-    [hasCondition, params.tab, params.keyword, reset, navigate]
-  )
-
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="mb-4 flex shrink-0 items-end justify-between gap-4">
@@ -115,68 +102,65 @@ export default function GroupBuyListPage() {
         onSearch={update}
       />
 
-      {isEmpty && !hasCondition ? (
+      {isEmpty ? (
         <div className="rounded-[8px] border border-sz-n-200 bg-white">
-          {emptyState}
+          <GroupBuyEmptyState hasCondition={hasCondition} onReset={reset} />
         </div>
       ) : (
         <div className="flex flex-col overflow-hidden rounded-[8px] border border-sz-n-200 bg-white">
-          {!isEmpty && (
-            <div className="flex shrink-0 items-center justify-between border-b border-sz-n-200 px-4 py-2.5">
-              <span className="text-[12px] text-sz-n-600">
-                총 <b className="text-sz-n-900">{pageInfo.totalResults}</b>건
-                {/* 내 조치 필요 — 탭·검색과 무관한 전체 기준. 0건이면 문구를 붙이지 않는다 */}
-                {actionRequired > 0 && (
-                  <>
-                    {" · 내 조치가 필요한 공구 "}
-                    <b className="text-sz-n-900">{actionRequired}</b>건
-                  </>
-                )}
-              </span>
+          <div className="flex shrink-0 items-center justify-between border-b border-sz-n-200 px-4 py-2.5">
+            <span className="text-[12px] text-sz-n-600">
+              총 <b className="text-sz-n-900">{pageInfo.totalResults}</b>건
+              {/* 내 조치 필요 — 탭·검색과 무관한 전체 기준. 0건이면 문구를 붙이지 않는다 */}
+              {actionRequired > 0 && (
+                <>
+                  {" · 내 조치가 필요한 공구 "}
+                  <b className="text-sz-n-900">{actionRequired}</b>건
+                </>
+              )}
+            </span>
 
-              <div className="flex items-center gap-2">
-                <select
-                  aria-label="정렬"
-                  value={params.sort}
-                  onChange={event =>
-                    updateParams({
-                      sort: event.target.value as CreatorGroupBuySortType,
-                      page: 1,
-                    })
-                  }
-                  style={SELECT_CHEVRON_STYLE}
-                  className={SELECT_SM_CLASS}
-                >
-                  {GROUP_BUY_SORT_OPTIONS.map(option => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="표시 건수"
-                  value={params.size}
-                  onChange={event =>
-                    updateParams({ size: Number(event.target.value), page: 1 })
-                  }
-                  style={SELECT_CHEVRON_STYLE}
-                  className={SELECT_SM_CLASS}
-                >
-                  {GROUP_BUY_PAGE_SIZES.map(size => (
-                    <option key={size} value={size}>
-                      {size}건씩
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="flex items-center gap-2">
+              <select
+                aria-label="정렬"
+                value={params.sort}
+                onChange={event =>
+                  updateParams({
+                    sort: event.target.value as CreatorGroupBuySortType,
+                    page: 1,
+                  })
+                }
+                style={SELECT_CHEVRON_STYLE}
+                className={SELECT_SM_CLASS}
+              >
+                {GROUP_BUY_SORT_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="표시 건수"
+                value={params.size}
+                onChange={event =>
+                  updateParams({ size: Number(event.target.value), page: 1 })
+                }
+                style={SELECT_CHEVRON_STYLE}
+                className={SELECT_SM_CLASS}
+              >
+                {GROUP_BUY_PAGE_SIZES.map(size => (
+                  <option key={size} value={size}>
+                    {size}건씩
+                  </option>
+                ))}
+              </select>
             </div>
-          )}
+          </div>
 
           <GroupBuyTable
             rows={list?.content ?? []}
             isLoading={isLoading}
             pageInfo={pageInfo}
-            emptyState={emptyState}
             onRowClick={handleRowClick}
           />
         </div>

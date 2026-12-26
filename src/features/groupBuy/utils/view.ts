@@ -65,6 +65,13 @@ export function mdwt(value: string | null | undefined): string {
   return `${date.format("MM.DD")} (${WEEKDAYS[date.day()]}) ${date.format("HH:mm")}`
 }
 
+/** 오늘부터 그 시각이 있는 날까지 달력 날짜 수 — 오늘 0 · 지난 날은 음수 */
+export function calendarDaysUntil(value: string): number {
+  return parseServerDateTime(value)
+    .startOf("day")
+    .diff(dayjs().startOf("day"), "day")
+}
+
 /** 서버 LocalDate(yyyy-MM-dd) — 시간대와 무관한 날짜 · 「08.21」 */
 export function localMonthDay(value: string | null | undefined): string {
   return value ? dayjs(value).format("MM.DD") : "—"

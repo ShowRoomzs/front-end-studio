@@ -46,7 +46,7 @@ export const EVENT_LABEL: Record<ContractEventType, string> = {
   DOCUMENT_DELETED: "체결 문서 삭제",
   CONCLUDED: "공구 생성 · 문서 발급",
   DECLINED: "내가 거절",
-  EXPIRED: "서명 기한 경과 · 만료 처리",
+  EXPIRED: "서명 기한이 지나 만료",
   CANCELED: "계약 취소",
   FIXED_FEE_PAID: "고정 지급비 지급 완료 기록 · 브랜드",
   GROUP_BUY_CREATED: "공구 생성",

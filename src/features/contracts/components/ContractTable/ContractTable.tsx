@@ -13,14 +13,12 @@ import { periodText } from "@/features/contracts/utils/format"
 import { toneToVariant } from "@/features/contracts/utils/statusBadge"
 import { cn } from "@/lib/utils"
 import { Loader2 } from "lucide-react"
-import type { ReactNode } from "react"
 import { LIST_TD_CLASS, LIST_TH_CLASS } from "@/common/styles/table"
 
 interface ContractTableProps {
   rows: Array<CreatorContractListItem>
   isLoading: boolean
   pageInfo: PaginationProps
-  emptyState: ReactNode
   onRowClick: (row: CreatorContractListItem) => void
 }
 
@@ -34,7 +32,7 @@ const CELL_CLASS = LIST_TD_CLASS
  * 기한 임박은 칩이 아니라 **날짜 텍스트 자체를 경고색**으로 칠한다.
  */
 export default function ContractTable(props: ContractTableProps) {
-  const { rows, isLoading, pageInfo, emptyState, onRowClick } = props
+  const { rows, isLoading, pageInfo, onRowClick } = props
 
   return (
     <div className="flex flex-col overflow-hidden rounded-[8px] border border-sz-n-200 bg-white">
@@ -113,14 +111,11 @@ export default function ContractTable(props: ContractTableProps) {
         )}
       </table>
 
-      {rows.length === 0 &&
-        (isLoading ? (
-          <div className="flex justify-center py-12 text-sz-n-400">
-            <Loader2 className="size-5 animate-spin" aria-hidden />
-          </div>
-        ) : (
-          emptyState
-        ))}
+      {rows.length === 0 && isLoading && (
+        <div className="flex justify-center py-12 text-sz-n-400">
+          <Loader2 className="size-5 animate-spin" aria-hidden />
+        </div>
+      )}
 
       {rows.length > 0 && (
         <div className="flex justify-center border-t border-sz-n-200 p-3">
