@@ -158,6 +158,60 @@ export const performanceService = {
         }
       )
     ),
+
+  /**
+   * 성과 보고서 PDF(설계서 63) — 서버가 그 자리에서 만들어 내려 준다(몇 초). 상세 `reportAvailable`이 참일 때만 부른다.
+   * 정산 완료 전 409 `PERFORMANCE_REPORT_NOT_READY` · 진행 중 409 `PERFORMANCE_NOT_READY` · 생성 실패 503
+   * `PERFORMANCE_REPORT_GENERATION_FAILED`. 서버 파일명 `SHOWROOMZ_성과보고서_{공구번호}.pdf`.
+   */
+  downloadReport: async (groupBuyId: number, groupBuyNumber: string) => {
+    try {
+      const response = await apiInstance.get<Blob>(
+        `${BASE_URL}/${groupBuyId}/report`,
+        { responseType: "blob", suppressErrorToast: true }
+      )
+      saveBlob(
+        response.data,
+        filenameFrom(
+          response.headers["content-disposition"] as string | undefined,
+          `SHOWROOMZ_성과보고서_${groupBuyNumber}.pdf`
+        )
+      )
+    } catch (error) {
+      throw await withJsonErrorBody(error)
+    }
+  },
+}
+
+/** 서버 파일명(`filename*=UTF-8''…`)을 먼저 — 헤더가 없으면 서버 규칙과 같은 이름 */
+function filenameFrom(disposition: string | undefined, fallback: string) {
+  const match = disposition?.match(/filename\*=UTF-8''([^;]+)/i)
+  return match ? decodeURIComponent(match[1]) : fallback
+}
+
+function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement("a")
+  anchor.href = url
+  anchor.download = filename
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
+}
+
+/** blob으로 받은 오류 본문(JSON)을 읽어 `performanceErrorInfo`가 코드 · 문구를 보게 한다 */
+async function withJsonErrorBody(error: unknown) {
+  if (!axios.isAxiosError(error) || !error.response) return error
+  const body: unknown = error.response.data
+  if (body instanceof Blob) {
+    try {
+      error.response.data = JSON.parse(await body.text())
+    } catch {
+      error.response.data = null
+    }
+  }
+  return error
 }
 
 /** 화면이 실패를 가를 때 — 서버 에러 코드 · 상태 · 문구 */
