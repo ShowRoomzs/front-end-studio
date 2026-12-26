@@ -202,35 +202,6 @@ export default function SettlementPanel(props: {
             : `${formatMonthDay(timeline.paidAt)}에 입금됐고, ${withSubject(brand)} ${formatMonthDay(cashReceipt.confirmedAt)}에 현금영수증을 확인했어요`
         break
     }
-  } else if (cashReceipt && !paid) {
-    // 간이(발급 불가) 현금영수증 D6 ~ D6c — 확인은 브랜드 · 제출 후 2영업일이 지나면 자동 확인
-    switch (cashReceipt.cardStatus) {
-      case "PENDING_INPUT":
-        title = "현금영수증을 발급해 주세요"
-        sub = `${brand} 사업자등록번호로 지출증빙용 현금영수증을 발급하고 파일을 올려 주세요 · ${withSubject(brand)} 확인하면 지급돼요`
-        break
-      case "SUBMITTED":
-        title = `${withSubject(brand)} 확인하고 있어요`
-        sub = `${
-          cashReceipt.autoConfirmAt
-            ? `${formatMonthDay(cashReceipt.autoConfirmAt)}까지 확인이 없으면 자동으로 확인돼요`
-            : "확인 기한이 지나면 자동으로 확인돼요"
-        } · 확인되면 알림으로 알려드려요`
-        break
-      case "REJECTED":
-        title = "현금영수증을 다시 발급해 주세요"
-        sub = "잘못 발급한 현금영수증을 취소하고 다시 발급해 파일을 올려 주세요"
-        break
-      case "VERIFIED":
-        title = timeline.payoutDueDate
-          ? `${formatMonthDay(timeline.payoutDueDate)}에 들어와요`
-          : "현금영수증이 확인됐어요"
-        sub =
-          cashReceipt.confirmedBy === "AUTO"
-            ? `확인 기한이 지나 자동으로 확인됐어요 · ${formatMonthDay(cashReceipt.confirmedAt)}`
-            : `${withSubject(brand)} 현금영수증을 확인했어요 · ${formatMonthDay(cashReceipt.confirmedAt)}`
-        break
-    }
   } else if (!cash && taxInvoice && !paid) {
     switch (taxInvoice.cardStatus) {
       case "PENDING_INPUT":
@@ -335,9 +306,9 @@ export default function SettlementPanel(props: {
   })()
 
   // ── 현금영수증 할 일(D6 ~ D6c) ───────────────────
-  // 옛 순서(확인 후 지급)는 지급 전에만, 12.11 순서는 지급 뒤에 올린다
+  // 지급 뒤에만 올린다(12-23 서버 · 지급 전에는 문서가 없어 409) — 옛 규칙 문서도 지급 전에는 칸을 열지 않는다
   const cashEditable =
-    (!paid || afterPayout) &&
+    afterPayout &&
     !!cashReceipt &&
     (cashReceipt.cardStatus === "PENDING_INPUT" ||
       cashReceipt.cardStatus === "REJECTED")
@@ -347,7 +318,7 @@ export default function SettlementPanel(props: {
     switch (cashReceipt.cardStatus) {
       case "PENDING_INPUT":
       case "REJECTED":
-        if (paid && !afterPayout) return null
+        if (!afterPayout) return null
         return (
           <>
             {cashReceipt.cardStatus === "REJECTED" && (

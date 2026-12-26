@@ -3,7 +3,6 @@ import { mockScenario } from "@/common/utils/devMock"
 import { paramsToSearchParams } from "@/common/utils/paramsToSearchParams"
 import {
   CREATOR_PERFORMANCE_SORTS,
-  CREATOR_PERFORMANCE_STATUSES,
   PERFORMANCE_MONTHS,
   type CreatorPerformanceDetail,
   type CreatorPerformanceListPage,
@@ -72,22 +71,18 @@ export function toMonths(value: unknown) {
 
 /**
  * 칩 3종이 전부 켜진 기본 화면 = status 생략(서버 「비면 전체」). 주소에 남은 옛 값은 버린다 — 서버가 400을 낸다.
- * 정산 완료를 고르면 지급 실패도 함께 보낸다 — 화면은 둘을 「정산 완료」 하나로 본다(Z-8 ⑤ · `utils/status.ts`).
+ * 서버(back-end main 5fe54620 `CreatorPerformanceStatus`)는 3종만 받는다 — 지급 실패는 이미 「정산 완료」에 들어 있고,
+ * PAYOUT_FAILED를 보내면 400이다(1220 8-1 · Z-8 ⑤).
  */
 function toListSearchParams(params: PerformanceListParams) {
   const picked = ([] as Array<string>).concat(params.status)
   const visible = VISIBLE_PERFORMANCE_STATUSES.filter(status =>
     picked.includes(status)
   )
-  const selected = CREATOR_PERFORMANCE_STATUSES.filter(
-    status =>
-      visible.includes(status) ||
-      (status === "PAYOUT_FAILED" && visible.includes("SETTLED"))
-  )
   return paramsToSearchParams({
     months: toMonths(params.months),
     status:
-      visible.length === VISIBLE_PERFORMANCE_STATUSES.length ? [] : selected,
+      visible.length === VISIBLE_PERFORMANCE_STATUSES.length ? [] : visible,
     keyword: params.keyword.trim(),
     sort: (CREATOR_PERFORMANCE_SORTS as ReadonlyArray<string>).includes(
       params.sort

@@ -37,9 +37,9 @@ export const SETTLEMENT_ALL_STATUSES = [
 ] as const
 
 /**
- * 서버 `SettlementStatus` 5종. PAYOUT_FAILED는 서버 라벨이 아직 「분배 실패」라 화면은 「지급 실패」(위험색)로
- * 그린다(1220 Z-8 · 서버 라벨 변경은 61 5-2). 지금 서버는 브랜드 몫만 실패해도 정산 전체를 PAYOUT_FAILED로 두므로,
- * 상세는 내 지급 행으로 다시 판정한다(`settlementService` 정규화 · 목록은 행 정보가 없어 서버 값 그대로).
+ * 서버 `SettlementStatus` 5종. 확정 뒤에는 **내 몫 지급 결과** 기준이다(서버 `SettlementPartyViews.viewerStatus` ·
+ * 61 5-2 · Z-8 ③) — 브랜드 몫만 실패하면 PAID, 내 몫이 실패하면 PAYOUT_FAILED(라벨 「지급 실패」 · 서버 `partyLabel`).
+ * 목록 · 상세 · 상태 칩 숫자가 같은 규칙이라 화면이 다시 판정하지 않는다.
  */
 export type SettlementStatus =
   (typeof SETTLEMENT_STATUSES)[number] | "PAYOUT_FAILED"
@@ -86,32 +86,30 @@ export interface SettlementListItem {
   statusTone: SettlementTone
   /** 내 행의 지급 예정일 · 지급일 — 확인 중 · 협의 · 보류 · 실패면 null */
   payoutDate: string | null
-  payoutDateKind: "SCHEDULED" | "PAID" | null
+  /** SCHEDULED 「09.09 예정」 · PAID 「09.02」 · RETRY 내 몫 지급 실패 「재지급 예정」(payoutDate null · Z-8 ①) */
+  payoutDateKind: "SCHEDULED" | "PAID" | "RETRY" | null
   /**
    * 내 지급 행 보류 이유 — 상태는 「지급 예정」 그대로 · `sanction`이면 보조 배지
    * 「계정 이용 정지 · 지급 정지」(13 S6 · 어순은 BE 5d6789ec). 보류가 아니면 null
    */
   payoutHold: PayoutHoldView | null
   /**
-   * 현금영수증(12.22 요청서 S-4 · 시안 10 rev.11 L4) — 상세 `cashReceipt`와 같은 이름의 묶음(상세는 상태가 `cardStatus`).
-   * **서버에 아직 없다**(back-end main 835c5a2e) · 이름은 잠정이고 개발 서버 `?mock=l4`만 채운다. 증빙이 현금영수증이
-   * 아니면 null
+   * 현금영수증(1222 S-4 · 시안 10 rev.11 L4) — 서버 `SettlementPartyDto.CashReceiptSummary`. 현금영수증 정산이 아니거나
+   * 내 몫 지급 전이면 null(옛 규칙으로 확정 때 만들어져 아직 요청 전인 문서도 서버가 뺀다)
    */
-  cashReceipt?: SettlementListCashReceipt | null
+  cashReceipt: SettlementListCashReceipt | null
 }
 
-/** 목록 행의 현금영수증 묶음 — 상세 `SettlementCashReceipt`의 기한 칸과 같은 이름 · 형(서버에 아직 없다) */
+/** 목록 행의 현금영수증(서버 `SettlementCashReceiptSummary`) — 「지급(예정)일」 칸에 쓴다 · 정산 상태는 「지급 완료」 그대로 */
 export interface SettlementListCashReceipt {
-  /** 증빙 카드 상태 — 상세 `cardStatus`와 같은 값 */
-  status?: EvidenceCardStatus | null
-  /**
-   * 제출 기한(LocalDate · S-4 ①) — 지급 뒤 아직 한 번도 올리지 않은 건만. 기한 안이면 지급(예정)일 칸에 「09.07까지 제출」
-   */
-  submitDueDate?: string | null
-  /** 기한 지남 · 미제출(S-4 ③) — 「현금영수증 미제출」(경고색) */
-  submitOverdue?: boolean | null
-  /** 자동 확인 예정 시각 — 제출 뒤 브랜드 확인 중일 때만 */
-  autoConfirmAt?: string | null
+  /** 요청서의 「REQUIRED」 = PENDING_INPUT(아직 올리지 않음) · SUBMITTED(브랜드 확인 대기) · REJECTED · VERIFIED */
+  status: EvidenceCardStatus
+  /** 제출 기한(LocalDate) = 내 몫 입금일 + 5일(달력) — 올린 뒤에도 값은 남는다 */
+  submitDueDate: string | null
+  /** 미제출(기한 지남 ∧ 한 번도 올리지 않음) — PENDING_INPUT일 때만 true · 반려는 기한이 지나도 false */
+  submitOverdue: boolean
+  /** 브랜드 확인 기한 = 자동 확인 시각 — SUBMITTED일 때만 */
+  autoConfirmAt: string | null
 }
 
 /**
@@ -150,7 +148,7 @@ export interface SettlementReviewingKpi {
   nearestDueAt: string | null
 }
 
-/** 서버는 5키를 다 준다(지급 실패 포함 · 0도 키가 있다) — 옛 서버는 PAYOUT_FAILED가 없을 수 있다 */
+/** 서버는 5키를 다 준다(지급 실패 포함 · 0도 키가 있다 · 내 몫 지급 결과 기준) */
 export type SettlementStatusCounts = Record<SettlementStatus, number>
 
 /** 인플루언서 전체 기준 — 검색어 · 상태 칩과 무관 */
@@ -464,8 +462,10 @@ export interface SettlementTaxInvoice {
 export type CashReceiptConfirmedBy = "BRAND" | "AUTO"
 
 /**
- * 현금영수증(증빙 = 현금영수증) ∧ 확정 후만 · 문서 행이 없으면 null. 발급 대상은 공구 브랜드(사업자등록번호 ·
- * 상호) · 용도 지출증빙용 · 금액은 부가세 구분 없이 리워드 전액 한 값이다.
+ * 현금영수증(증빙 = 현금영수증) ∧ 문서 행이 있을 때만 · 없으면 null. 문서는 **내 몫 지급 완료 때** 서버가 만든다
+ * (1220 S-1 ~ S-3 · 12-23 배포) — 지급 전에는 없고, 그때 제출은 409 `SETTLEMENT_TAX_INVOICE_NOT_OPEN`이다. 옛 규칙
+ * (확정 때 생성)으로 만들어진 문서만 지급 전에도 보인다. 발급 대상은 공구 브랜드(사업자등록번호 · 상호) · 용도
+ * 지출증빙용 · 금액은 부가세 구분 없이 리워드 전액 한 값이다.
  */
 export interface SettlementCashReceipt {
   cardStatus: EvidenceCardStatus
@@ -489,12 +489,12 @@ export interface SettlementCashReceipt {
   /** 「브랜드 확인」 · 「자동 확인」 */
   confirmedByLabel: string | null
   /**
-   * 제출 기한(LocalDate) = 입금된 날부터 5일(달력 · 입금 다음 날이 1일째 · 12.22 요청서 S-4 ①) — 지급 뒤 올리기 전에만.
-   * **서버에 아직 없다**(back-end main 835c5a2e) · 이름은 잠정이고, 오기 전에는 개발 서버만 지급일로 계산해 채운다
+   * 제출 기한(LocalDate) = 내 몫 입금일 + 5일(달력 · 입금 다음 날이 1일째 · 1222 S-4 ①) — 지나도 올릴 수 있다.
+   * 옛 규칙 문서는 지급 전이면 null. D-day는 화면이 센다
    */
-  submitDueDate?: string | null
-  /** 기한 지남(REQUIRED ∧ 올린 파일 없음 ∧ 오늘 > 기한 · S-4 ③) — D6d 「미제출」 · 서버에 아직 없다 */
-  submitOverdue?: boolean | null
+  submitDueDate: string | null
+  /** 미제출(PENDING_INPUT ∧ 오늘(KST) > 기한 · S-4 ③) — D6d. 상태값은 PENDING_INPUT 그대로 · 반려는 기한이 지나도 false */
+  submitOverdue: boolean
 }
 
 /** 명세 「상태」 열 */
