@@ -18,7 +18,6 @@ import {
 } from "@/features/settlement/components/list/SettlementListParts"
 import SettlementTable from "@/features/settlement/components/list/SettlementTable"
 import {
-  GROUP_BUY_LIST_PATH,
   SETTLEMENT_INITIAL_PARAMS,
   SETTLEMENT_LIST_PATH,
   SETTLEMENT_PAGE_SIZES,
@@ -111,11 +110,7 @@ export default function SettlementListPage() {
         right={<GuideButton menu="settle" />}
       />
 
-      <SettlementKpis
-        summary={summary}
-        businessType={businessType}
-        failedCount={statusCounts?.PAYOUT_FAILED ?? 0}
-      />
+      <SettlementKpis summary={summary} businessType={businessType} />
 
       <SettlementFilters
         params={params}
@@ -178,9 +173,7 @@ export default function SettlementListPage() {
         ) : rows.length === 0 ? (
           <SettlementEmptyState
             hasCondition={!neverHadSettlements && hasCondition}
-            keyword={params.keyword}
             onReset={reset}
-            onGoGroupBuy={() => navigate(GROUP_BUY_LIST_PATH)}
           />
         ) : (
           <SettlementTable

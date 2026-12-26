@@ -395,8 +395,8 @@ export function PanelHistory(props: {
             key={index}
             className="flex justify-between gap-3 border-b border-sz-n-100 py-1.5 text-[12px] last:border-b-0"
           >
-            <b className="font-medium text-sz-n-900">{item.label}</b>
-            <span className="shrink-0 tabular-nums text-sz-n-500">
+            <b className="font-medium break-keep text-sz-n-900">{item.label}</b>
+            <span className="shrink-0 whitespace-nowrap tabular-nums text-sz-n-500">
               {item.at}
             </span>
           </li>

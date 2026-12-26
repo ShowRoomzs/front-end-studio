@@ -1,5 +1,5 @@
 import EmptyState from "@/common/components/EmptyState/EmptyState"
-import { usePolicyValues } from "@/common/hooks/usePolicyValues"
+import NoSearchResult from "@/common/components/EmptyState/NoSearchResult"
 import Btn from "@/features/contracts/components/shared/Btn"
 import { INPUT_CLASS } from "@/features/contracts/components/shared/styles"
 import {
@@ -61,13 +61,8 @@ export function SettlementKpis(props: {
   summary: SettlementSummary | undefined
   /** 내 세무 구분 — 사업자의 실지급액은 리워드 + 부가세라 「세후」라고 적으면 틀린 말이 된다 */
   businessType: CreatorBusinessType | null
-  /**
-   * 지급 실패 건수(L3) — 「N건 · 지급 실패 1건 재지급 예정」. 시안은 지급 예정 금액 · 건수에 다시 보낼 몫을
-   * 넣지만, 지금 서버 KPI는 실패 행을 빼고 센다(Z-8 ① · 61 5-2 서버 대기) — 금액은 서버 값 그대로 두고 말만 붙인다.
-   */
-  failedCount: number
 }) {
-  const { summary, businessType, failedCount } = props
+  const { summary, businessType } = props
   const business = businessType === "BUSINESS"
   const paid = summary?.totalPaid
   const scheduled = summary?.payoutScheduled
@@ -75,6 +70,8 @@ export function SettlementKpis(props: {
   const adjustingCount = summary?.adjusting.count ?? 0
   const paidCount = paid?.count ?? 0
   const scheduledCount = scheduled?.count ?? 0
+  /** 그중 지급 실패(L3) — 금액 · 건수에 이미 들어 있다 */
+  const retryCount = scheduled?.retryCount ?? 0
   const reviewingCount = reviewing?.count ?? 0
 
   return (
@@ -92,13 +89,8 @@ export function SettlementKpis(props: {
         label="지급 예정"
         value={formatWonOrDash(scheduled?.amount ?? null)}
         sub={
-          failedCount > 0
-            ? [
-                scheduledCount > 0 && `${scheduledCount}건`,
-                `지급 실패 ${failedCount}건 재지급 예정`,
-              ]
-                .filter(Boolean)
-                .join(" · ")
+          retryCount > 0
+            ? `${scheduledCount}건 · 지급 실패 ${retryCount}건 재지급 예정`
             : scheduledCount > 0
               ? scheduled?.nearestDate
                 ? `${scheduledCount}건 · ${formatMonthDay(scheduled.nearestDate)} 지급 예정`
@@ -274,56 +266,19 @@ function StatusCheck(props: {
   )
 }
 
-/**
- * 빈 상태(DS v1.4 · 시안 L2) — 정산이 아예 없음(신규 인플루언서가 가장 먼저 보는 화면 · 여기서 만들 수 있는 게
- * 없으니 행동은 공구 관리로) / 검색 조건에 맞는 정산 없음. 제목 + 설명 + 행동 하나.
- */
+/** 빈 상태(DS v1.4 · 시안 L2) — 정산은 저절로 생기므로 버튼 없이 기다림만 알린다(AK-30) */
 export function SettlementEmptyState(props: {
   hasCondition: boolean
-  keyword: string
   onReset: () => void
-  onGoGroupBuy: () => void
 }) {
-  const { hasCondition, keyword, onReset, onGoGroupBuy } = props
-  const policy = usePolicyValues()
-
-  if (hasCondition) {
-    return (
-      <EmptyState
-        title="검색 조건에 맞는 정산 내역이 없어요"
-        description={
-          keyword
-            ? `“${keyword}”에 해당하는 공구명 · 브랜드명이 없어요. 상태 조건도 함께 확인해 주세요.`
-            : "선택한 상태에 해당하는 정산 내역이 없어요."
-        }
-        action={
-          <Btn variant="secondary" onClick={onReset}>
-            검색 조건 초기화
-          </Btn>
-        }
-      />
-    )
+  if (props.hasCondition) {
+    return <NoSearchResult onReset={props.onReset} />
   }
 
   return (
     <EmptyState
       title="아직 정산 내역이 없어요"
-      description={
-        <>
-          공구가 종료되고{" "}
-          <b className="font-semibold">모든 주문 처리가 끝나면</b> 정산이
-          생성되고,{" "}
-          <b className="font-semibold">
-            {policy.settlementReviewBusinessDays}영업일 확인 기간
-          </b>
-          을 거쳐 자동 확정돼요.
-        </>
-      }
-      action={
-        <Btn variant="secondary" onClick={onGoGroupBuy}>
-          공구 관리로 이동
-        </Btn>
-      }
+      description="공구가 끝나고 주문 처리가 마무리되면 여기에 보여요"
     />
   )
 }

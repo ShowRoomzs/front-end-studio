@@ -22,7 +22,7 @@ import type {
   CreatorContractSortType,
   CreatorContractTab,
 } from "@/features/contracts/types"
-import { useCallback, useMemo } from "react"
+import { useCallback } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import GuideButton from "@/features/guide/components/GuideButton"
 
@@ -73,21 +73,8 @@ export default function ContractListPage() {
 
   const hasCondition = params.tab !== "ALL" || !!params.keyword
   const actionRequired = summary?.actionRequiredCount ?? 0
-  // 받은 계약이 아예 없으면(S2) 표 없이 안내 카드만, 검색 결과 없음이면 표 머리만 남긴다
+  // 비면 표 머리 · 건수 줄 없이 안내 카드만(DS v1.4 빈 화면 규칙)
   const isEmpty = !isLoading && (contractList?.content.length ?? 0) === 0
-
-  const emptyState = useMemo(
-    () => (
-      <ContractEmptyState
-        hasCondition={hasCondition}
-        tab={params.tab}
-        keyword={params.keyword}
-        onReset={reset}
-        onGoConnections={() => navigate("/connections")}
-      />
-    ),
-    [hasCondition, params.tab, params.keyword, reset, navigate]
-  )
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -113,69 +100,66 @@ export default function ContractListPage() {
         onSearch={update}
       />
 
-      {isEmpty && !hasCondition ? (
+      {isEmpty ? (
         <div className="rounded-[8px] border border-sz-n-200 bg-white">
-          {emptyState}
+          <ContractEmptyState hasCondition={hasCondition} onReset={reset} />
         </div>
       ) : (
         <div className="flex flex-col overflow-hidden rounded-[8px] border border-sz-n-200 bg-white">
-          {!isEmpty && (
-            <div className="flex shrink-0 items-center justify-between border-b border-sz-n-200 px-4 py-2.5">
-              <span className="text-[12px] text-sz-n-600">
-                총 <b className="text-sz-n-900">{pageInfo.totalResults}</b>건
-                {/* 내 서명이 필요한 건수 — 탭·검색과 무관한 전체 기준. 0건이면 문구를 붙이지 않는다 */}
-                {actionRequired > 0 && (
-                  <>
-                    {" · 내 서명이 필요한 계약 "}
-                    <b className="text-sz-n-900">{actionRequired}</b>건
-                  </>
-                )}
-              </span>
+          <div className="flex shrink-0 items-center justify-between border-b border-sz-n-200 px-4 py-2.5">
+            <span className="text-[12px] text-sz-n-600">
+              총 <b className="text-sz-n-900">{pageInfo.totalResults}</b>건
+              {/* 내 서명이 필요한 건수 — 탭·검색과 무관한 전체 기준. 0건이면 문구를 붙이지 않는다 */}
+              {actionRequired > 0 && (
+                <>
+                  {" · 내 서명이 필요한 계약 "}
+                  <b className="text-sz-n-900">{actionRequired}</b>건
+                </>
+              )}
+            </span>
 
-              <div className="flex items-center gap-2">
-                <select
-                  aria-label="정렬"
-                  value={params.sort}
-                  onChange={event =>
-                    updateParams({
-                      sort: event.target.value as CreatorContractSortType,
-                      page: 1,
-                    })
-                  }
-                  style={SELECT_CHEVRON_STYLE}
-                  className={DS_SELECT_CLASS}
-                >
-                  {CREATOR_CONTRACT_SORT_OPTIONS.map(option => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+            <div className="flex items-center gap-2">
+              <select
+                aria-label="정렬"
+                value={params.sort}
+                onChange={event =>
+                  updateParams({
+                    sort: event.target.value as CreatorContractSortType,
+                    page: 1,
+                  })
+                }
+                style={SELECT_CHEVRON_STYLE}
+                className={DS_SELECT_CLASS}
+              >
+                {CREATOR_CONTRACT_SORT_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
 
-                <select
-                  aria-label="표시 건수"
-                  value={params.size}
-                  onChange={event =>
-                    updateParams({ size: Number(event.target.value), page: 1 })
-                  }
-                  style={SELECT_CHEVRON_STYLE}
-                  className={DS_SELECT_CLASS}
-                >
-                  {CREATOR_CONTRACT_PAGE_SIZES.map(size => (
-                    <option key={size} value={size}>
-                      {size}건씩
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <select
+                aria-label="표시 건수"
+                value={params.size}
+                onChange={event =>
+                  updateParams({ size: Number(event.target.value), page: 1 })
+                }
+                style={SELECT_CHEVRON_STYLE}
+                className={DS_SELECT_CLASS}
+              >
+                {CREATOR_CONTRACT_PAGE_SIZES.map(size => (
+                  <option key={size} value={size}>
+                    {size}건씩
+                  </option>
+                ))}
+              </select>
             </div>
-          )}
+          </div>
 
           <ContractTable
             rows={contractList?.content ?? []}
             isLoading={isLoading}
             pageInfo={pageInfo}
-            emptyState={emptyState}
             onRowClick={handleRowClick}
           />
         </div>

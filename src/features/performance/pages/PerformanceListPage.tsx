@@ -1,3 +1,4 @@
+import NoSearchResult from "@/common/components/EmptyState/NoSearchResult"
 import Pagination from "@/common/components/Pagination/Pagination"
 import { usePaginationInfo } from "@/common/hooks/usePaginationInfo"
 import { useParams } from "@/common/hooks/useParams"
@@ -7,7 +8,6 @@ import {
   ListTip,
   LoadFailed,
   NoEndedGroupBuy,
-  NoMatch,
   PerformanceFilters,
   PerformanceKpis,
   PerformanceTable,
@@ -20,7 +20,6 @@ import {
   PERFORMANCE_PAGE_CLASS,
 } from "@/features/performance/components/shared/PerformanceParts"
 import {
-  GROUP_BUY_LIST_PATH,
   PERFORMANCE_DEFAULT_MONTHS,
   PERFORMANCE_INITIAL_PARAMS,
   PERFORMANCE_LIST_PATH,
@@ -91,7 +90,7 @@ export default function PerformanceListPage() {
     onPageChange: page => updateParam("page", page),
   })
 
-  // L2 — 기간 안에 종료 공구가 하나도 없다(서버 판정). KPI 8장은 자리를 지키고 표 · 필터 대신 갈 곳을 준다
+  // L2 — 기간 안에 종료 공구가 하나도 없다(서버 판정). KPI 8장은 자리를 지키고 표 · 필터 대신 빈 화면만 둔다
   const noEnded = summary?.hasAnyEnded === false
   const keyword = params.keyword.trim()
   const breakdown =
@@ -103,12 +102,11 @@ export default function PerformanceListPage() {
       : null
 
   const description = noEnded
-    ? "아직 종료된 공구가 없어요"
+    ? "아직 끝난 공구가 없어요"
     : summary
       ? `종료된 공구의 확정 성과 · ${formatLocalDate(summary.periodFrom)} ~ ${formatLocalDate(summary.periodTo)}`
       : "종료된 공구의 확정 성과"
 
-  const goGroupBuy = () => navigate(GROUP_BUY_LIST_PATH)
   // [초기화] — 상태 · 검색어 두 축을 함께 되돌린다. 기간 · 정렬은 필터가 아니라 보기 옵션이라 둔다
   const resetFilters = () =>
     updateParams({
@@ -148,7 +146,7 @@ export default function PerformanceListPage() {
           <LoadFailed onRetry={retry} />
         </div>
       ) : noEnded ? (
-        <NoEndedGroupBuy onGoGroupBuy={goGroupBuy} />
+        <NoEndedGroupBuy />
       ) : (
         <>
           <PerformanceFilters
@@ -194,7 +192,7 @@ export default function PerformanceListPage() {
                 <Loader2 className="size-5 animate-spin text-sz-n-400" />
               </div>
             ) : rows.length === 0 ? (
-              <NoMatch keyword={keyword} onReset={resetFilters} />
+              <NoSearchResult onReset={resetFilters} />
             ) : (
               <PerformanceTable
                 rows={rows}

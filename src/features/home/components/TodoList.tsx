@@ -198,7 +198,7 @@ function upcomingDescription(item: HomeUpcoming) {
       return "게시물 승인 완료 · 오픈 대기"
     }
     if (item.postStatus === "PENDING_APPROVAL") {
-      return "운영자가 게시물을 검토하고 있어요"
+      return "운영팀이 게시물을 검토하고 있어요"
     }
   }
   return item.description

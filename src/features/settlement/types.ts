@@ -138,8 +138,10 @@ export interface SettlementKpi {
 }
 
 export interface SettlementScheduledKpi extends SettlementKpi {
-  /** 가장 가까운 지급 예정일(보류 건 제외) */
+  /** 가장 가까운 지급 예정일(보류 · 실패 건 제외) */
   nearestDate: string | null
+  /** 그중 지급 실패 · 재지급 예정 건수 */
+  retryCount: number
 }
 
 export interface SettlementReviewingKpi {
@@ -155,7 +157,7 @@ export type SettlementStatusCounts = Record<SettlementStatus, number>
 export interface SettlementSummary {
   /** 누적 수령 — 내 행 PAID · 실지급액 */
   totalPaid: SettlementKpi
-  /** 지급 예정 — 내 행 SCHEDULED · BLOCKED */
+  /** 지급 예정 — 내 행 SCHEDULED · BLOCKED + 지급 실패(재지급 예정) */
   payoutScheduled: SettlementScheduledKpi
   reviewing: SettlementReviewingKpi
   adjusting: { count: number }

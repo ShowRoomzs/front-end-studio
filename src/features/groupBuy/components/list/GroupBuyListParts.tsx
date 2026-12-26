@@ -3,6 +3,7 @@ import Pagination, {
 } from "@/common/components/Pagination/Pagination"
 import { TabCount } from "@/common/components/CountBadge/CountBadge"
 import EmptyState from "@/common/components/EmptyState/EmptyState"
+import NoSearchResult from "@/common/components/EmptyState/NoSearchResult"
 import SanctionHoldBadge from "@/common/components/Suspension/SanctionHoldBadge"
 import { GROUP_BUY_APPROVAL_HOLD_TITLE } from "@/common/constants/suspension"
 import { Button } from "@/components/ui/button"
@@ -17,7 +18,6 @@ import type {
 } from "@/features/groupBuy/types"
 import { cn } from "@/lib/utils"
 import { Loader2 } from "lucide-react"
-import type { ReactNode } from "react"
 import { LIST_TD_CLASS, LIST_TH_CLASS } from "@/common/styles/table"
 
 /**
@@ -86,48 +86,19 @@ export function GroupBuyToolbar(props: {
   )
 }
 
-/**
- * 빈 상태 — 공구가 아예 없으면(A2) 계약 관리로 보내고 연결부터라는 순서를 함께 안내한다.
- * 검색 결과가 없으면 조건 탓임을 밝히고 초기화로 되돌린다.
- */
+/** 빈 상태(A2) — 공구는 운영팀이 만든다. 버튼 없이 기다림만 알린다(AK-30) */
 export function GroupBuyEmptyState(props: {
   hasCondition: boolean
-  tab: CreatorGroupBuyTab
-  keyword: string
   onReset: () => void
-  onGoContracts: () => void
 }) {
-  const { hasCondition, tab, keyword, onReset, onGoContracts } = props
-
-  if (hasCondition) {
-    const tabLabel =
-      GROUP_BUY_TABS.find(item => item.value === tab)?.label ?? "전체"
-    return (
-      <EmptyState
-        title="검색 조건에 맞는 공구가 없어요"
-        description={
-          keyword
-            ? `${tabLabel} 탭에서 “${keyword}”${objectParticle(keyword)} 찾지 못했어요. 다른 탭에는 있을 수 있어요.`
-            : `${tabLabel} 탭에 해당하는 공구가 없어요. 다른 탭에는 있을 수 있어요.`
-        }
-        action={
-          <Button variant="outline" onClick={onReset}>
-            검색 조건 초기화
-          </Button>
-        }
-      />
-    )
+  if (props.hasCondition) {
+    return <NoSearchResult onReset={props.onReset} />
   }
 
   return (
     <EmptyState
       title="아직 공구가 없어요"
-      description="계약이 체결되면 공구가 자동으로 만들어져요"
-      action={
-        <Button variant="outline" onClick={onGoContracts}>
-          계약 관리 열기
-        </Button>
-      }
+      description="계약이 체결되면 운영팀이 공구를 만들어요"
     />
   )
 }
@@ -144,10 +115,9 @@ export function GroupBuyTable(props: {
   rows: Array<CreatorGroupBuyListItem>
   isLoading: boolean
   pageInfo: PaginationProps
-  emptyState: ReactNode
   onRowClick: (row: CreatorGroupBuyListItem) => void
 }) {
-  const { rows, isLoading, pageInfo, emptyState, onRowClick } = props
+  const { rows, isLoading, pageInfo, onRowClick } = props
 
   return (
     <>
@@ -223,14 +193,11 @@ export function GroupBuyTable(props: {
         )}
       </table>
 
-      {rows.length === 0 &&
-        (isLoading ? (
-          <div className="flex justify-center py-12 text-sz-n-400">
-            <Loader2 className="size-5 animate-spin" aria-hidden />
-          </div>
-        ) : (
-          emptyState
-        ))}
+      {rows.length === 0 && isLoading && (
+        <div className="flex justify-center py-12 text-sz-n-400">
+          <Loader2 className="size-5 animate-spin" aria-hidden />
+        </div>
+      )}
 
       {rows.length > 0 && (
         <div className="flex justify-center border-t border-sz-n-200 p-3">
@@ -239,11 +206,4 @@ export function GroupBuyTable(props: {
       )}
     </>
   )
-}
-
-/** 받침 유무로 목적격 조사를 고른다 — 「립밤을」 · 「토너를」 */
-function objectParticle(word: string) {
-  const last = word.charCodeAt(word.length - 1)
-  const isHangul = last >= 0xac00 && last <= 0xd7a3
-  return isHangul && (last - 0xac00) % 28 === 0 ? "를" : "을"
 }

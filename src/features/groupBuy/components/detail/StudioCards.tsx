@@ -676,7 +676,7 @@ export function NoticeCard(props: { detail: Detail }) {
   const clause = notice.reasonClause
     ? SUSPENSION_CLAUSE_TEXT[notice.reasonClause]
     : null
-  const days = notice.businessDaysUntilExecution
+  const appealTerm = `통지 후 ${policy.groupBuySuspensionAppealBusinessDays}영업일`
   return (
     <K3Card title="직권 중단 사전 통지" aside="운영팀 통지" body="flush">
       <K3Group>
@@ -684,16 +684,15 @@ export function NoticeCard(props: { detail: Detail }) {
           {clause ? clause.split("(")[0].trim() : "운영팀 직권 중단"}
         </K3Row>
         <K3Row label="통지">{mdwt(notice.noticedAt)}</K3Row>
-        <K3Row
-          label="집행 예정"
-          sub={days !== null ? `집행까지 ${days}영업일` : undefined}
-        >
+        <K3Row label="집행 예정" sub="소명 기한 다음 영업일">
           {mdwt(notice.executeScheduledAt)}
         </K3Row>
-        <K3Row label="소명 기한" tip="소명은 운영팀 채널 한 곳에서 받아요">
-          {notice.appealDeadlineAt
-            ? mdwt(notice.appealDeadlineAt)
-            : `통지 후 ${policy.groupBuySuspensionAppealBusinessDays}영업일`}
+        <K3Row
+          label="소명 기한"
+          sub={notice.appealDeadlineAt ? appealTerm : undefined}
+          tip="소명은 운영팀 채널 한 곳에서 받아요 · 기한까지 답이 없으면 지금 자료로 판단해요"
+        >
+          {notice.appealDeadlineAt ? mdwt(notice.appealDeadlineAt) : appealTerm}
         </K3Row>
       </K3Group>
       <RowsFoot>

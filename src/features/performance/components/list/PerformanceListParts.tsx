@@ -426,44 +426,15 @@ export function ListTip() {
   )
 }
 
-/** 시안 L2 — 표 · 필터 대신 갈 곳을 준다(제목 + 설명 + 행동 하나) */
-export function NoEndedGroupBuy(props: { onGoGroupBuy: () => void }) {
+/** 시안 L2 — 표 · 필터 대신 기다림만 알린다(버튼 없음 · AK-30) */
+export function NoEndedGroupBuy() {
   return (
-    <div className="rounded-[8px] border border-sz-n-200 bg-white p-4">
+    <div className="rounded-[8px] border border-sz-n-200 bg-white">
       <EmptyState
         title="아직 집계된 성과가 없어요"
-        description={
-          <>
-            공구가 끝나고 주문 처리가 마무리되면 여기에 쌓여요 · 진행 중인
-            공구는 <B>공구 관리</B>에서 확인해요
-          </>
-        }
-        action={
-          <Btn variant="secondary" onClick={props.onGoGroupBuy}>
-            공구 관리로 이동
-          </Btn>
-        }
+        description="공구가 끝나고 주문 처리가 마무리되면 여기에 쌓여요"
       />
     </div>
-  )
-}
-
-/** 종료 공구는 있는데 검색 조건에 맞는 행이 없을 때(시안에 없는 상태 — 정산 관리와 같은 꼴) */
-export function NoMatch(props: { keyword: string; onReset: () => void }) {
-  return (
-    <EmptyState
-      title="검색 조건에 맞는 공구가 없어요"
-      description={
-        props.keyword
-          ? `“${props.keyword}”에 해당하는 공구명 · 브랜드명이 없어요. 상태 조건도 함께 확인해 주세요.`
-          : "선택한 상태에 해당하는 공구가 없어요."
-      }
-      action={
-        <Btn variant="secondary" onClick={props.onReset}>
-          검색 조건 초기화
-        </Btn>
-      }
-    />
   )
 }
 
