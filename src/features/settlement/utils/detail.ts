@@ -67,52 +67,48 @@ export const myPayoutRow = (
   detail.payouts.rows.find(row => row.payee === "CREATOR") ?? null
 
 /**
- * 내 몫 지급 실패(시안 10 L3 · D7 · Z-8) — 상태는 서비스가 내 행 기준으로 맞춰 두었다(`utils/status.ts`).
- * 금액 · 사유 · 날짜는 서버 `payoutFailure`(61 5-2 · 아직 없음)를 먼저 쓰고, 없으면 내 지급 행 금액 · 예정일로 그린다.
- * 사유는 지금 서버가 내리지 않아 개발 서버만 목업 문구를 넣고 배포본은 줄을 그리지 않는다.
+ * 내 몫 지급 실패(시안 10 L3 · D7 · Z-8) — 상태 · 블록 모두 서버가 내 몫 기준으로 준다(`payoutFailure` · 61 5-2).
+ * 블록이 비어 오는 드문 경우(옛 데이터)만 내 지급 행 금액 · 예정일로 그리고 사유 줄은 그리지 않는다.
  */
 export function payoutFailureOf(detail: SettlementDetail) {
   if (detail.settlement.status !== "PAYOUT_FAILED") return null
+  const failure = detail.payoutFailure
+  if (failure) {
+    return {
+      amount: failure.amount,
+      reason: failure.reasonLabel,
+      failedAt: failure.failedAt,
+    }
+  }
   const mine = myPayoutRow(detail)
-  const failure = detail.payoutFailure ?? null
   return {
-    amount:
-      failure?.amount ?? mine?.amount ?? detail.breakdown.creatorPayoutAmount,
-    reason:
-      failure?.reasonLabel ??
-      (import.meta.env.DEV ? "예금주와 계좌가 맞지 않음(개발 목업)" : null),
-    /** 입금이 돌아온 날 — 서버 값이 없으면 내 행의 지급 예정일(그날 보냈다가 돌아왔다) */
-    failedAt: failure?.failedAt ?? mine?.date ?? null,
+    amount: mine?.amount ?? detail.breakdown.creatorPayoutAmount,
+    reason: null,
+    failedAt: mine?.date ?? null,
   }
 }
 
 /**
- * 현금영수증을 지급 뒤에 내는 순서인가(12.11 대표 결정 · 시안 10 rev.7 D6 ~ D6c · 요청서 S).
- * 지금 서버(12-20 main)는 아직 확인 후 지급(옛 순서)이라 지급 전 건은 옛 흐름으로, 이미 지급된 건은 새 흐름으로 그린다.
+ * 현금영수증 단계인가 — 현금영수증은 **내 몫 지급 뒤에** 발급 · 제출한다(12.11 대표 결정 · 시안 10 rev.7 D6 ~ D6c ·
+ * 서버 12-23 배포 S-1 ~ S-3). 지급 전에는 제출 칸을 열지 않는다(문서가 없어 서버가 409).
  */
 export function isReceiptAfterPayout(detail: SettlementDetail) {
-  if (!isCashReceipt(detail) || !detail.timeline.paidAt) return false
-  const submittedAt = detail.cashReceipt?.submittedAt
-  return !submittedAt || toTime(submittedAt) >= toTime(detail.timeline.paidAt)
+  return isCashReceipt(detail) && !!detail.timeline.paidAt
 }
 
-/** 지급 예정일 기준(Z-11 · AA-10) — 「자동 확정일 + 3영업일」 · 「합의로 확정된 날 + 3영업일」 · 「발행 확인일 + 3영업일」 */
-export function payoutBasisText(
-  detail: SettlementDetail,
-  businessDays: number
-) {
-  const { status } = detail.settlement
-  const basis = detail.timeline.payoutDueBasis
-  const tail = ` + ${businessDays}영업일`
-  if (basis === "AGREED" || (!basis && status === "ADJUSTING")) {
-    return `합의로 확정된 날${tail}`
-  }
-  if (basis === "TAX_INVOICE_VERIFIED") return `발행 확인일${tail}`
-  if (basis === "AUTO_CONFIRMED" || status === "REVIEWING") {
-    return `자동 확정일${tail}`
-  }
-  return null
+/** 옛 규칙(12-23 배포 전 · 확정 때 요청)으로 지급 전에 이미 올린 현금영수증 — 이력에 「발급 요청」을 붙이지 않는다 */
+const submittedBeforePayout = (detail: SettlementDetail) => {
+  const submittedAt = detail.cashReceipt?.submittedAt
+  const paidAt = detail.timeline.paidAt
+  return !!submittedAt && !!paidAt && toTime(submittedAt) < toTime(paidAt)
 }
+
+/**
+ * 지급 예정일 기준 문장(Z-11 · AA-10) — 서버 `payoutForecast.sentence`(「자동 확정일 + 3영업일」 · 「합의로 확정된 날
+ * + 3영업일」 · 「발행 확인일 + 3영업일」). 지급 완료 · 실패면 null
+ */
+export const payoutBasisText = (detail: SettlementDetail) =>
+  detail.payoutForecast?.sentence ?? null
 
 /** 확인 기간이 끝나기 전(조정 요청 · 협의) — 금액이 아직 바뀔 수 있다 */
 export const isBeforeConfirm = (detail: SettlementDetail) =>
@@ -230,11 +226,7 @@ export function buildHistory(detail: SettlementDetail) {
   if (timeline.confirmedAt) {
     const base = CONFIRM_HISTORY_LABEL[timeline.confirmReason ?? "AUTO"]
     entries.push({
-      label: taxInvoice
-        ? `${base} · 발행 요청`
-        : cash && !afterPayout
-          ? `${base} · 발급 요청`
-          : base,
+      label: taxInvoice ? `${base} · 발행 요청` : base,
       at: timeline.confirmedAt,
     })
   }
@@ -305,7 +297,10 @@ export function buildHistory(detail: SettlementDetail) {
   if (timeline.paidAt) {
     entries.push({
       // D6 — 지급 뒤 현금영수증(12.11 순서)
-      label: afterPayout ? "지급 완료 · 현금영수증 발급 요청" : "지급 완료",
+      label:
+        afterPayout && !submittedBeforePayout(detail)
+          ? "지급 완료 · 현금영수증 발급 요청"
+          : "지급 완료",
       at: timeline.paidAt,
     })
   }
@@ -422,56 +417,21 @@ export function buildSteps(detail: SettlementDetail): Array<StepEntry> {
   }
 
   if (isCashReceipt(detail)) {
-    const receipt = detail.cashReceipt
-    const state = receipt?.cardStatus
-    const auto = receipt?.confirmedBy === "AUTO"
-    steps.push({
-      label: "현금영수증 제출",
-      meta:
-        state === "PENDING_INPUT"
-          ? "지금"
-          : state === "REJECTED"
-            ? "다시 제출"
-            : receipt?.submittedAt
-              ? formatMonthDay(receipt.submittedAt)
-              : "—",
-      state:
-        state === "SUBMITTED" || state === "VERIFIED"
-          ? "done"
-          : state === "PENDING_INPUT" || state === "REJECTED"
-            ? "current"
-            : "todo",
-    })
-    steps.push({
-      label: "브랜드 확인",
-      meta:
-        state === "SUBMITTED"
-          ? receipt?.autoConfirmAt
-            ? `${formatMonthDay(receipt.autoConfirmAt)}까지 · 지나면 자동`
-            : "확인 중"
-          : state === "VERIFIED"
-            ? `${formatMonthDay(receipt?.confirmedAt ?? null)}${auto ? " 자동" : ""}`
-            : "—",
-      state:
-        state === "VERIFIED"
-          ? "done"
-          : state === "SUBMITTED"
-            ? "current"
-            : "todo",
-    })
+    // 지급 전(12-23 서버 · S-1) — 정산 확인 → 지급 → 현금영수증 제출(지급 뒤) → 브랜드 확인
     steps.push(
       status === "PAYOUT_FAILED"
         ? { label: "지급 실패", meta: "재지급 예정", state: "failed" }
         : {
             label: "지급",
-            meta: paid
-              ? formatMonthDay(timeline.paidAt)
-              : state === "VERIFIED" && timeline.payoutDueDate
+            meta:
+              !reviewing && !adjusting && timeline.payoutDueDate
                 ? `${formatMonthDay(timeline.payoutDueDate)} 예정`
                 : "—",
-            state: paid || state === "VERIFIED" ? "current" : "todo",
+            state: reviewing || adjusting ? "todo" : "current",
           }
     )
+    steps.push({ label: "현금영수증 제출", meta: "지급 뒤", state: "todo" })
+    steps.push({ label: "브랜드 확인", meta: "—", state: "todo" })
     return steps
   }
 

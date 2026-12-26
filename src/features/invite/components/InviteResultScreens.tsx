@@ -14,10 +14,8 @@ import {
   inviteTitleClass,
 } from "@/features/invite/styles"
 import type { InviteDetail } from "@/features/invite/types/invite"
-import {
-  formatInviteDate,
-  withSubjectParticle,
-} from "@/features/invite/utils/formatInvite"
+import { withSubjectParticle } from "@/features/invite/utils/formatInvite"
+import { inviteReplyValue, mmddOf } from "@/features/invite/utils/inviteView"
 import { cn } from "@/lib/utils"
 
 /** 시안 `.steps` 한 줄 — 끝남(d) · 지금(c) · 앞으로 */
@@ -99,7 +97,8 @@ export function InviteAppliedScreen({
           {invite.brand.name} · {invite.title}
         </div>
         <p className={cn(inviteFineClass, "mt-0")}>
-          심사 중에 회신 기한({formatInviteDate(invite.replyDeadline)})이 지나도
+          심사 중에 회신 기한
+          {invite.replyDeadline && `(${mmddOf(invite.replyDeadline)})`}이 지나도
           괜찮아요.{" "}
           <b className="font-semibold text-sz-n-700">승인된 날부터 3일</b> 동안
           답할 수 있어요
@@ -171,7 +170,7 @@ export function InviteJoinedScreen({
           { label: "제안서", value: invite.title },
           {
             label: "회신 기한",
-            value: `${formatInviteDate(invite.replyDeadline)}까지`,
+            value: inviteReplyValue(invite),
           },
         ]}
       />
@@ -202,21 +201,6 @@ export function InviteClosedScreen({
           : "회신 기한이 지났거나 브랜드가 제안을 거둬들였어요."
       }
       invite={invite}
-    />
-  )
-}
-
-/**
- * 배포본 — 로그인 없는 초대 API가 서버에 생기기 전까지 QR · 링크로 들어오면 이 화면만 보인다.
- * I7과 같은 틀(서버를 부르지 않는다).
- */
-export function InvitePreparingScreen() {
-  return (
-    <InfoScreen
-      brandImageUrl={null}
-      title="제안 링크를 준비하고 있어요"
-      lead="곧 이 링크에서 브랜드가 보낸 제안을 볼 수 있어요."
-      invite={null}
     />
   )
 }
@@ -252,7 +236,7 @@ function InfoScreen({
             { label: "제안서", value: invite.title },
             {
               label: "회신 기한",
-              value: formatInviteDate(invite.replyDeadline),
+              value: inviteReplyValue(invite),
             },
           ]}
         />

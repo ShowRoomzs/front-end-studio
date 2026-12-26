@@ -47,7 +47,7 @@ export default function ContractConditions(props: {
     null
   const evidence = evidenceOf(settlement, currentEvidence)
   const triggerLabel = fixedFeeTriggerLabel(fixedFee)
-  // 게시 유지 · 샘플(시안 06 rev.10 · 요청서 AC) — 서버에 칸이 생기기 전에는 개발 서버만 목업, 배포본은 줄을 숨긴다
+  // 게시 유지 · 샘플(시안 06 rev.10 · 요청서 AC) — 서버 값 · 배포 전 옛 계약(null)은 줄을 숨긴다
   const retentionDays = postRetentionDaysOf(content)
   const sample = sampleOf(content)
 

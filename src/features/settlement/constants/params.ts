@@ -25,8 +25,7 @@ export const SETTLEMENT_QUERY_KEYS = {
 export const SETTLEMENT_SUMMARY_POLL_INTERVAL = 30_000
 
 /**
- * 상태 문구 — 칩 · 표 · 상세 배지가 같은 말을 쓴다(시안 10 rev.10). 서버 라벨과 같되 PAYOUT_FAILED만 서버가 아직
- * 「분배 실패」라 화면 이름 「지급 실패」로 바꿔 둔다(1220 Z-8 ① · 서버 라벨 변경은 61 5-2).
+ * 상태 문구 — 상태 칩(행이 없어 라벨을 받을 데가 없다)이 쓴다. 서버 `partyLabel`과 같은 말(지급 실패 포함 · 시안 10 rev.10).
  */
 export const SETTLEMENT_STATUS_LABEL: Record<SettlementStatus, string> = {
   REVIEWING: "정산 확인 중",
@@ -38,7 +37,7 @@ export const SETTLEMENT_STATUS_LABEL: Record<SettlementStatus, string> = {
 
 /**
  * 상태 배지 톤(DS v1.4 상태 배지 사전 · 1220 1장) — 정상 진행 · 대기 = 정보(파랑) · 지급 완료 = 성공 · 조정 협의 =
- * 경고 · 「지급 실패」만 위험. 서버는 지급 예정을 NEUTRAL로 내려 화면이 덮는다(Y-17 · 시안 10 rev.8 ②).
+ * 경고 · 「지급 실패」만 위험. 서버는 지급 예정을 아직 NEUTRAL로 내려 화면이 덮는다(Y-17 · 시안 10 rev.8 ② · `utils/status.ts`).
  */
 export const SETTLEMENT_STATUS_TONE: Record<SettlementStatus, SettlementTone> =
   {

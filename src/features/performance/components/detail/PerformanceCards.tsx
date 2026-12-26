@@ -13,17 +13,12 @@ import type {
   CreatorPerformanceFunnel,
   CreatorPerformanceHeader,
   CreatorPerformanceSales,
-  DailyContentMetric,
-  HourlyContentMetric,
+  PerformanceDay,
   PostBlock,
 } from "@/features/performance/types"
 import {
   NOT_READY,
   ageGenderCounts,
-  contentDaily,
-  contentHourly,
-  postMeta,
-  productOptions,
 } from "@/features/performance/utils/devFill"
 import {
   DASH,
@@ -371,18 +366,27 @@ function ChartTitle(props: { children: ReactNode }) {
   )
 }
 
-/** 차트 자리 — 서버 값이 없는 배포본은 「준비 중」(가짜 숫자를 그리지 않는다) */
-function ChartNotReady() {
+/** 차트 자리 — 서버가 준 날짜가 하나도 없을 때 */
+function ChartEmpty() {
   return (
     <p className="m-0 rounded-[6px] border border-dashed border-sz-n-300 px-5 py-4 text-center text-[12px] text-sz-n-500">
-      {NOT_READY}
+      집계된 기록이 없어요
     </p>
   )
 }
 
-/** 시안 `.cd` — 날짜별 조회(56px 막대) · 아래 날짜 · 주문 건수 */
-function DailyBars({ days }: { days: Array<DailyContentMetric> }) {
-  const max = Math.max(0, ...days.map(day => day.postViews))
+/**
+ * 시안 `.cd` — 날짜별 조회(56px 막대) · 아래 날짜 · 주문 건수. 주문은 게시물에서 이어진 주문(`postOrders`).
+ * 게시물 조회 기록이 남지 않은 옛 공구(`postViewsAvailable` false)는 조회 칸이 「—」이고 막대는 주문으로 그린다.
+ */
+function DailyBars(props: {
+  days: Array<PerformanceDay>
+  viewsAvailable: boolean
+}) {
+  const { days, viewsAvailable } = props
+  const barValue = (day: PerformanceDay) =>
+    viewsAvailable ? (day.postImpressions ?? 0) : day.postOrders
+  const max = Math.max(0, ...days.map(barValue))
   return (
     <div
       className="grid gap-1.5"
@@ -394,22 +398,28 @@ function DailyBars({ days }: { days: Array<DailyContentMetric> }) {
           className="flex min-w-0 flex-col items-center gap-1 text-center"
         >
           <span className="text-[11px] tabular-nums text-sz-n-700">
-            {formatNumber(day.postViews)}
+            {day.postImpressions === null
+              ? DASH
+              : formatNumber(day.postImpressions)}
           </span>
           <span className="flex h-14 w-full max-w-7 items-end">
             <i
               className="block w-full rounded-t-[3px] bg-sz-accent-500 opacity-85"
               style={{
-                height: `${Math.max(2, barWidth(day.postViews, max))}%`,
+                height: `${Math.max(2, barWidth(barValue(day), max))}%`,
               }}
-              title={`${dayjs(day.date).format("MM.DD")} · 조회 ${formatNumber(day.postViews)}회`}
+              title={
+                viewsAvailable
+                  ? `${dayjs(day.date).format("MM.DD")} · 조회 ${formatNumber(day.postImpressions ?? 0)}회`
+                  : `${dayjs(day.date).format("MM.DD")} · 주문 ${formatNumber(day.postOrders)}건`
+              }
             />
           </span>
           <span className="text-[11px] text-sz-n-500">
             {dayjs(day.date).format("MM.DD")}
           </span>
           <span className="text-[11px] tabular-nums text-sz-n-600">
-            {formatNumber(day.orders)}건
+            {formatNumber(day.postOrders)}건
           </span>
         </div>
       ))}
@@ -456,15 +466,36 @@ function HourBars(props: {
   )
 }
 
-/** 시안 `.ch-w` — 시간대별 조회 · 주문, ‹ › 로 날짜를 넘긴다 */
-function HourlyChart({ days }: { days: Array<HourlyContentMetric> }) {
+/** 24칸 — 서버가 빠진 시를 주지 않아도 0 ~ 23시를 채운다 */
+function hourValues(
+  day: PerformanceDay,
+  pick: (hour: PerformanceDay["hours"][number]) => number
+) {
+  const values = Array.from({ length: 24 }, () => 0)
+  for (const hour of day.hours) {
+    if (hour.hour >= 0 && hour.hour < 24) values[hour.hour] = pick(hour)
+  }
+  return values
+}
+
+/**
+ * 시안 `.ch-w` — 시간대별 조회 · 주문, ‹ › 로 날짜를 넘긴다. 주문은 게시물에서 이어진 주문(`postOrders`).
+ * 게시물 조회 기록이 없는 옛 공구는 조회 줄을 그리지 않는다.
+ */
+function HourlyChart(props: {
+  days: Array<PerformanceDay>
+  viewsAvailable: boolean
+}) {
+  const { days, viewsAvailable } = props
   const [index, setIndex] = useState(0)
   const day = days[Math.min(index, days.length - 1)]
   const date = dayjs(day.date)
-  const views = day.views.reduce((a, b) => a + b, 0)
-  const orders = day.orders.reduce((a, b) => a + b, 0)
-  const viewPeak = peakHour(day.views)
-  const orderPeak = peakHour(day.orders)
+  const hourViews = hourValues(day, hour => hour.postImpressions ?? 0)
+  const hourOrders = hourValues(day, hour => hour.postOrders)
+  const views = hourViews.reduce((a, b) => a + b, 0)
+  const orders = hourOrders.reduce((a, b) => a + b, 0)
+  const viewPeak = viewsAvailable ? peakHour(hourViews) : null
+  const orderPeak = peakHour(hourOrders)
   const navButton =
     "inline-flex size-6 cursor-pointer items-center justify-center rounded-[4px] border border-sz-n-200 bg-white text-sz-n-700 disabled:cursor-default disabled:opacity-40"
   return (
@@ -496,8 +527,12 @@ function HourlyChart({ days }: { days: Array<HourlyContentMetric> }) {
         </span>
       </ChartTitle>
       <div className="mb-2 text-[12px] text-sz-n-700 [&_b]:font-semibold [&_b]:text-sz-n-900">
-        조회 <b>{formatNumber(views)}회</b> · 주문{" "}
-        <b>{formatNumber(orders)}건</b>
+        {viewsAvailable && (
+          <>
+            조회 <b>{formatNumber(views)}회</b> ·{" "}
+          </>
+        )}
+        주문 <b>{formatNumber(orders)}건</b>
         {viewPeak !== null && orderPeak !== null && (
           <>
             {" "}
@@ -505,21 +540,29 @@ function HourlyChart({ days }: { days: Array<HourlyContentMetric> }) {
             많았어요
           </>
         )}
+        {!viewsAvailable && orderPeak !== null && (
+          <>
+            {" "}
+            · 주문은 <b>{orderPeak}시</b>에 가장 많았어요
+          </>
+        )}
       </div>
+      {viewsAvailable && (
+        <div className="mb-1.5 flex items-end gap-2">
+          <span className="w-7 shrink-0 text-[11px] text-sz-n-500">조회</span>
+          <HourBars
+            values={hourViews}
+            unit="회"
+            heightClass="h-14"
+            barClass="bg-sz-accent-100"
+            peakClass="bg-sz-accent-500"
+          />
+        </div>
+      )}
       <div className="flex items-end gap-2">
-        <span className="w-7 shrink-0 text-[11px] text-sz-n-500">조회</span>
-        <HourBars
-          values={day.views}
-          unit="회"
-          heightClass="h-14"
-          barClass="bg-sz-accent-100"
-          peakClass="bg-sz-accent-500"
-        />
-      </div>
-      <div className="mt-1.5 flex items-end gap-2">
         <span className="w-7 shrink-0 text-[11px] text-sz-n-500">주문</span>
         <HourBars
-          values={day.orders}
+          values={hourOrders}
           unit="건"
           heightClass="h-9"
           barClass="bg-sz-n-200"
@@ -540,8 +583,8 @@ function HourlyChart({ days }: { days: Array<HourlyContentMetric> }) {
 
 /**
  * 콘텐츠 성과(1220 · 공구 게시물 1건 · 쇼룸 안 지표) — 게시물 미리보기 줄 · 조회 → 상품 상세 이동 → 주문 ·
- * 날짜별 · 시간대별 조회 · 주문. 제목 · 등록 시각 · 날짜별 · 시간대별은 서버에 아직 없어(AD A · B · C)
- * 개발 서버만 목업 · 배포본은 「준비 중」(`utils/devFill.ts`). 공유는 앱에 이벤트가 없어 뺐다.
+ * 날짜별 · 시간대별 조회 · 주문. 제목 · 등록 시각 · 노출 기간은 `traffic.post.info`, 날짜별 · 시간대별은
+ * `daily`(서버 · 설계서 63 A · B · C). 공유는 앱에 이벤트가 없어 뺐다.
  */
 export function PostCard({ detail }: { detail: CreatorPerformanceDetail }) {
   const post: PostBlock | null = detail.traffic.post
@@ -554,9 +597,9 @@ export function PostCard({ detail }: { detail: CreatorPerformanceDetail }) {
       </K3Card>
     )
   }
-  const meta = postMeta(detail)
-  const daily = contentDaily(detail)
-  const hourly = contentHourly(detail)
+  const { info } = post
+  const days = detail.daily.days
+  const viewsAvailable = detail.daily.postViewsAvailable
   const conclusion =
     post.productViewRate === null ? undefined : (
       <>
@@ -568,7 +611,10 @@ export function PostCard({ detail }: { detail: CreatorPerformanceDetail }) {
     `고유 조회 ${formatNumber(post.uniqueViewers)}명`,
     `좋아요 ${formatNumber(post.likes)}`,
     "주문은 게시물에서 이어진 주문만 세요",
-    hourly ? "시간대 막대에 올리면 숫자가 보여요" : null,
+    days.length > 0 && !viewsAvailable
+      ? "이 공구는 날짜별 조회 기록이 남아 있지 않아요"
+      : null,
+    days.length > 0 ? "시간대 막대에 올리면 숫자가 보여요" : null,
   ].filter(Boolean)
 
   return (
@@ -580,17 +626,13 @@ export function PostCard({ detail }: { detail: CreatorPerformanceDetail }) {
       <div className="mb-3 flex items-center justify-between gap-3 rounded-[6px] bg-sz-n-50 px-3 py-2.5">
         <div className="flex min-w-0 flex-col gap-0.5">
           <b className="truncate text-[13px] font-semibold text-sz-n-900">
-            {meta?.title ?? "공구 게시물"}
+            {info.title || "공구 게시물"}
           </b>
           <span className="text-[12px] text-sz-n-500">
-            {meta?.postedAt
-              ? `${parseServerDateTime(meta.postedAt).format("MM.DD HH:mm")} 등록 · `
+            {info.publishedAt
+              ? `${parseServerDateTime(info.publishedAt).format("MM.DD HH:mm")} 등록 · `
               : ""}
-            {formatPeriod(
-              detail.groupBuy.periodStartAt,
-              detail.groupBuy.periodEndAt
-            )}{" "}
-            노출
+            {formatPeriod(info.exposedFrom, info.exposedTo)} 노출
           </span>
         </div>
         {/* 게시물 주소(딥링크)는 서버가 아직 주지 않는다 — 생기면 연결 */}
@@ -616,17 +658,17 @@ export function PostCard({ detail }: { detail: CreatorPerformanceDetail }) {
         small={formatRate(post.orderRate)}
       />
       <ChartTitle>날짜별 조회 · 주문</ChartTitle>
-      {daily && daily.length > 0 ? (
-        <DailyBars days={daily} />
+      {days.length > 0 ? (
+        <DailyBars days={days} viewsAvailable={viewsAvailable} />
       ) : (
-        <ChartNotReady />
+        <ChartEmpty />
       )}
-      {hourly && hourly.length > 0 ? (
-        <HourlyChart days={hourly} />
+      {days.length > 0 ? (
+        <HourlyChart days={days} viewsAvailable={viewsAvailable} />
       ) : (
         <>
           <ChartTitle>시간대별 조회 · 주문</ChartTitle>
-          <ChartNotReady />
+          <ChartEmpty />
         </>
       )}
       <K3Note>{foot.join(" · ")}</K3Note>
@@ -651,7 +693,8 @@ function percentOf(part: number, whole: number) {
 /**
  * 상품 · 옵션별 성과(1220) — 판매 수량 비중 막대(`.pq`) + 상품 줄 아래 옵션 줄(「└ 옵션」 · 상품 안 %).
  * 리워드율은 상품마다 다르다(단일 율을 만들지 않는다). 상품별 값은 계약 기준이고, 합의 차액은
- * 공구 단위라 상품에 나누지 않는다(D4). 옵션 줄은 서버에 없어(AD J) 개발 서버만 목업 · 배포본은 상품 줄만.
+ * 공구 단위라 상품에 나누지 않는다(D4). 옵션 줄은 서버 `ProductRow.options`(설계서 63 J · 옵션이 하나뿐이면 [])
+ * — 옵션 리워드율은 상품의 율이다.
  */
 export function ProductsCard(props: {
   sales: CreatorPerformanceSales
@@ -663,19 +706,19 @@ export function ProductsCard(props: {
     rows.reduce((total, row) => total + pick(row), 0)
   const rewardTotal = sales.contractRewardAmount ?? sum(row => row.rewardAmount)
   const quantityTotal = sum(row => row.confirmedQuantity)
-  const options = rows.map((row, index) => productOptions(row, index))
+  const options = rows.map(row => row.options)
   const ranked = rows
     .map((row, index) => ({ row, index }))
     .sort((a, b) => b.row.confirmedQuantity - a.row.confirmedQuantity)
   const top = ranked[0] ?? null
   const contractBasis = adjusting || sales.adjustmentDelta !== null
-  const anyOptions = options.some(list => list !== null && list.length > 0)
+  const anyOptions = options.some(list => list.length > 0)
 
   let conclusion: ReactNode
   if (top && quantityTotal > 0) {
     const topOptions = options[top.index]
     const optionClause =
-      topOptions && topOptions.length > 1
+      topOptions.length > 1
         ? `였고, 그 안에서는 ${topOptions
             .map(
               option =>
@@ -776,19 +819,24 @@ export function ProductsCard(props: {
                   </b>
                 </td>
               </tr>
-              {options[index]?.map(option => (
-                <tr key={`${row.productId}-${option.optionName}`}>
+              {options[index].map(option => (
+                <tr
+                  key={`${row.productId}-${option.variantId ?? option.optionName}`}
+                >
                   <td className={cn(TB_TD, "whitespace-nowrap")}>
                     <span className="pl-3 text-sz-n-600">
                       └ {option.optionName}
                     </span>{" "}
                     <span className="text-[12px] text-sz-n-500">
-                      {option.extraPrice >= 0 ? "+" : "−"}
-                      {formatWon(Math.abs(option.extraPrice))} · 상품 안{" "}
-                      {percentOf(
-                        option.confirmedQuantity,
-                        row.confirmedQuantity
-                      )}
+                      {option.extraPrice !== null &&
+                        `${option.extraPrice >= 0 ? "+" : "−"}${formatWon(Math.abs(option.extraPrice))} · `}
+                      상품 안{" "}
+                      {option.ratioInProduct !== null
+                        ? Math.round(option.ratioInProduct)
+                        : percentOf(
+                            option.confirmedQuantity,
+                            row.confirmedQuantity
+                          )}
                       %
                     </span>
                   </td>
@@ -803,7 +851,7 @@ export function ProductsCard(props: {
                     {formatWon(option.confirmedAmount)}
                   </td>
                   <td className={cn(TB_TD, TB_R)}>
-                    {formatRewardRate(option.rewardRate)}
+                    {formatRewardRate(row.rewardRate)}
                   </td>
                   <td className={cn(TB_TD, TB_R, dim)}>
                     {formatWon(option.rewardAmount)}

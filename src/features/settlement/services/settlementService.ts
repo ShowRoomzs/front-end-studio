@@ -25,7 +25,6 @@ import {
 import {
   normalizeDetail,
   normalizeListItem,
-  normalizeSummary,
 } from "@/features/settlement/utils/status"
 import axios from "axios"
 
@@ -167,7 +166,7 @@ export const settlementService = {
       BASE_URL,
       { params: toListSearchParams(params) }
     )
-    // 현금영수증 제출 기한 · 미제출(12.22 S-4 · 행의 `cashReceipt` 묶음) — 서버 값이 없어 개발 서버만 목업(utils/cashReceiptDue.ts)
+    // 현금영수증 제출 기한 · 미제출(1222 S-4 · 행의 `cashReceipt`)은 서버 값 — 개발 서버 `?mock=l4`만 미리보기
     return {
       ...data,
       content: withDevCashReceiptList(data.content.map(normalizeListItem)),
@@ -179,7 +178,7 @@ export const settlementService = {
     const { data } = await apiInstance.get<SettlementSummary>(
       `${BASE_URL}/summary`
     )
-    return normalizeSummary(data)
+    return data
   },
 
   getDetail: async (settlementId: number) => {
@@ -234,7 +233,8 @@ export const settlementService = {
 
   /**
    * 현금영수증 파일 제출(시안 D6 · D6b · 12.10) — 세금계산서와 같은 업로드 규칙 · 확인은 브랜드(제출일 + 2영업일
-   * 끝까지 반려가 없으면 자동 확인). 409 `SETTLEMENT_CASH_RECEIPT_NOT_REQUIRED` · `SETTLEMENT_TAX_INVOICE_NOT_OPEN`.
+   * 끝까지 반려가 없으면 자동 확인). 문서는 내 몫 지급 완료 때 생겨서 지급 전 제출은 409 `SETTLEMENT_TAX_INVOICE_NOT_OPEN`
+   * (1220 S-1 · 화면은 지급 뒤에만 제출 칸을 연다) · 409 `SETTLEMENT_CASH_RECEIPT_NOT_REQUIRED`. 기한이 지나도 제출된다.
    */
   submitCashReceipt: (settlementId: number, body: EvidenceSubmitBody) =>
     submitEvidence<CashReceiptSubmitResponse>(

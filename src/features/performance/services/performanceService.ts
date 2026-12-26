@@ -3,7 +3,6 @@ import { mockScenario } from "@/common/utils/devMock"
 import { paramsToSearchParams } from "@/common/utils/paramsToSearchParams"
 import {
   CREATOR_PERFORMANCE_SORTS,
-  CREATOR_PERFORMANCE_STATUSES,
   PERFORMANCE_MONTHS,
   type CreatorPerformanceDetail,
   type CreatorPerformanceListPage,
@@ -72,22 +71,18 @@ export function toMonths(value: unknown) {
 
 /**
  * 칩 3종이 전부 켜진 기본 화면 = status 생략(서버 「비면 전체」). 주소에 남은 옛 값은 버린다 — 서버가 400을 낸다.
- * 정산 완료를 고르면 지급 실패도 함께 보낸다 — 화면은 둘을 「정산 완료」 하나로 본다(Z-8 ⑤ · `utils/status.ts`).
+ * 서버(back-end main 5fe54620 `CreatorPerformanceStatus`)는 3종만 받는다 — 지급 실패는 이미 「정산 완료」에 들어 있고,
+ * PAYOUT_FAILED를 보내면 400이다(1220 8-1 · Z-8 ⑤).
  */
 function toListSearchParams(params: PerformanceListParams) {
   const picked = ([] as Array<string>).concat(params.status)
   const visible = VISIBLE_PERFORMANCE_STATUSES.filter(status =>
     picked.includes(status)
   )
-  const selected = CREATOR_PERFORMANCE_STATUSES.filter(
-    status =>
-      visible.includes(status) ||
-      (status === "PAYOUT_FAILED" && visible.includes("SETTLED"))
-  )
   return paramsToSearchParams({
     months: toMonths(params.months),
     status:
-      visible.length === VISIBLE_PERFORMANCE_STATUSES.length ? [] : selected,
+      visible.length === VISIBLE_PERFORMANCE_STATUSES.length ? [] : visible,
     keyword: params.keyword.trim(),
     sort: (CREATOR_PERFORMANCE_SORTS as ReadonlyArray<string>).includes(
       params.sort
@@ -158,6 +153,60 @@ export const performanceService = {
         }
       )
     ),
+
+  /**
+   * 성과 보고서 PDF(설계서 63) — 서버가 그 자리에서 만들어 내려 준다(몇 초). 상세 `reportAvailable`이 참일 때만 부른다.
+   * 정산 완료 전 409 `PERFORMANCE_REPORT_NOT_READY` · 진행 중 409 `PERFORMANCE_NOT_READY` · 생성 실패 503
+   * `PERFORMANCE_REPORT_GENERATION_FAILED`. 서버 파일명 `SHOWROOMZ_성과보고서_{공구번호}.pdf`.
+   */
+  downloadReport: async (groupBuyId: number, groupBuyNumber: string) => {
+    try {
+      const response = await apiInstance.get<Blob>(
+        `${BASE_URL}/${groupBuyId}/report`,
+        { responseType: "blob", suppressErrorToast: true }
+      )
+      saveBlob(
+        response.data,
+        filenameFrom(
+          response.headers["content-disposition"] as string | undefined,
+          `SHOWROOMZ_성과보고서_${groupBuyNumber}.pdf`
+        )
+      )
+    } catch (error) {
+      throw await withJsonErrorBody(error)
+    }
+  },
+}
+
+/** 서버 파일명(`filename*=UTF-8''…`)을 먼저 — 헤더가 없으면 서버 규칙과 같은 이름 */
+function filenameFrom(disposition: string | undefined, fallback: string) {
+  const match = disposition?.match(/filename\*=UTF-8''([^;]+)/i)
+  return match ? decodeURIComponent(match[1]) : fallback
+}
+
+function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement("a")
+  anchor.href = url
+  anchor.download = filename
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
+}
+
+/** blob으로 받은 오류 본문(JSON)을 읽어 `performanceErrorInfo`가 코드 · 문구를 보게 한다 */
+async function withJsonErrorBody(error: unknown) {
+  if (!axios.isAxiosError(error) || !error.response) return error
+  const body: unknown = error.response.data
+  if (body instanceof Blob) {
+    try {
+      error.response.data = JSON.parse(await body.text())
+    } catch {
+      error.response.data = null
+    }
+  }
+  return error
 }
 
 /** 화면이 실패를 가를 때 — 서버 에러 코드 · 상태 · 문구 */

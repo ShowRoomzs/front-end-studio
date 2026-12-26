@@ -22,7 +22,6 @@ import {
   WITHHOLDING_FILING_TEXT,
 } from "@/features/settlement/constants/params"
 import { PAYOUT_SANCTION_HOLD } from "@/common/constants/suspension"
-import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import { useGetSettlementItems } from "@/features/settlement/hooks/useSettlementQueries"
 import type {
   AmountCount,
@@ -617,8 +616,7 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
   const reviewing = status === "REVIEWING"
   const adjusting = status === "ADJUSTING"
   const failure = payoutFailureOf(detail)
-  const policy = usePolicyValues()
-  const basis = payoutBasisText(detail, policy.settlementPayoutBusinessDays)
+  const basis = payoutBasisText(detail)
 
   const aside = failure
     ? "입금 실패 · 재지급 예정"
@@ -634,18 +632,13 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
               ? hold.sanction
                 ? PAYOUT_SANCTION_HOLD.aside
                 : hold.label
-              : cash
-                ? "브랜드 확인 후 지급"
-                : business
-                  ? "세금계산서 확인 후 지급"
-                  : undefined
+              : business && !cash
+                ? "세금계산서 확인 후 지급"
+                : undefined
 
   const serverDue = payoutDue(detail)
-  // 서버가 기준(payoutDueBasis · 61 5-3)을 주면 규칙 문장으로, 아니면 서버 문장(「자동 확정 10.06 + 3영업일 …」) 그대로
-  const due =
-    detail.timeline.payoutDueBasis && basis
-      ? { ...serverDue, basis }
-      : serverDue
+  // 서버 기준 문장(`payoutForecast.sentence` · 61 5-3)이 있으면 그 말로, 없으면 지급 행 문장(`payoutDueNote`) 그대로
+  const due = basis && !hold ? { ...serverDue, basis } : serverDue
   const receipt = detail.withholding
 
   return (
