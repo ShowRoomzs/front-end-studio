@@ -109,12 +109,8 @@ function InviteFlow() {
         )
         setStep("joined")
         return
-      case "REJECTED_RECENTLY":
-        // 반려 뒤 재신청 대기 중 — 서버가 전용 링크를 닫았다(브랜드 쪽 「기한 지남」)
-        toast.error("반려된 신청이 있어 지금은 제안에 답할 수 없어요.")
-        setStep("closed")
-        return
-      case "CLOSED":
+      default:
+        // CLOSED · 모르는 값(옛 서버의 재신청 대기 등)
         setStep("closed")
         return
     }
@@ -184,7 +180,13 @@ function InviteFlow() {
         setStep("applied")
         return
       case "rejected":
-        // 01 C 모달 그대로(브랜드 쪽은 「기한 지남」)
+        // 01 C 모달 → [새로 신청하기]면 이어받기 → I3. 토큰은 noApplication과 같은 이유로 먼저 저장한다
+        if (result.accessToken) {
+          setAccessToken(result.accessToken)
+          if (result.refreshToken) {
+            setRefreshToken(result.refreshToken)
+          }
+        }
         setRejected(result)
         return
       case "noApplication":
@@ -256,6 +258,14 @@ function InviteFlow() {
               reasonLabel={rejected.reasonLabel}
               reapplyAvailableAt={rejected.reapplyAvailableAt}
               onClose={() => setRejected(null)}
+              onReapply={
+                rejected.accessToken
+                  ? () => {
+                      setRejected(null)
+                      claimMutation.mutate()
+                    }
+                  : undefined
+              }
             />
           )}
         </>
