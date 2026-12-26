@@ -32,7 +32,7 @@ export type KakaoCallbackMessage = {
  *
  * 프론트(.env — 브라우저에 노출돼도 무방한 값):
  *   VITE_KAKAO_REST_API_KEY  — 카카오 콘솔 > 앱 키 > **REST API 키** (JavaScript 키 아님)
- *   VITE_KAKAO_REDIRECT_URI  — 예: https://front-end-studio-one.vercel.app/oauth/kakao/callback
+ *   VITE_KAKAO_REDIRECT_URI  — 예: https://studio.showroomz.co.kr/oauth/kakao/callback
  *
  * Vercel 대시보드(서버 전용 — VITE_ 접두사를 붙이면 브라우저에 노출되니 붙이지 말 것):
  *   KAKAO_REST_API_KEY / KAKAO_REDIRECT_URI  — 위와 같은 값
