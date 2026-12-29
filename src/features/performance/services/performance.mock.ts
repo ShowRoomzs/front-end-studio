@@ -27,7 +27,7 @@ import dayjs from "dayjs"
 */
 
 const SALES_REWARD_NOTE = "확정 거래액 × 리워드율(상품별)"
-const PAYOUT_NOTE_INDIVIDUAL = "비사업자 · 3.3% 원천징수는 SHOWROOMZ가 신고"
+const PAYOUT_NOTE_INDIVIDUAL = "비사업자 · 2.2% 원천징수는 SHOWROOMZ가 신고"
 
 function mockError(status: number, code: string, message: string) {
   const response = {

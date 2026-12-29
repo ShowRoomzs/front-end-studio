@@ -11,7 +11,7 @@ import type { CreatorBusinessType } from "@/features/basicInfo/types"
 /**
  * 오른쪽 「정산은 이렇게 진행됩니다」 — 절차 설명만, 금액은 없다(정산 관리가 단일 소스 · 50 설계서 5-1).
  * 세금 줄만 사업자 구분(+ 12.10 과세유형)으로 갈린다. 확인 기간 · 지급 영업일(기-10 「자동 확정일 + N영업일」)은 공용 정책값 API(BE 58 6-1).
- * 12.10 — 원천징수의무자는 브랜드(SHOWROOMZ는 위임받아 계산 · 입금) · 「SHOWROOMZ가 신고 · 납부」는 쓰지 않는다(신고 주체 자문 대기).
+ * 12.10 — 원천징수의무자는 브랜드(SHOWROOMZ는 위임받아 계산 · 입금) · 신고 · 납부는 브랜드가 한다(12.28 · AK-40).
  */
 export default function SettlementGuideCard(props: {
   businessType: CreatorBusinessType
@@ -43,17 +43,18 @@ export default function SettlementGuideCard(props: {
         {props.businessType === "INDIVIDUAL" ? (
           <KvRow
             label="세금"
-            sub="브랜드의 위임으로 원천징수한 뒤 입금하고, 원천징수영수증은 정산 관리에서 받아요."
+            sub="원천징수한 뒤 입금하고 신고는 브랜드가 해요. 원천징수영수증은 정산 관리에서 받아요."
           >
-            비사업자 · <b>3.3% 원천징수(사업소득)</b>
+            비사업자 · <b>2.2% 원천징수(사업소득)</b>
           </KvRow>
         ) : props.cashReceipt ? (
           <KvRow
             label="세금"
             sub={
               <>
-                리워드가 입금되면 <b>5일 안에</b> 발급해 파일을 올려 주세요 —
-                브랜드가 2영업일 안에 확인하고, 지나면 자동으로 확인돼요.
+                리워드가 <b>입금된 날</b> 발급하고, 파일은 <b>5일 안에</b> 올려
+                주세요 — 브랜드가 2영업일 안에 확인하고, 지나면 자동으로
+                확인돼요.
               </>
             }
           >

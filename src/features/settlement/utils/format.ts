@@ -63,12 +63,12 @@ export function formatPeriod(start: string, end: string, withYear = false) {
   return `${head} ~ ${tail}`
 }
 
-/** 퍼센트 숫자 — 15 → "15%" · 3.3 → "3.3%" · 소수 둘째 자리까지 */
+/** 퍼센트 숫자 — 15 → "15%" · 2.2 → "2.2%" · 소수 둘째 자리까지 */
 export function formatPercent(rate: number) {
   return `${Number(rate.toFixed(2))}%`
 }
 
-/** 서버 소수 율(0.033) → "3.3%" — 원천징수 · 부가세 율은 소수로 온다 */
+/** 서버 소수 율(0.022) → "2.2%" — 원천징수 · 부가세 율은 소수로 온다 */
 export function formatRatio(ratio: number) {
   return formatPercent(Math.round(ratio * 10000) / 100)
 }
@@ -109,11 +109,6 @@ export function addDays(date: string, days: number) {
 /** 오늘(로컬 날짜) — 「YYYY-MM-DD」 */
 export function today() {
   return dayjs().format("YYYY-MM-DD")
-}
-
-/** 원천징수 신고 · 납부일 — 지급 다음 달 10일(시안 D4 「09.02 지급 → 10.10 신고 · 납부」) */
-export function filingMonthDay(paidAt: string) {
-  return toDay(paidAt).add(1, "month").date(10).format("MM.DD")
 }
 
 /** 시각 순 정렬용 */

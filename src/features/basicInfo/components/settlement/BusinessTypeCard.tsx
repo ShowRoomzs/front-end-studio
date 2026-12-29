@@ -150,7 +150,7 @@ export default function BusinessTypeCard(props: BusinessTypeCardProps) {
             <ReadonlyInput value={businessType.label} />
             <Hint>
               리워드는 <b>브랜드가 지급</b>하고 SHOWROOMZ가 위임받아 대신
-              입금해요. 비사업자는 <b>3.3%</b>(사업소득 · 소득세 · 지방소득세)를
+              입금해요. 비사업자는 <b>2.2%</b>(사업소득 · 소득세 · 지방소득세)를
               원천징수한 뒤 입금돼요.
             </Hint>
             <Hint>
@@ -512,7 +512,7 @@ function ChangeRequestPanel(props: {
                 </>
               )}
               <br />
-              <b>확인이 끝날 때까지는 비사업자(3.3% 원천징수)로 정산이 계속</b>
+              <b>확인이 끝날 때까지는 비사업자(2.2% 원천징수)로 정산이 계속</b>
               돼요 — 정산이 멈추지는 않아요.
             </>
           ) : (
@@ -521,12 +521,12 @@ function ChangeRequestPanel(props: {
               <b>{change.maskedResidentNumber ?? "—"}</b>
               <br />
               운영팀이 <b>{BUSINESS_TYPE_REVIEW_TEXT}</b> 확인해요 · 승인되면{" "}
-              <b>다음 정산부터</b> SHOWROOMZ가 <b>3.3%를 원천징수</b>한 뒤
+              <b>다음 정산부터</b> SHOWROOMZ가 <b>2.2%를 원천징수</b>한 뒤
               입금해요.
               <br />
               <b>확인이 끝날 때까지는 개인사업자로 정산이 계속</b>돼요 — 그 사이
-              확정된 정산은 세금계산서를 발행해야 지급돼요(현금영수증 발급
-              대상은 입금된 뒤 5일 안에 발급).
+              확정된 정산은 세금계산서를 발행해야 지급돼요(현금영수증은 입금된
+              날 발급하고 5일 안에 파일을 올려요).
             </>
           )}
         </RequestBox>
@@ -560,7 +560,7 @@ function ChangeRequestPanel(props: {
           <br />
           {toBusiness ? (
             <>
-              정산은 지금처럼 <b>비사업자(3.3% 원천징수)로 계속</b>돼요.
+              정산은 지금처럼 <b>비사업자(2.2% 원천징수)로 계속</b>돼요.
             </>
           ) : (
             <>

@@ -11,10 +11,7 @@ import {
 } from "@/features/settlement/components/detail/K3Parts"
 import { subjectJosa } from "@/features/performance/utils/format"
 import type { SettlementDetail } from "@/features/settlement/types"
-import {
-  CASH_RECEIPT_SUBMIT_DAYS,
-  cashReceiptDueOf,
-} from "@/features/settlement/utils/cashReceiptDue"
+import { cashReceiptDueOf } from "@/features/settlement/utils/cashReceiptDue"
 import {
   evidenceRecipientName,
   isCashReceipt,
@@ -58,6 +55,8 @@ export default function CashReceiptInfoCard(props: {
       receipt.cardStatus === "REJECTED")
   // 12.22 S-4 — 지급 뒤 올리기 전에만 「제출 기한」 줄(D6 · D6d)
   const due = cashReceiptDueOf(detail)
+  /** 다시 발급(D6b) · 기한 지남(D6d)은 발급하는 날, 그 밖은 입금된 날이 발급일(AK-38) */
+  const redoing = receipt.cardStatus === "REJECTED" || !!due?.overdue
 
   const conclusion = (() => {
     switch (receipt.cardStatus) {
@@ -139,13 +138,18 @@ export default function CashReceiptInfoCard(props: {
         <InfRow label="부가세">
           구분 없음 · 간이과세(세금계산서 발급 불가)
         </InfRow>
-        <InfRow label="발급일">발급하는 날(오늘)</InfRow>
+        <InfRow label="발급일">
+          {redoing
+            ? "발급하는 날(오늘)"
+            : paidAt
+              ? `입금된 날(${formatFullDate(paidAt)})`
+              : "입금된 날"}
+        </InfRow>
         {due && (
           <InfRow label="제출 기한">
-            {formatFullDate(due.dueDate)} ·{" "}
             {due.overdue
-              ? "지났어요"
-              : `입금된 날부터 ${CASH_RECEIPT_SUBMIT_DAYS}일 이내`}
+              ? `${formatFullDate(due.dueDate)} · 지났어요`
+              : `${formatFullDate(due.dueDate)}까지 파일 올리기`}
           </InfRow>
         )}
       </InfGrid>

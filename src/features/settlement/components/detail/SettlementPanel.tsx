@@ -166,15 +166,21 @@ export default function SettlementPanel(props: {
         title = "현금영수증을 발급해 주세요"
         if (receiptDue) {
           const days = daysUntil(receiptDue.dueDate)
+          // 발급은 입금된 날, 5일은 파일을 올리는 기한(12.28 · AK-38)
+          const paidToday =
+            !!timeline.paidAt && daysUntil(timeline.paidAt) === 0
           due = <InfoDueBadge>{days <= 0 ? "D-DAY" : `D-${days}`}</InfoDueBadge>
           sub = (
             <>
-              {brand} 사업자등록번호로 지출증빙용 현금영수증을 발급하고{" "}
+              {brand} 사업자등록번호로 지출증빙용 현금영수증을{" "}
+              {paidToday && "오늘 "}발급하고, 파일은{" "}
               <b className="font-semibold text-sz-n-900">
                 {formatMonthDay(receiptDue.dueDate)}까지
               </b>{" "}
-              파일을 올려 주세요 · 리워드는 {formatMonthDay(timeline.paidAt)}에
-              입금됐어요
+              올려 주세요 ·{" "}
+              {paidToday
+                ? `리워드는 오늘(${formatMonthDay(timeline.paidAt)}) 입금됐어요`
+                : `리워드는 ${formatMonthDay(timeline.paidAt)}에 입금됐어요`}
             </>
           )
           break

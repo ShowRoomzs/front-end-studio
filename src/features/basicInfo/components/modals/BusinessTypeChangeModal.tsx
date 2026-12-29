@@ -156,7 +156,7 @@ function ToBusinessForm(props: BusinessTypeChangeModalProps) {
           후 적용돼요
         </li>
         <li>
-          <b>확인 중에는 비사업자(3.3% 원천징수)로 정산이 계속</b>돼요
+          <b>확인 중에는 비사업자(2.2% 원천징수)로 정산이 계속</b>돼요
         </li>
         <li>
           승인되면 <b>다음 정산부터</b> 원천징수 없이{" "}
@@ -224,7 +224,7 @@ function ToIndividualForm(props: BusinessTypeChangeModalProps) {
         label="주민등록번호"
         required
         htmlFor="basic-info-rrn-front"
-        hint="원천징수 신고(지급명세서 제출)를 위해 소득세법에 따라 수집하고 암호화해 보관해요."
+        hint="소득세법에 따라 원천징수 신고에만 써요. 암호화해 보관하고, 신고하는 브랜드에게만 전달해요."
       >
         <div className="flex items-center gap-2">
           <input
@@ -267,11 +267,11 @@ function ToIndividualForm(props: BusinessTypeChangeModalProps) {
         </li>
         <li>
           <b>확인 중에는 개인사업자로 정산이 계속</b>돼요 — 그 사이 확정된
-          정산은 <b>세금계산서를 발행</b>해야 지급돼요(현금영수증 발급 대상은
-          입금된 뒤 5일 안에 발급)
+          정산은 <b>세금계산서를 발행</b>해야 지급돼요(현금영수증은 입금된 날
+          발급하고 5일 안에 파일을 올려요)
         </li>
         <li>
-          승인되면 <b>다음 정산부터</b> SHOWROOMZ가 <b>3.3%를 원천징수</b>한 뒤
+          승인되면 <b>다음 정산부터</b> SHOWROOMZ가 <b>2.2%를 원천징수</b>한 뒤
           입금해요
         </li>
         {/*

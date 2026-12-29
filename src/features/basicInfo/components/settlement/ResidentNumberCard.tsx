@@ -9,7 +9,7 @@ import type { ResidentNumberInfo } from "@/features/basicInfo/types"
 import { formatEventDate } from "@/features/basicInfo/utils/format"
 
 /**
- * 「주민등록번호」 카드 — 비사업자만(T1 · T2 · T3 · T6 · T7 · T10). 리워드 지급자가 SHOWROOMZ라 원천징수 신고에 쓴다.
+ * 「주민등록번호」 카드 — 비사업자만(T1 · T2 · T3 · T6 · T7 · T10). 신고하는 브랜드의 원천징수 신고에만 쓴다(AK-40).
  * 온보딩 필수 입력이라 미등록 상태는 없다(시안 rule 10.07 ②).
  */
 export default function ResidentNumberCard(props: {
@@ -33,8 +33,8 @@ export default function ResidentNumberCard(props: {
         </KvRow>
       </KvList>
       <NoteBox>
-        원천징수 신고(지급명세서 제출)를 위해 소득세법에 따라 수집하고 암호화해
-        보관해요.
+        소득세법에 따라 원천징수 신고에만 써요. 암호화해 보관하고, 신고하는
+        브랜드에게만 전달해요.
       </NoteBox>
     </InfoCard>
   )

@@ -588,7 +588,7 @@ export function SalesSummaryCard(props: { detail: Detail; basis: SalesBasis }) {
 
 /** 계약 상세에서 가져온 값 — 공구 응답에는 세금 · 콘텐츠 의무가 없다 */
 export interface ContractTerms {
-  /** 증빙 유형 — 06 세금 행과 같은 말(비사업자 3.3% / 세금계산서 발행 / 현금영수증 발급) */
+  /** 증빙 유형 — 06 세금 행과 같은 말(비사업자 2.2% / 세금계산서 발행 / 현금영수증 발급) */
   evidence: EvidenceType | null
   content: CreatorContractContent
 }

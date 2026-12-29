@@ -52,12 +52,12 @@ export default function ResultBanner(props: {
             : "개인사업자로 변경됐어요 · 세금계산서는 공구를 진행한 브랜드 앞으로 발행해요(리워드에 부가세 포함)"
         }
       >
-        {/* 현금영수증은 지급 뒤에 낸다(12.11) · 입금된 날부터 5일 안에(12.22 요청서 S-4) */}
+        {/* 현금영수증은 지급 뒤에 낸다(12.11) · 입금된 날 발급 · 파일은 5일 안에(AK-38) */}
         {cashReceipt ? (
           <>
             리워드가 입금되면 <b>정산 관리</b>에 발급 카드가 나타나요 ·{" "}
-            <b>5일 안에</b> 발급해 파일을 올려 주세요 · 이 안내는 <b>한 번만</b>{" "}
-            보여요.
+            <b>입금된 날</b> 발급하고, 파일은 <b>5일 안에</b> 올려 주세요 · 이
+            안내는 <b>한 번만</b> 보여요.
           </>
         ) : (
           <>
@@ -82,7 +82,7 @@ export default function ResultBanner(props: {
       badge={<StatusBadge variant="success">승인</StatusBadge>}
       title="비사업자로 변경됐어요"
     >
-      <b>다음 정산부터</b> SHOWROOMZ가 브랜드의 위임을 받아 3.3%를 원천징수한 뒤
+      <b>다음 정산부터</b> SHOWROOMZ가 브랜드의 위임을 받아 2.2%를 원천징수한 뒤
       입금해요
       {needsAccountChange ? (
         <>

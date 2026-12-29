@@ -383,7 +383,7 @@ export default function OnboardingPage() {
               {!isBusiness && (
                 <p className="text-[11px] text-sz-n-500">
                   리워드는 브랜드가 지급하고 SHOWROOMZ가 위임받아 대신 입금해요.
-                  비사업자는 3.3%(사업소득 · 소득세 · 지방소득세)를 원천징수한
+                  비사업자는 2.2%(사업소득 · 소득세 · 지방소득세)를 원천징수한
                   뒤 입금돼요.
                 </p>
               )}
@@ -481,8 +481,8 @@ export default function OnboardingPage() {
             {issuesCashReceipt(taxType) ? (
               <NoticeBox className="mb-4">
                 세금계산서 대신 <b>지출증빙용 현금영수증</b>을 공구를 진행한
-                브랜드 사업자등록번호로 발급해요(부가세 구분 없음). 리워드가
-                입금되면 <b>5일 안에</b> 발급해 파일을 올려 주세요.
+                브랜드 사업자등록번호로 발급해요(부가세 구분 없음). 리워드가{" "}
+                <b>입금된 날</b> 발급하고, 파일은 <b>5일 안에</b> 올려 주세요.
               </NoticeBox>
             ) : (
               <NoticeBox className="mb-4">
@@ -527,7 +527,7 @@ export default function OnboardingPage() {
                 }
                 htmlFor="residentNumberFront"
                 error={errors.residentNumber?.message || undefined}
-                help="원천징수 신고(지급명세서 제출)를 위해 소득세법에 따라 받고, 암호화해 보관해요."
+                help="소득세법에 따라 원천징수 신고에만 써요. 암호화해 보관하고, 신고하는 브랜드에게만 전달해요."
               >
                 <ResidentNumberField
                   id="residentNumberFront"

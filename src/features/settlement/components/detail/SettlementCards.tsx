@@ -41,7 +41,6 @@ import {
   withholdingSplit,
 } from "@/features/settlement/utils/detail"
 import {
-  filingMonthDay,
   formatFullDate,
   formatMinusWon,
   formatMonthDay,
@@ -324,7 +323,7 @@ export function AmountCard({ detail }: Props) {
             {inclusive ? "포함" : `+${formatWon(b.creatorVatAmount)}`}
           </WfRow>
         ) : (
-          // 원천징수 두 줄(12.10) — 소득세 · 지방소득세 각각 원 단위 내림 후 합산(3.3% 한 줄 합계 행 삭제)
+          // 원천징수 두 줄(12.10) — 소득세 · 지방소득세 각각 원 단위 내림 후 합산(한 줄 합계 행 삭제)
           <>
             <WfRow
               kind="minus"
@@ -395,7 +394,6 @@ export function PayoutRouteCard({ detail }: Props) {
   const cash = isCashReceipt(detail)
   const inclusive = isVatInclusive(detail)
   const adjusting = detail.settlement.status === "ADJUSTING"
-  const paidAt = detail.timeline.paidAt
   const mine = myPayoutRow(detail)
   const amount = mine?.amount ?? detail.breakdown.creatorPayoutAmount
   const failed = !!payoutFailureOf(detail)
@@ -462,14 +460,8 @@ export function PayoutRouteCard({ detail }: Props) {
               <td className={cn(TB_CELL, TB_NUM)}>
                 {formatWon(detail.breakdown.withholdingAmount)}
               </td>
-              {/* 12.10 — 신고 주체는 세무 · 법률 회신 전까지 적지 않는다(「SHOWROOMZ가 신고 · 납부」 삭제) */}
-              <td className={cn(TB_CELL, TB_NUM)}>
-                {failed
-                  ? "다시 보낸 다음 달 10일 신고 · 납부"
-                  : paidAt
-                    ? `${filingMonthDay(paidAt)} 신고 · 납부`
-                    : WITHHOLDING_FILING_TEXT}
-              </td>
+              {/* 12.28 — 원천징수한 세금은 브랜드가 신고 · 납부한다(AK-40) */}
+              <td className={cn(TB_CELL, TB_NUM)}>{WITHHOLDING_FILING_TEXT}</td>
             </tr>
           )}
           <tr>
