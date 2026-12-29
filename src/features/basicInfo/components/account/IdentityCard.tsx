@@ -1,11 +1,11 @@
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
+import { operatorChannelPath } from "@/common/utils/operatorRequest"
 import {
   Field,
   InfoCard,
   NoteBox,
   ReadonlyInput,
 } from "@/features/basicInfo/components/parts"
-import { OPERATOR_CHANNEL_PATH } from "@/features/basicInfo/constants/params"
 import type { CreatorIdentity } from "@/features/basicInfo/types"
 import { formatPlainDate } from "@/features/basicInfo/utils/format"
 import { Link } from "react-router-dom"
@@ -42,14 +42,22 @@ export default function IdentityCard(props: { identity: CreatorIdentity }) {
       </Field>
       <NoteBox>
         가입 때 본인 인증한 값이라 직접 고칠 수 없어요. 휴대폰 번호나 이름이
-        바뀌었다면{" "}
-        <Link
-          to={OPERATOR_CHANNEL_PATH}
-          className="font-semibold text-sz-accent-600 hover:underline"
-        >
-          운영팀 채널
-        </Link>
-        로 알려주세요. 전자서명 안내 문자가 이 번호로 가요.
+        바뀌었다면 <b>운영팀 채널</b>로 알려주세요. 전자서명 안내 문자가 이
+        번호로 가요.
+        <div className="mt-2 flex gap-4">
+          <Link
+            to={operatorChannelPath("PHONE_CHANGE")}
+            className="text-sz-accent-600 hover:underline"
+          >
+            휴대폰 번호 변경 요청
+          </Link>
+          <Link
+            to={operatorChannelPath("NAME_CHANGE")}
+            className="text-sz-accent-600 hover:underline"
+          >
+            이름 변경 요청
+          </Link>
+        </div>
       </NoteBox>
     </InfoCard>
   )

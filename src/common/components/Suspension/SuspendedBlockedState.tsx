@@ -1,7 +1,6 @@
 import { suspendedFeatureTitle } from "@/common/constants/suspension"
 import { Button } from "@/components/ui/button"
-import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
-import { appealPath } from "@/features/home/utils/navigation"
+import { APPEAL_PATH } from "@/features/home/utils/navigation"
 import { Ban } from "lucide-react"
 import type { ReactNode } from "react"
 import { useNavigate } from "react-router-dom"
@@ -16,7 +15,6 @@ export default function SuspendedBlockedState(props: {
   description: ReactNode
 }) {
   const { feature, description } = props
-  const { sanction } = useAccountStatus()
   const navigate = useNavigate()
 
   return (
@@ -30,11 +28,7 @@ export default function SuspendedBlockedState(props: {
           {description}
         </div>
         <div className="mt-3.5 flex justify-center">
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => navigate(appealPath(sanction))}
-          >
+          <Button type="button" size="sm" onClick={() => navigate(APPEAL_PATH)}>
             이의 신청하기
           </Button>
         </div>

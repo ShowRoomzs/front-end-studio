@@ -112,9 +112,6 @@ export const VERIFICATION_TONE_VARIANT: Record<
 /** 사업자 구분 확인 SLA — 서버가 저장하지 않는 FE 문구(50 설계서 7-4 · 시안 「영업일 3일 이내」) */
 export const BUSINESS_TYPE_REVIEW_TEXT = "영업일 3일 이내"
 
-/** 운영팀 채널 — 연결·소통 목록 맨 위에 고정된 「운영」 대화(본인 인증값 · 사업자등록번호 · 상호 변경은 여기로) */
-export const OPERATOR_CHANNEL_PATH = "/connections"
-
 /** 과세유형 확인 SLA — 사업자 여부 변경과 같은 문구(시안 T11 「영업일 3일 이내」) */
 export const TAX_TYPE_REVIEW_TEXT = BUSINESS_TYPE_REVIEW_TEXT
 

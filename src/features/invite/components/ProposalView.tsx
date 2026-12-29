@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { BrandAvatar } from "@/features/invite/components/InviteShell"
+import BrandAvatar from "@/common/components/BrandAvatar/BrandAvatar"
 import type { InviteDetail, InviteRow } from "@/features/invite/types/invite"
 import { inviteReplyHeadline } from "@/features/invite/utils/inviteView"
 
@@ -18,7 +18,7 @@ export function ProposalView({ invite }: { invite: InviteDetail }) {
     <div className="text-[13px]">
       <div className="px-5 pt-[18px] pb-5">
         <div className="mb-3.5 flex items-center gap-2">
-          <BrandAvatar src={invite.brand.profileImageUrl} size={32} />
+          <BrandAvatar imageUrl={invite.brand.profileImageUrl} />
           <b className="text-[13.5px] font-semibold">{invite.brand.name}</b>
         </div>
         <h1 className="text-[18px] leading-[1.35] font-bold">{invite.title}</h1>

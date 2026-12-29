@@ -8,6 +8,8 @@ interface MessageBubbleProps {
   /** 상대 메시지에만 붙는 이름표 */
   senderName?: string
   content: string | null
+  /** 글 위에 남는 요청 이름과 대상(시안 04b W3b `.iq-r`) — 운영팀 채널에 보낸 내 글 */
+  requestLabel?: string
   attachments?: Array<AttachmentSummary>
   /** "14:02" 또는 "전송 중…" */
   timestamp: string
@@ -34,6 +36,7 @@ export default function MessageBubble(props: MessageBubbleProps) {
     isMine,
     senderName,
     content,
+    requestLabel,
     attachments = [],
     timestamp,
     isFailed = false,
@@ -56,6 +59,10 @@ export default function MessageBubble(props: MessageBubbleProps) {
     >
       {!isMine && senderName && (
         <div className="mb-1 text-[11px] text-sz-n-500">{senderName}</div>
+      )}
+
+      {requestLabel && (
+        <div className="mb-1 text-[11px] text-sz-n-600">{requestLabel}</div>
       )}
 
       {hasBubble && (

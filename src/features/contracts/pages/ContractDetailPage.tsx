@@ -26,7 +26,7 @@ import {
   useRequestResend,
 } from "@/features/contracts/hooks/useCreatorContractMutations"
 import { useGetCreatorContractDetail } from "@/features/contracts/hooks/useCreatorContractQueries"
-import { useOperatorChannelThreadId } from "@/features/contracts/hooks/useOperatorChannelThreadId"
+import { operatorChannelPath } from "@/common/utils/operatorRequest"
 import type {
   ContractDeclineReason,
   CreatorContractNavigationParams,
@@ -146,17 +146,11 @@ export default function ContractDetailPage() {
     [threadId, navigate]
   )
 
-  // [운영팀 채널 열기](S6r) — 해지 요청이 있을 때만 운영팀 채널 스레드를 찾는다
-  const operatorThreadId = useOperatorChannelThreadId(
-    !!detail?.terminationRequested
+  // [운영팀 채널 열기](S6r)
+  const openOperatorChannel = useCallback(
+    () => navigate(operatorChannelPath()),
+    [navigate]
   )
-  const openOperatorChannel = useCallback(() => {
-    navigate(
-      operatorThreadId !== null
-        ? `/connections?threadId=${operatorThreadId}`
-        : "/connections"
-    )
-  }, [operatorThreadId, navigate])
 
   // [공구 관리 열기] — 체결 시 자동 생성된 공구 상세로 간다(GNB #4 공구 관리)
   const groupBuyId = detail?.groupBuy.groupBuyId ?? null

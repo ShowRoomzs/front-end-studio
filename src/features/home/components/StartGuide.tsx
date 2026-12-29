@@ -103,7 +103,7 @@ export default function StartGuide(props: { guide: HomeGuide }) {
         // 저장이 막혀도 이번 화면에서는 완료로 보인다
       }
     } catch {
-      toast.error("복사하지 못했습니다. 주소를 직접 선택해 복사해 주세요.")
+      toast.error("복사하지 못했어요. 주소를 직접 선택해 복사해 주세요.")
     }
   }
 

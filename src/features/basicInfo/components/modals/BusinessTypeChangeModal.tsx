@@ -5,6 +5,11 @@ import TaxTypeRadio from "@/common/components/TaxTypeRadio/TaxTypeRadio"
 import { issuesCashReceipt, type TaxType } from "@/common/constants/taxType"
 import DocumentUpload from "@/features/basicInfo/components/DocumentUpload"
 import { CheckList, Field } from "@/features/basicInfo/components/parts"
+import {
+  isResidentBirthdayMismatch,
+  RESIDENT_NUMBER_BIRTHDAY_MESSAGE,
+} from "@/features/auth/utils/studioValidation"
+import { useGetBasicInfoAccount } from "@/features/basicInfo/hooks/useBasicInfoQueries"
 import { buttonClass, inputClass } from "@/features/basicInfo/components/styles"
 import {
   BUSINESS_REGISTRATION_NUMBER_PATTERN,
@@ -191,7 +196,15 @@ function ToIndividualForm(props: BusinessTypeChangeModalProps) {
   const [back, setBack] = useState("")
   const [closure, setClosure] = useState<UploadedDocument | null>(null)
 
-  const canSubmit = front.length === 6 && back.length === 7 && !!closure
+  // 본인 인증한 생년월일과 비교(AK-42) — 다르면 칸 아래 안내 · [변경 요청] 비활성
+  const { data: account } = useGetBasicInfoAccount(true)
+  const isMismatch = isResidentBirthdayMismatch(
+    front + back,
+    account?.identity.birthday
+  )
+
+  const canSubmit =
+    front.length === 6 && back.length === 7 && !isMismatch && !!closure
 
   const submit = () => {
     if (!closure) return
@@ -224,6 +237,7 @@ function ToIndividualForm(props: BusinessTypeChangeModalProps) {
         label="주민등록번호"
         required
         htmlFor="basic-info-rrn-front"
+        error={isMismatch ? RESIDENT_NUMBER_BIRTHDAY_MESSAGE : undefined}
         hint="소득세법에 따라 원천징수 신고에만 써요. 암호화해 보관하고, 신고하는 브랜드에게만 전달해요."
       >
         <div className="flex items-center gap-2">
@@ -236,7 +250,7 @@ function ToIndividualForm(props: BusinessTypeChangeModalProps) {
             maxLength={6}
             value={front}
             onChange={event => setFront(digitsOnly(event.target.value, 6))}
-            className={inputClass(false, "flex-1 tabular-nums")}
+            className={inputClass(isMismatch, "flex-1 tabular-nums")}
           />
           <span className="text-sz-n-400">–</span>
           {/* 뒤 7자리는 화면에 남기지 않는다(성별 자리 포함 전부 마스킹 — 시안 rule 10.14 ②) */}
@@ -249,7 +263,7 @@ function ToIndividualForm(props: BusinessTypeChangeModalProps) {
             maxLength={7}
             value={back}
             onChange={event => setBack(digitsOnly(event.target.value, 7))}
-            className={inputClass(false, "flex-1 tabular-nums")}
+            className={inputClass(isMismatch, "flex-1 tabular-nums")}
           />
         </div>
       </Field>

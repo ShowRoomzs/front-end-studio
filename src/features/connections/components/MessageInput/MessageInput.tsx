@@ -9,6 +9,7 @@ import {
   ATTACHMENT_TOTAL_SIZE_MAX,
 } from "@/features/connections/constants/params"
 import { getExtension } from "@/features/connections/utils/attachmentIcon"
+import type { OperatorRequest } from "@/common/utils/operatorRequest"
 import { useRef, useState, type ReactNode } from "react"
 import toast from "react-hot-toast"
 
@@ -19,6 +20,11 @@ interface MessageInputProps {
    * (「종결된 이슈에는 메시지를 보낼 수 없어요 · 일반 대화는 {브랜드} 1:1 대화 →」)
    */
   locked?: ReactNode
+  /** 입력칸 위에 붙는 요청 이름과 대상(시안 04b W3b `.rfq`) — ✕면 떼고 그냥 메시지로 보낸다 */
+  request?: OperatorRequest | null
+  onRequestClear?: () => void
+  /** 처음 열 때 미리 적어 둘 글 */
+  initialText?: string
 }
 
 /**
@@ -29,8 +35,14 @@ interface MessageInputProps {
  * 여기 검증은 즉시 피드백용이고, 서버가 전송 시 다시 판정한다.
  */
 export default function MessageInput(props: MessageInputProps) {
-  const { onSend, locked } = props
-  const [content, setContent] = useState("")
+  const {
+    onSend,
+    locked,
+    request = null,
+    onRequestClear,
+    initialText = "",
+  } = props
+  const [content, setContent] = useState(initialText)
   const [staged, setStaged] = useState<Array<StagedFile>>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -89,6 +101,24 @@ export default function MessageInput(props: MessageInputProps) {
 
   return (
     <div className="flex min-h-16 shrink-0 flex-col justify-center border-t border-sz-n-200 bg-white px-4 py-3">
+      {request && (
+        <div className="mb-2.5 flex h-9 items-center gap-2 rounded-[6px] bg-sz-accent-50 pr-1.5 pl-3.5 text-[12px] text-sz-n-700">
+          <b className="shrink-0 font-semibold text-sz-n-900">
+            {request.label}
+          </b>
+          {request.target && (
+            <span className="min-w-0 truncate">{request.target}</span>
+          )}
+          <button
+            type="button"
+            aria-label="요청 이름 떼기"
+            onClick={onRequestClear}
+            className="ml-auto flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[6px] text-sz-n-600 hover:bg-sz-accent-100"
+          >
+            ✕
+          </button>
+        </div>
+      )}
       <AttachPreview
         files={staged}
         onRemove={localId =>

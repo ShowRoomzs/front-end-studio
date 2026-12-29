@@ -1,5 +1,5 @@
+import BrandAvatar from "@/common/components/BrandAvatar/BrandAvatar"
 import {
-  BrandAvatar,
   DoneMark,
   InviteBanner,
   InviteShell,
@@ -153,7 +153,10 @@ export function InviteJoinedScreen({
       <InviteSummaryCard
         head={
           <div className="mb-2.5 flex items-center gap-2.5">
-            <BrandAvatar src={invite.brand.profileImageUrl} size={36} />
+            <BrandAvatar
+              imageUrl={invite.brand.profileImageUrl}
+              className="size-9"
+            />
             <div>
               <div className="text-[14px] font-semibold">
                 {invite.brand.name}
@@ -226,7 +229,7 @@ function InfoScreen({
     >
       <InviteTopBar />
       <div className="mt-[60px] text-center">
-        <BrandAvatar src={brandImageUrl} size={56} className="mx-auto" />
+        <BrandAvatar imageUrl={brandImageUrl} className="mx-auto size-14" />
         <h1 className={cn(inviteTitleClass, "mt-[18px]")}>{title}</h1>
         <p className={inviteLeadClass}>{lead}</p>
       </div>

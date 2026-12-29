@@ -8,7 +8,7 @@ import { notify } from "@/common/lib/notify"
 import { Button } from "@/components/ui/button"
 import { useGetCreatorContractDetail } from "@/features/contracts/hooks/useCreatorContractQueries"
 import { useCurrentEvidenceType } from "@/features/contracts/hooks/useCurrentEvidenceType"
-import { useOperatorChannelThreadId } from "@/features/contracts/hooks/useOperatorChannelThreadId"
+import { operatorChannelPath } from "@/common/utils/operatorRequest"
 import type { CreatorContractNavigationParams } from "@/features/contracts/types"
 import { withDevScenario } from "@/features/contracts/utils/devFill"
 import { evidenceOf } from "@/features/contracts/utils/evidence"
@@ -120,7 +120,6 @@ export default function GroupBuyDetailPage() {
   const termination = preOpen
     ? (contractData?.terminationRequested ?? null)
     : null
-  const operatorThreadId = useOperatorChannelThreadId(!!termination)
   // 계약 조건 세금 행 — 계약 응답에 증빙 칸이 없어 기본정보의 현재 값으로(현금영수증까지 가른다)
   const currentEvidence = useCurrentEvidenceType()
   const [modal, setModal] = useState<ModalKind>(null)
@@ -193,14 +192,22 @@ export default function GroupBuyDetailPage() {
     navigate(threadId ? `/connections?threadId=${threadId}` : "/connections")
   }
   const openPairThread = () => openThread(detail.brand.pairThreadId)
-  // 내 운영팀 채널 — 직권 중단 예고(B13) · 노출 중지(B5a · BE 58 5-7)는 서버가 스레드 id를 준다.
-  // 해지 요청(B4r)은 연결·소통 목록에서 찾은 운영팀 채널 · 없으면 연결·소통 첫 화면으로 간다
-  const openOperatorChannel = () =>
-    openThread(
-      detail.adminSuspension?.operatorChannelThreadId ??
-        detail.post.hidden?.operatorChannelThreadId ??
-        operatorThreadId
+  // 내 운영팀 채널 — 직권 중단 예고(B13)는 「공구 중단 의견」, 노출 중지(B5a)는 「노출 중지 문의」와 공구명을 붙여 연다.
+  // 해지 요청(B4r)은 요청 이름이 없다(04b 맨 위 표에 없는 자리)
+  const openOperatorChannel = () => {
+    const request = termination
+      ? undefined
+      : situation === "notice"
+        ? "GROUP_BUY_SUSPENSION"
+        : detail.post.status === "EXPOSURE_SUSPENDED"
+          ? "POST_HIDDEN"
+          : undefined
+    navigate(
+      operatorChannelPath(request, {
+        target: request && detail.groupBuy.title,
+      })
     )
+  }
   const openContract = () =>
     navigate(`/contracts/${detail.contract.contractId}`)
   // 게시물이 승인된 뒤(노출중·노출 중지)의 수정은 PATCH — 재승인 없이 바로 반영된다
