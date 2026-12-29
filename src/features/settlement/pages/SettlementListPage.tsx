@@ -179,7 +179,7 @@ export default function SettlementListPage() {
           <SettlementTable
             rows={rows}
             onRowClick={row =>
-              // 목록 조건을 들고 간다 — [목록]이 같은 자리로 돌아온다
+              // 목록 조건을 들고 간다 — 뒤로가기가 같은 자리로 돌아온다
               navigate({
                 pathname: `${SETTLEMENT_LIST_PATH}/${row.settlementId}`,
                 search: location.search,

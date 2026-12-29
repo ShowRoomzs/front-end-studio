@@ -1,3 +1,4 @@
+import BackButton from "@/common/components/BackButton/BackButton"
 import Header from "@/common/components/MainLayout/Header"
 import {
   SIDEBAR_STORAGE_KEY,
@@ -17,7 +18,7 @@ import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import { useGetSettlementSummary } from "@/features/settlement/hooks/useSettlementQueries"
 import { cn } from "@/lib/utils"
 import { useEffect, useMemo, useState } from "react"
-import { Outlet, useLocation } from "react-router-dom"
+import { Outlet, useLocation, useNavigate } from "react-router-dom"
 
 /**
  * 셸의 여백·제목·스크롤을 화면이 직접 가져가는 경로들.
@@ -57,6 +58,7 @@ const SHELL_GUIDE: Partial<Record<string, GuideMenuKey>> = {
 
 export default function MainLayout() {
   const location = useLocation()
+  const navigate = useNavigate()
 
   /**
    * 메뉴 아래 화면명 — `usePageSubtitle`로 자식 화면이 올린다.
@@ -67,7 +69,12 @@ export default function MainLayout() {
   const [subtitle, setSubtitle] = useState<string | null>(null)
   // 하위 이름을 crumb에만 올리고 H1 · [사용 가이드]는 메뉴 그대로(게시물 노출 중지 · 시안 08 rev.4)
   const [keepMenuTitle, setKeepMenuTitle] = useState(false)
-  const shellContext = useMemo(() => ({ setSubtitle, setKeepMenuTitle }), [])
+  // H1이 crumb와 다를 때만(crumb 「수정」 · H1 「게시물 수정」)
+  const [pageTitle, setPageTitle] = useState<string | null>(null)
+  const shellContext = useMemo(
+    () => ({ setSubtitle, setKeepMenuTitle, setPageTitle }),
+    []
+  )
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
     const stored = localStorage.getItem(SIDEBAR_STORAGE_KEY)
@@ -161,11 +168,18 @@ export default function MainLayout() {
           />
           {/* 디자인시스템 H1 — 20px/600 */}
           {!isFullBleed && !isSelfTitled && (currentMenu || subtitle) && (
-            <div className="mb-4 flex shrink-0 items-end justify-between gap-4">
-              <h1 className="text-[20px] font-semibold text-sz-n-900">
+            <div className="mb-4 flex shrink-0 items-center">
+              {/* 메뉴 아래 화면(새 게시물 · 수정 · 노출 중지)은 제목 왼쪽 ←로 목록에 간다(시안 08) */}
+              {subtitle && currentMenu?.path && (
+                <BackButton
+                  label={`${currentMenu.label} 목록으로`}
+                  onClick={() => navigate(currentMenu.path as string)}
+                />
+              )}
+              <h1 className="mr-4 min-w-0 flex-1 text-[20px] font-semibold text-sz-n-900">
                 {keepMenuTitle
                   ? currentMenu?.label
-                  : (subtitle ?? currentMenu?.label)}
+                  : (pageTitle ?? subtitle ?? currentMenu?.label)}
               </h1>
               {shellGuide && <GuideButton menu={shellGuide} />}
             </div>

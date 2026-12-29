@@ -3,6 +3,7 @@ import {
   K3Card,
   K3Note,
 } from "@/common/components/DetailLayout/DetailLayout"
+import BackButton from "@/common/components/BackButton/BackButton"
 import { parseServerDateTime } from "@/common/utils/formatDate"
 import { Button } from "@/components/ui/button"
 import { GROUP_BUY_LIST_PATH } from "@/features/performance/constants/params"
@@ -157,7 +158,7 @@ const TB_R = "text-right tabular-nums"
 // ------------------------------------------------------------------ 머리
 
 /**
- * 시안 `.ph` — 공구명 + 상태 배지(목록과 같은 말) · 브랜드 · 기간 · [목록](테두리 · 1220) [이 브랜드와 재협업 제안].
+ * 시안 `.ph` — 공구명 + 상태 배지(목록과 같은 말) · 브랜드 · 기간 · 왼쪽 뒤로가기(←) · 오른쪽 [이 브랜드와 재협업 제안].
  * 재협업 제안은 이 공구의 상태와 무관한 화면 이동이라 시안대로 머리에 둔다.
  */
 export function DetailHeader(props: {
@@ -167,8 +168,9 @@ export function DetailHeader(props: {
 }) {
   const { groupBuy, onList, onRecollaborate } = props
   return (
-    <div className="mb-4 flex items-start justify-between gap-4">
-      <div className="min-w-0">
+    <div className="mb-4 flex items-center">
+      <BackButton label="성과 목록으로" onClick={onList} />
+      <div className="mr-4 min-w-0 flex-1">
         <h1 className="flex min-w-0 items-center gap-1.5 text-[20px] font-bold text-sz-n-900">
           <span className="truncate">{groupBuy.groupBuyTitle}</span>
           <ToneBadge tone={groupBuy.statusTone} className="shrink-0">
@@ -181,9 +183,6 @@ export function DetailHeader(props: {
         </div>
       </div>
       <div className="flex shrink-0 gap-2">
-        <Button variant="outline" onClick={onList}>
-          목록
-        </Button>
         <Button variant="outline" onClick={onRecollaborate}>
           이 브랜드와 재협업 제안
         </Button>

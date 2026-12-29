@@ -8,6 +8,8 @@ export interface ShellOutletContext {
   setSubtitle: (subtitle: string | null) => void
   /** true면 하위 이름은 탑바 crumb에만 오르고, H1 · [사용 가이드]는 메뉴 그대로 둔다 */
   setKeepMenuTitle: (keep: boolean) => void
+  /** H1이 crumb의 하위 이름과 다를 때만 — null이면 하위 이름을 그대로 쓴다 */
+  setPageTitle: (title: string | null) => void
 }
 
 /**
@@ -26,19 +28,29 @@ export interface ShellOutletContext {
  */
 export function usePageSubtitle(
   subtitle: string | null,
-  options?: { keepMenuTitle?: boolean }
+  options?: { keepMenuTitle?: boolean; title?: string }
 ) {
-  const { setSubtitle, setKeepMenuTitle } =
+  const { setSubtitle, setKeepMenuTitle, setPageTitle } =
     useOutletContext<ShellOutletContext>()
   const keepMenuTitle = options?.keepMenuTitle ?? false
+  const title = options?.title ?? null
 
   useEffect(() => {
     setSubtitle(subtitle)
     setKeepMenuTitle(keepMenuTitle)
+    setPageTitle(title)
     // 화면을 떠날 때 되돌리지 않으면 목록으로 돌아가서도 `수정`이 남는다
     return () => {
       setSubtitle(null)
       setKeepMenuTitle(false)
+      setPageTitle(null)
     }
-  }, [setSubtitle, setKeepMenuTitle, subtitle, keepMenuTitle])
+  }, [
+    setSubtitle,
+    setKeepMenuTitle,
+    setPageTitle,
+    subtitle,
+    keepMenuTitle,
+    title,
+  ])
 }
