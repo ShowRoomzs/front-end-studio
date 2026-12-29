@@ -9,7 +9,7 @@ export const EVIDENCE_ROW: Record<
   { value: string; tip: string }
 > = {
   WITHHOLDING: {
-    value: "비사업자 3.3%",
+    value: "비사업자 2.2%",
     tip: "사업소득 원천징수 · 브랜드가 지급하고 SHOWROOMZ가 위임받아 원천징수 후 대신 입금 · 영수증은 정산 관리에서",
   },
   TAX_INVOICE: {
@@ -18,7 +18,7 @@ export const EVIDENCE_ROW: Record<
   },
   CASH_RECEIPT: {
     value: "현금영수증 발급",
-    tip: "리워드가 입금되면 5일 안에 브랜드 사업자등록번호로 지출증빙용 현금영수증을 발급하고 파일을 올려 주세요 · 브랜드가 확인해요",
+    tip: "리워드가 입금된 날 브랜드 사업자등록번호로 지출증빙용 현금영수증을 발급하고, 파일은 5일 안에 올려 주세요 · 브랜드가 확인해요",
   },
 }
 

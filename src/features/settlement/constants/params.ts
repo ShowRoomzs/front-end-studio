@@ -125,8 +125,8 @@ export const EVIDENCE_EXTENSIONS = ["pdf", "jpg", "jpeg", "png"] as const
 export const EVIDENCE_FORMAT_LABEL = "PDF · JPG · PNG"
 export const EVIDENCE_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
 
-/** 원천징수 신고 · 납부 — 12.10 문구(신고 주체는 세무 · 법률 회신 전까지 적지 않는다) */
-export const WITHHOLDING_FILING_TEXT = "지급 다음 달 10일 신고 · 납부"
+/** 지급 경로의 원천징수 상태(시안 10 rev.15 · AK-40) */
+export const WITHHOLDING_FILING_TEXT = "브랜드가 신고 · 납부"
 
 /** 조정 사유 상한 — 서버 `settlement.adjustment.reason-max-length`(설계서 1,000자) */
 export const ADJUSTMENT_REASON_MAX_LENGTH = 1000
