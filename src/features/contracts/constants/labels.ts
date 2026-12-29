@@ -1,22 +1,15 @@
+import { statusText } from "@/common/utils/statusText"
 import type { HistoryDotTone } from "@/common/components/HistoryList/HistoryList"
 import type {
   ContractActorType,
   ContractEventType,
-  ContractStatus,
   CreatorDeadlineDisplayType,
   FixedFeeTrigger,
 } from "@/features/contracts/types"
 
-/**
- * 상태 배지 — 서버 라벨 그대로, 단 CONCLUDED만 시안 08 배지 「체결완료」로 둔다.
- * BE 58 6-8이 서버 라벨을 「계약 성립」으로 바꿨는데(다른 앱 요청), 스튜디오 시안은 「계약 성립」을 3단계
- * 「양측 서명 완료 · 계약 성립」(성립 시점)에만 쓰고 상태 배지 · 탭은 「체결완료」다.
- */
-export function contractStatusLabel(row: {
-  status: ContractStatus
-  statusLabel: string
-}): string {
-  return row.status === "CONCLUDED" ? "체결완료" : row.statusLabel
+/** 상태 배지 — 서버 라벨. 옛 이름(「서명 진행중」 등)만 용어 표의 새 말로 바꾼다(12.29 · AK-51) */
+export function contractStatusLabel(row: { statusLabel: string }): string {
+  return statusText(row.statusLabel)
 }
 
 /** 스튜디오 호칭 — 운영자는 「운영팀」(익명 · 1220 Y-12). 인플루언서가 보는 화면에 사내 용어를 쓰지 않는다(§25-10) */
@@ -39,11 +32,11 @@ export const EVENT_LABEL: Record<ContractEventType, string> = {
   CREATOR_SIGNED: "내 서명 완료",
   SIGNATURE_UPDATED: "서명 현황 갱신 · 운영팀 확인",
   BOTH_SIGNED_CONFIRMED: "양측 서명 완료 확인",
-  RESEND_REQUESTED: "서명 안내 재발송 요청 · 대화방 자동 등록",
-  RESEND_HANDLED: "서명 안내 재발송 · 대화방 답글",
+  RESEND_REQUESTED: "서명 안내 재발송 요청 · 스레드 자동 등록",
+  RESEND_HANDLED: "서명 안내 재발송 · 스레드 답글",
   CONTRACT_PDF_GENERATED: "계약서 생성본 발급",
-  DOCUMENT_UPLOADED: "체결 문서 등록",
-  DOCUMENT_DELETED: "체결 문서 삭제",
+  DOCUMENT_UPLOADED: "계약 문서 등록",
+  DOCUMENT_DELETED: "계약 문서 삭제",
   CONCLUDED: "공구 생성 · 문서 발급",
   DECLINED: "내가 거절",
   EXPIRED: "서명 기한이 지나 만료",
@@ -83,7 +76,7 @@ export const DEADLINE_TEXT: Record<
   MY_SIGNED: "내 서명 완료",
   BOTH_SIGNED: "양측 서명 완료",
   SIGNED: "서명 완료",
-  PASSED: "기한 경과",
+  PASSED: "기한 지남",
   NONE: "—",
 }
 
@@ -95,7 +88,7 @@ export const DEADLINE_TEXT: Record<
 export const FIXED_FEE_TRIGGER_DEFINITION: Partial<
   Record<FixedFeeTrigger, string>
 > = {
-  CONTRACT_SIGNED: "양측 서명이 끝나 계약이 성립한 날",
+  CONTRACT_SIGNED: "양측 서명이 완료돼 계약이 성립한 날",
   POST_REGISTERED: "운영팀 오픈 승인 후 게시물이 노출된 시점",
   GROUP_BUY_ENDED: "공구 종료(중단 포함)",
 }
@@ -105,7 +98,7 @@ export const FIXED_FEE_TRIGGER_DEFINITION: Partial<
  * 「브랜드가 {라벨} 직접 지급」 보조 문구에 그대로 들어간다(J-5).
  */
 export const FIXED_FEE_TRIGGER_LABEL: Record<FixedFeeTrigger, string> = {
-  CONTRACT_SIGNED: "계약 체결 후",
+  CONTRACT_SIGNED: "계약 성립 후",
   POST_REGISTERED: "공구 게시물 등록 후",
   GROUP_BUY_ENDED: "공구 종료 후",
   SETTLEMENT_COMPLETED: "정산 완료 후",

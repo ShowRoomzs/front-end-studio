@@ -10,7 +10,7 @@ export const SUSPENSION_BANNER_COPY = {
   untilReleased: "해제 시까지",
   expand: "자세히",
   collapse: "접기",
-  appeal: "운영팀에 소명하기",
+  appeal: "이의 신청하기",
   /** [자세히] 펼침(S1) 줄 이름 */
   rows: {
     suspendedAt: "정지 일시",
@@ -20,13 +20,13 @@ export const SUSPENSION_BANNER_COPY = {
     blocked: "못 하는 일",
     continued: "그대로 되는 일",
   },
-  autoReleaseSuffix: "기간이 끝나면 자동으로 풀려요",
+  autoReleaseSuffix: "기간이 종료되면 자동으로 풀려요",
   /** 기간 없는 정지 — 시안에 없는 경우라 새로 썼다 */
   noAutoRelease: "운영팀이 해제하면 풀려요",
   appealSuffix: "운영팀 채널에서 받아요",
   /** 인플루언서 정지 차단 목록(서버 `memberType = CREATOR` · 시안 13 S1) */
   blocked:
-    "새 연결 수락 · 새 게시물 작성 · 공구 게시물 등록 · 공구 기간 연장 수락 · 오픈 전 공구의 오픈 · 계약 체결 · 쇼룸명 변경",
+    "새 연결 수락 · 새 게시물 작성 · 공구 게시물 등록 · 공구 기간 연장 수락 · 오픈 전 공구의 오픈 · 계약 성립 · 쇼룸명 변경",
   continued:
-    "진행 중 공구 판매 · 기존 게시물 수정 · 삭제 · 공구 중단 요청 · 대화방 · 정산 조회 · 조정 요청 · 기본정보 수정 · 탈퇴 신청",
+    "판매 중인 공구 판매 · 기존 게시물 수정 · 삭제 · 공구 중단 요청 · 스레드 · 정산 조회 · 조정 요청 · 기본정보 수정 · 탈퇴 신청",
 } as const

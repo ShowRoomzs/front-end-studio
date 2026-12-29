@@ -24,9 +24,9 @@ export const GROUP_BUY_TABS: Array<{
   value: CreatorGroupBuyTab
 }> = [
   { label: "전체", value: "ALL" },
-  { label: "준비중", value: "PREPARING" },
-  { label: "준비완료", value: "READY" },
-  { label: "진행중", value: "IN_PROGRESS" },
+  { label: "준비 중", value: "PREPARING" },
+  { label: "준비 완료", value: "READY" },
+  { label: "판매 중", value: "IN_PROGRESS" },
   { label: "종료·정산", value: "ENDED" },
 ]
 
@@ -62,7 +62,7 @@ export const EXTENSION_REJECT_OPTIONS: Array<{
 }> = [
   { label: "다음 일정이 잡혀 있음", value: "NEXT_SCHEDULE_BOOKED" },
   { label: "콘텐츠 계획과 맞지 않음", value: "CONTENT_PLAN_MISMATCH" },
-  { label: "조건 재협의 필요", value: "TERMS_RENEGOTIATION" },
+  { label: "조건 다시 협의", value: "TERMS_RENEGOTIATION" },
   { label: "기타(직접 입력)", value: "ETC" },
 ]
 

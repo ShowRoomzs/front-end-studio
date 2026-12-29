@@ -72,7 +72,7 @@ export const TONE_VARIANT: Record<SettlementTone, StatusBadgeVariant> = {
 export const CONFIRM_REASON_TEXT: Record<SettlementConfirmReason, string> = {
   AUTO: "확인 기간 중 요청 없음",
   AGREED: "조정 합의로 확정",
-  EXPIRED: "합의 기한 경과 · 원래 금액 확정",
+  EXPIRED: "합의 기한 지남 · 원래 금액 확정",
   // 시안에 없다 — 서버 `SettlementConfirmReason.WITHDRAWN` 설명(「조정 요청 철회 · 원래 금액」)을 같은 꼴로
   WITHDRAWN: "조정 요청 철회 · 원래 금액 확정",
 }
@@ -85,7 +85,7 @@ export const REWARD_FORMULA = "확정 거래액 × 리워드율"
  * 정산 상태는 「지급 예정」 그대로다(「보류」는 조정 협의 전용).
  * 어순은 서버 라벨(`PayoutHoldView.label`)과 같다 — BE 5d6789ec(어-29)가 브랜드 · 인플루언서를 「계정 이용 정지 · 지급 정지」로 통일했다.
  */
-export const PAYOUT_HOLD_SANCTION_LABEL = "계정 이용 정지 · 지급 정지"
+export const PAYOUT_HOLD_SANCTION_LABEL = "이용 정지 · 지급 정지"
 
 export const SETTLEMENT_SORT_OPTIONS: Array<{
   value: SettlementPartySort

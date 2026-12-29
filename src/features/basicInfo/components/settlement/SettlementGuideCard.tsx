@@ -26,7 +26,7 @@ export default function SettlementGuideCard(props: {
           label="확정 시점"
           sub="확인 기간에 금액이 맞지 않으면 정산 조정을 요청할 수 있어요."
         >
-          주문 종결 후 {policy.settlementReviewBusinessDays}영업일 확인 → 자동
+          주문 완료 후 {policy.settlementReviewBusinessDays}영업일 확인 → 자동
           확정
         </KvRow>
         <KvRow

@@ -56,7 +56,7 @@ export default function LiveStrip(props: { live: HomeLive; now: number }) {
     <section className="mb-4 rounded-[8px] border border-sz-accent-100 bg-white shadow-[0_1px_3px_rgba(59,91,219,0.08)]">
       <div className="flex items-center gap-2 rounded-t-[8px] border-b border-sz-accent-100 bg-sz-accent-50 px-5 py-[11px]">
         <span className="text-[12px] font-semibold text-sz-accent-600">
-          진행 중 공구
+          판매 중인 공구
         </span>
         <b className="truncate text-[14px] font-semibold text-sz-n-900">
           {live.name}

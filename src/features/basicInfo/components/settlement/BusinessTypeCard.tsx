@@ -351,7 +351,7 @@ function TaxTypePendingPanel(props: {
         .
         <br />
         <b>
-          확인이 끝날 때까지는 {taxTypeWithEvidence(currentTaxType)}로 정산이
+          확인이 완료될 때까지는 {taxTypeWithEvidence(currentTaxType)}로 정산이
           계속
         </b>
         돼요.
@@ -512,7 +512,9 @@ function ChangeRequestPanel(props: {
                 </>
               )}
               <br />
-              <b>확인이 끝날 때까지는 비사업자(2.2% 원천징수)로 정산이 계속</b>
+              <b>
+                확인이 완료될 때까지는 비사업자(2.2% 원천징수)로 정산이 계속
+              </b>
               돼요 — 정산이 멈추지는 않아요.
             </>
           ) : (
@@ -524,9 +526,9 @@ function ChangeRequestPanel(props: {
               <b>다음 정산부터</b> SHOWROOMZ가 <b>2.2%를 원천징수</b>한 뒤
               입금해요.
               <br />
-              <b>확인이 끝날 때까지는 개인사업자로 정산이 계속</b>돼요 — 그 사이
-              확정된 정산은 세금계산서를 발행해야 지급돼요(현금영수증은 입금된
-              날 발급하고 5일 안에 파일을 올려요).
+              <b>확인이 완료될 때까지는 개인사업자로 정산이 계속</b>돼요 — 그
+              사이 확정된 정산은 세금계산서를 발행해야 지급돼요(현금영수증은
+              입금된 날 발급하고 5일 안에 파일을 올려요).
             </>
           )}
         </RequestBox>

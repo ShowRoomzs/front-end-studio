@@ -45,13 +45,13 @@ type Step = { label: string; meta?: string; state: PanelStepState }
 function lifecycleSteps(detail: Detail): Array<Step> {
   const { groupBuy, timeline } = detail
   const status = groupBuy.status
-  const preparing = { label: "준비중", meta: mdDate(groupBuy.createdAt) }
+  const preparing = { label: "준비 중", meta: mdDate(groupBuy.createdAt) }
   const ready = {
-    label: "준비완료",
+    label: "준비 완료",
     meta: groupBuy.readyAt ? mdDate(groupBuy.readyAt) : "승인 후",
   }
   const selling = {
-    label: "진행중",
+    label: "판매 중",
     meta: mdDate(groupBuy.openedAt ?? timeline.startAt),
   }
   const ended = {
@@ -59,7 +59,7 @@ function lifecycleSteps(detail: Detail): Array<Step> {
     meta: mdDate(groupBuy.endedAt ?? timeline.endAt),
   }
   const settled = {
-    label: "정산완료",
+    label: "정산 완료",
     meta: groupBuy.settledAt ? mdDate(groupBuy.settledAt) : "확정 후",
   }
 
@@ -103,7 +103,7 @@ function lifecycleSteps(detail: Detail): Array<Step> {
           meta: md(detail.adminSuspension?.executeScheduledAt),
           state: "current",
         },
-        { label: "정산완료", state: "todo" },
+        { label: "정산 완료", state: "todo" },
       ]
     case "ENDED":
       return [
@@ -130,7 +130,7 @@ function lifecycleSteps(detail: Detail): Array<Step> {
           ? { ...selling, state: "done" }
           : { ...selling, meta: undefined, state: "skipped" },
         { label: "중단", meta: mdDate(groupBuy.endedAt), state: "stopped" },
-        { label: "정산완료", state: "skipped" },
+        { label: "정산 완료", state: "skipped" },
       ]
     case "TERMINATED":
     default:
@@ -186,7 +186,7 @@ export function StudioPanel(props: {
       className="w-full"
       onClick={actions.onOpenThread}
     >
-      브랜드 대화방 열기
+      브랜드 스레드 열기
     </Button>
   ) : null
   const operatorButton = (primary: boolean, label = "운영팀 채널 열기") => (
@@ -236,7 +236,7 @@ export function StudioPanel(props: {
       if (post.status === "PENDING_APPROVAL") {
         // B2 — 내 할 일은 끝났다 · 경고색 없음
         title = "운영팀이 게시물을 검토 중이에요"
-        sub = `내가 할 일은 끝났어요 · 결과는 알림으로 와요${post.expectedReviewDate ? ` · ${localMonthDay(post.expectedReviewDate)} 예정` : ""}`
+        sub = `내가 할 일은 더 없어요 · 결과는 알림으로 와요${post.expectedReviewDate ? ` · ${localMonthDay(post.expectedReviewDate)} 예정` : ""}`
         fine = "검토 중에는 게시물을 수정 · 취소 · 재제출할 수 없어요"
       } else if (post.status === "REJECTED") {
         // B3
@@ -324,11 +324,11 @@ export function StudioPanel(props: {
         title = `${md(executeScheduledAt)}에 중단될 예정이에요`
         sub =
           days >= 0
-            ? `${mdwt(appealDeadlineAt)}까지 소명할 수 있어요 · 받아들여지면 철회돼요`
+            ? `${mdwt(appealDeadlineAt)}까지 의견을 낼 수 있어요 · 받아들여지면 철회돼요`
             : appealDeadlineAt
-              ? "소명 기한이 지났어요 · 받아들여지면 철회돼요"
-              : "소명이 받아들여지면 철회돼요"
-        buttons.push(operatorButton(true, "운영팀 채널에서 소명"), threadButton)
+              ? "의견 제출 기한이 지났어요 · 받아들여지면 철회돼요"
+              : "의견이 받아들여지면 철회돼요"
+        buttons.push(operatorButton(true, "운영팀 채널에서 의견"), threadButton)
         quiet = suspendAction
       } else if (situation === "brandRequest" || situation === "myRequest") {
         // B10
@@ -344,7 +344,7 @@ export function StudioPanel(props: {
         fine =
           situation === "myRequest"
             ? "요청은 취소할 수 없어요 · 결과는 알림으로 와요 · 그동안 공구는 계속 팔려요"
-            : "수락 · 거절 권한은 없어요(연장과 달라요) · 의견은 대화방으로 남겨요 · 검토 중에는 추가로 중단 요청할 수 없어요"
+            : "수락 · 거절 권한은 없어요(연장과 달라요) · 의견은 스레드로 남겨요 · 검토 중에는 추가로 중단 요청할 수 없어요"
       } else if (situation === "extensionPending" && detail.extension) {
         // B6 — 응답 기한 = 현재 종료 시각 · 무응답 = 변경 없이 종결
         const extension = detail.extension
@@ -380,7 +380,7 @@ export function StudioPanel(props: {
         buttons.push(threadButton)
         quiet = suspendAction
         fine =
-          "요청은 공구 상태를 바꾸지 않아요 · 조건을 바꾸고 싶으면 답하기 전에 대화방에서 이야기해 주세요"
+          "요청은 공구 상태를 바꾸지 않아요 · 조건을 바꾸고 싶으면 답하기 전에 스레드에서 이야기해 주세요"
       } else {
         // B5
         due = endDue
@@ -420,7 +420,7 @@ export function StudioPanel(props: {
       title = "주문이 정리되면 정산으로 넘어가요"
       sub =
         unclosed && unclosed.total > 0
-          ? `배송중 ${num(unclosed.awaitingShipment)}건 · 반품 처리중 ${num(unclosed.inReturnOrExchange)}건 · 처리는 브랜드가 해요`
+          ? `배송중 ${num(unclosed.awaitingShipment)}건 · 반품 처리 중 ${num(unclosed.inReturnOrExchange)}건 · 처리는 브랜드가 해요`
           : "정산이 생성되면 알림으로 알려 드려요"
       buttons.push(threadButton)
       fine =
@@ -430,7 +430,7 @@ export function StudioPanel(props: {
     case "SETTLED": {
       // B8 — 공제 내역 · 실입금액은 정산 관리 소관
       const settledAt = detail.settlement?.settledAt ?? groupBuy.settledAt
-      title = "정산이 끝났어요"
+      title = "정산이 완료됐어요"
       sub = `${mdDate(settledAt)} 지급 완료 · 실입금액은 정산 관리에서`
       buttons.push(
         <Button
@@ -452,15 +452,15 @@ export function StudioPanel(props: {
         closure?.source === "ADMIN_EMERGENCY"
       title = "공구가 중단됐어요"
       sub = isAdmin
-        ? "운영팀이 직권으로 중단했어요 · 되돌릴 수 없어요"
-        : `${closure?.requester?.mine ? "내" : "브랜드"} 요청을 운영팀이 승인해 종결됐어요 · 되돌릴 수 없어요`
+        ? "운영팀이 중단했어요 · 되돌릴 수 없어요"
+        : `${closure?.requester?.mine ? "내" : "브랜드"} 요청을 운영팀이 승인해 종료됐어요 · 되돌릴 수 없어요`
       buttons.push(threadButton)
       fine = "같은 상품으로 다시 하려면 브랜드가 새 계약을 보내야 해요"
       break
     }
     case "TERMINATED":
     default: {
-      title = "계약 해지로 공구가 종결됐어요"
+      title = "계약 해지로 공구가 종료됐어요"
       sub = "해지 내용은 계약 관리에서 확인해요"
       buttons.push(threadButton)
       break

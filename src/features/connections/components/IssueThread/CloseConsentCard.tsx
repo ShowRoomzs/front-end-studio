@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import {
   ResCard,
   ResRow,
@@ -41,10 +42,10 @@ export default function CloseConsentCard(props: {
   const startAt = notice?.groupBuyStartAt
   const contractSub = [
     notice?.contractEstablishedAt
-      ? `${formatMonthDay(notice.contractEstablishedAt)} 체결`
+      ? `${formatMonthDay(notice.contractEstablishedAt)} 계약 성립`
       : null,
     notice?.groupBuyStatusLabel
-      ? `공구 ${notice.groupBuyStatusLabel}${
+      ? `공구 ${statusText(notice.groupBuyStatusLabel)}${
           startAt && parseServerDateTime(startAt).isAfter(dayjs())
             ? `(${formatMonthDay(startAt)} 오픈 예정)`
             : ""
@@ -84,7 +85,7 @@ export default function CloseConsentCard(props: {
           </ResRow>
         )}
         {detail.reasonLabel && (
-          <ResRow label="사유">{detail.reasonLabel}</ResRow>
+          <ResRow label="사유">{statusText(detail.reasonLabel)}</ResRow>
         )}
         {memo && <ResRow label="브랜드 메모">{memo}</ResRow>}
         <ResRow label="처리">
@@ -93,8 +94,8 @@ export default function CloseConsentCard(props: {
           <Sub>
             처리되기 전까지 계약은 그대로예요 ·{" "}
             {isCancel
-              ? "취소되면 계약이 끝나요"
-              : "해지되면 공구는 열리지 않고 계약이 끝나요"}
+              ? "취소되면 계약이 종료돼요"
+              : "해지되면 공구는 열리지 않고 계약이 종료돼요"}
           </Sub>
         </ResRow>
       </ResCard>

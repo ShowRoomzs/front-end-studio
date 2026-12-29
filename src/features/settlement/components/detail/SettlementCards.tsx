@@ -67,7 +67,7 @@ const withholdingRateText = (detail: SettlementDetail) =>
 
 /** 상세 안내 고정 문구(12-09 · 계약서 제6조⑤ v1.2 · 스튜디오 약관 제21조⑥) */
 const NO_CLAWBACK_TEXT =
-  "지급이 끝난 뒤 환불이 생겨도 받은 리워드는 차감하지 않아요"
+  "지급 완료 후 환불이 생겨도 받은 리워드는 차감하지 않아요"
 
 // ── 조정 내역(D2) ────────────────────────────────────
 
@@ -184,8 +184,8 @@ export function AdjustmentCard({ detail }: Props) {
       </TbTable>
       {open && (
         <K3Note>
-          동의 · 다른 금액 제안 · 요청 철회는 이슈 스레드에서만 할 수 있어요 ·
-          철회하면 원래 금액으로 바로 확정돼요 · 운영팀은 열람만 해요
+          동의 · 다른 금액 제안 · 요청 철회는 이슈에서만 할 수 있어요 · 철회하면
+          원래 금액으로 바로 확정돼요 · 운영팀은 열람만 해요
         </K3Note>
       )}
     </K3Card>
@@ -236,7 +236,7 @@ export function AmountCard({ detail }: Props) {
     )
   ) : reviewing ? (
     <>
-      주문이 모두 끝나 <Em>{formatWon(b.rewardAmount)}</Em>으로 확정됐어요 ·{" "}
+      주문이 모두 완료돼 <Em>{formatWon(b.rewardAmount)}</Em>으로 확정됐어요 ·{" "}
       {business ? "원천징수 없이 받아요" : "원천징수만 빠져요"}
     </>
   ) : adjusting ? (
@@ -528,7 +528,7 @@ export function StatementCard(
               <th className={TB_HEAD}>주문번호</th>
               <th className={TB_HEAD}>상품 · 옵션</th>
               <th className={cn(TB_HEAD, "text-right")}>수량</th>
-              <th className={cn(TB_HEAD, "text-right")}>결제금액</th>
+              <th className={cn(TB_HEAD, "text-right")}>결제 금액</th>
               <th className={cn(TB_HEAD, "text-right")}>상태</th>
               <th className={cn(TB_HEAD, "text-right")}>내 리워드</th>
             </tr>
@@ -565,7 +565,7 @@ export function StatementCard(
         </div>
       )}
       <K3Note>
-        결제금액 = 상품 결제금액 기준(재발송비 제외) · 소비자 정보는 표시되지
+        결제 금액 = 상품 결제 금액 기준(재발송비 제외) · 소비자 정보는 표시되지
         않아요
         {canExpand && (
           <>
@@ -583,10 +583,10 @@ export function StatementCard(
         {" · "}
         {downloadAvailable ? (
           <FootLink onClick={onDownload} disabled={isDownloading}>
-            {isDownloading ? "내려받는 중…" : "전체 명세 다운로드"}
+            {isDownloading ? "다운로드하는 중…" : "전체 명세 다운로드"}
           </FootLink>
         ) : (
-          "전체 명세 파일은 정산이 확정된 뒤 내려받을 수 있어요"
+          "전체 명세 파일은 정산이 확정된 뒤 다운로드할 수 있어요"
         )}
       </K3Note>
     </K3Card>
@@ -649,7 +649,7 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
         {reviewing && (
           <>
             <InfRow label="정산 생성">
-              {formatFullDate(timeline.createdAt)} · 주문 전부 종결{" "}
+              {formatFullDate(timeline.createdAt)} · 모든 주문 완료{" "}
               {formatMonthDay(timeline.ordersClosedAt)}
             </InfRow>
             <InfRow label="자동 확정">
@@ -666,7 +666,7 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
         {adjusting && (
           <>
             <InfRow label="정산 생성">
-              {formatFullDate(timeline.createdAt)} · 주문 전부 종결{" "}
+              {formatFullDate(timeline.createdAt)} · 모든 주문 완료{" "}
               {formatMonthDay(timeline.ordersClosedAt)}
             </InfRow>
             {detail.adjustment && (
@@ -715,7 +715,7 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
                 )}
               </InfRow>
             )}
-            <InfRow label="PG 참조번호">
+            <InfRow label="PG 거래번호">
               {failure ? (
                 <span className="text-sz-n-500">다시 보낼 때 생성</span>
               ) : (

@@ -35,7 +35,7 @@ const BAR_CLASS: Record<CalendarBar["groupBuy"]["status"], string> = {
 
 function Legend() {
   const items = [
-    { label: "진행 중 공구", className: "bg-sz-accent-500" },
+    { label: "판매 중인 공구", className: "bg-sz-accent-500" },
     { label: "예정", className: "bg-sz-accent-50" },
     { label: "내 기한", className: "bg-sz-warning-bg" },
   ]
@@ -406,7 +406,7 @@ export default function HomeCalendar(props: {
   const notice = isError
     ? "일정을 불러오지 못했어요"
     : isNewMember && isEmpty
-      ? "아직 일정이 없어요 · 계약이 체결되면 공구 일정이 표시돼요"
+      ? "아직 일정이 없어요 · 계약이 성립되면 공구 일정이 표시돼요"
       : null
 
   return (

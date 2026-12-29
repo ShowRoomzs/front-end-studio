@@ -35,7 +35,7 @@ export default function SuspendedBlockedState(props: {
             size="sm"
             onClick={() => navigate(appealPath(sanction))}
           >
-            운영팀에 소명하기
+            이의 신청하기
           </Button>
         </div>
       </div>

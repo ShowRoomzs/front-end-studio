@@ -150,7 +150,7 @@ export function confirmSentence(detail: SettlementDetail) {
 const CONFIRM_HISTORY_LABEL: Record<SettlementConfirmReason, string> = {
   AUTO: "정산 자동 확정 · 요청 없음",
   AGREED: "조정 합의 · 정산 확정",
-  EXPIRED: "합의 기한 경과 · 원래 금액 확정",
+  EXPIRED: "합의 기한 지남 · 원래 금액 확정",
   WITHDRAWN: "조정 요청 철회 · 원래 금액 확정",
 }
 
@@ -200,11 +200,11 @@ export function buildHistory(detail: SettlementDetail) {
     formatMonthDay(timeline.createdAt)
   ) {
     entries.push({
-      label: "주문 전부 종결 · 정산 생성",
+      label: "모든 주문 완료 · 정산 생성",
       at: timeline.createdAt,
     })
   } else {
-    entries.push({ label: "주문 전부 종결", at: timeline.ordersClosedAt })
+    entries.push({ label: "모든 주문 완료", at: timeline.ordersClosedAt })
     entries.push({
       label: "정산 생성 · 확인 기간 시작",
       at: timeline.createdAt,
@@ -270,7 +270,7 @@ export function buildHistory(detail: SettlementDetail) {
     entries.push({
       label:
         cashReceipt.confirmedBy === "AUTO"
-          ? "현금영수증 자동 확인 · 확인 기한 경과"
+          ? "현금영수증 자동 확인 · 확인 기한 지남"
           : `현금영수증 확인 · ${brand}`,
       at: cashReceipt.confirmedAt,
     })

@@ -48,7 +48,7 @@ export default function DeclineModal(props: DeclineModalProps) {
       footer={
         <>
           <Btn variant="secondary" onClick={onClose}>
-            취소
+            닫기
           </Btn>
           <Btn
             variant="danger"
@@ -108,7 +108,7 @@ export default function DeclineModal(props: DeclineModalProps) {
       <div className="mt-4 flex gap-2 rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-[9px] text-[11px] leading-[1.7] text-sz-n-600">
         <div>
           <b className="font-semibold text-sz-n-900">
-            거절하면 이 계약은 종결되고 되돌릴 수 없어요.
+            거절하면 이 계약은 종료되고 되돌릴 수 없어요.
           </b>{" "}
           연결은 그대로라 브랜드가 조건을 고쳐 새 계약을 다시 보낼 수 있어요.
           사유는 브랜드에게 그대로 전달돼요.

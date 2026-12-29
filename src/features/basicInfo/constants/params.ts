@@ -65,15 +65,15 @@ export const WITHDRAWAL_CONDITION_VIEW: Record<
   { title: string; satisfiedText: string; linkLabel: string; linkTo: string }
 > = {
   UNFINISHED_GROUP_BUYS: {
-    title: "끝나지 않은 공구가 없다",
+    title: "남은 공구가 없다",
     satisfiedText:
-      "준비중 · 준비완료 · 진행중 · 중단 예정 · 주문 종결 대기 0건",
+      "준비 중 · 준비 완료 · 판매 중 · 중단 예정 · 주문 완료 대기 0건",
     linkLabel: "공구 관리 ›",
     linkTo: "/group-buy",
   },
   UNFINISHED_CONTRACTS: {
-    title: "끝나지 않은 계약이 없다",
-    satisfiedText: "서명 진행중 · 공구 생성 대기 · 체결완료(공구 미종결) 0건",
+    title: "남은 계약이 없다",
+    satisfiedText: "서명 대기 · 공구 생성 대기 · 계약 성립(남은 공구 있음) 0건",
     linkLabel: "계약 관리 ›",
     linkTo: "/contracts",
   },

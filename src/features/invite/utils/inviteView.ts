@@ -213,7 +213,7 @@ function buildRows(
           ? `${days}일 · 날짜 협의`
           : null
     ),
-    { label: "리워드 지급", value: "공구 마감 뒤" },
+    { label: "리워드 지급", value: "공구 종료 후" },
   ]
 
   // 6 콘텐츠 가이드
@@ -229,7 +229,7 @@ function buildRows(
     ...row(
       "게시 유지",
       guide.postRetentionDays
-        ? `공구 마감 뒤 ${guide.postRetentionDays}일`
+        ? `공구 종료 후 ${guide.postRetentionDays}일`
         : null
     ),
     ...row("강조할 점", guide.highlights),
@@ -269,11 +269,11 @@ function buildRows(
     ...row(
       "발송 기한",
       shipping?.shippingLeadDays !== undefined
-        ? `공구 마감 후 ${shipping.shippingLeadDays}영업일 이내`
+        ? `공구 종료 후 ${shipping.shippingLeadDays}영업일 이내`
         : null
     ),
     ...row(
-      "준비 수량",
+      "준비 물량",
       shipping?.preparedQuantity ? `${num(shipping.preparedQuantity)}개` : null
     ),
   ]

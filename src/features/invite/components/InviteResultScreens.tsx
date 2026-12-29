@@ -134,7 +134,7 @@ export function InviteJoinedScreen({
           onClick={onOpen}
           className={inviteButtonClass("accent")}
         >
-          {isThread ? "대화방에서 보기" : "요청함에서 보기"}
+          {isThread ? "스레드에서 보기" : "요청함에서 보기"}
         </button>
       }
     >
@@ -142,11 +142,11 @@ export function InviteJoinedScreen({
       <DoneMark />
       <div className="text-center">
         <h1 className={inviteTitleClass}>
-          {isThread ? "대화방에 넣었어요" : "요청함에 넣었어요"}
+          {isThread ? "스레드에 넣었어요" : "요청함에 넣었어요"}
         </h1>
         <p className={inviteLeadClass}>
           {isThread
-            ? "이미 연결된 브랜드라 대화방에 제안서를 넣었어요."
+            ? "이미 연결된 브랜드라 스레드에 제안서를 넣었어요."
             : "이미 쇼룸 스튜디오를 쓰고 계셔서 바로 넣었어요."}
         </p>
       </div>
@@ -160,7 +160,7 @@ export function InviteJoinedScreen({
               </div>
               <div className="text-[12px] text-sz-n-500">
                 {isThread
-                  ? "연결됨 · 대화방 제안서"
+                  ? "연결됨 · 스레드 제안서"
                   : "연결 요청 · 제안서 붙음"}
               </div>
             </div>
@@ -175,7 +175,7 @@ export function InviteJoinedScreen({
         ]}
       />
       <p className={inviteFineClass}>
-        쇼룸 스튜디오는 PC에서 쓰기 편해요. {isThread ? "대화방은" : "요청함은"}{" "}
+        쇼룸 스튜디오는 PC에서 쓰기 편해요. {isThread ? "스레드는" : "요청함은"}{" "}
         휴대폰에서도 볼 수 있어요.
       </p>
     </InviteShell>

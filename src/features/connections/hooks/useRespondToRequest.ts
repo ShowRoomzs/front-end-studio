@@ -46,7 +46,7 @@ export function useRespondToRequest() {
           action === "accept"
             ? "연결 요청을 수락했어요"
             : "연결 요청을 거절했어요",
-          action === "accept" ? { message: "대화방이 열렸어요" } : undefined
+          action === "accept" ? { message: "스레드가 열렸어요" } : undefined
         )
 
         await Promise.all(

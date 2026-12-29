@@ -98,7 +98,7 @@ export function AcceptExtensionModal(
       </Notice>
       <MHint>
         연장 조건을 바꾸고 싶다면 수락하지 말고{" "}
-        <B className="text-sz-n-700">대화방에서 먼저 이야기</B>해 주세요.
+        <B className="text-sz-n-700">스레드에서 먼저 이야기</B>해 주세요.
       </MHint>
     </GbModal>
   )
@@ -173,7 +173,7 @@ export function RejectExtensionModal(
         브랜드에게 남길 메모
       </MLabel>
       <MTextarea
-        placeholder="거절하는 이유를 적어 주면 브랜드가 참고해요."
+        placeholder="거절하는 사유를 적어 주면 브랜드가 참고해요."
         maxLength={1000}
         value={memo}
         onChange={event => setMemo(event.target.value)}
@@ -375,7 +375,7 @@ export function PostEditorModal(
             등록하면 <B className="text-sz-n-700">운영팀 검토</B>가 시작되고{" "}
             <B className="text-sz-n-700">검토 중에는 수정할 수 없어요</B>
             (영업일 {detail.readiness?.reviewSlaBusinessDays ?? 3}일). 승인되면
-            공구가 <B className="text-sz-n-700">준비완료</B>로 바뀌어요.
+            공구가 <B className="text-sz-n-700">준비 완료</B>로 바뀌어요.
             {isRewrite && " [임시저장]은 검토를 시작하지 않아요."}
           </>
         )}
@@ -457,12 +457,12 @@ export function SuspensionModal(
       />
       {/* 시안 07 rev.7 ② — 시작 전 공구는 브랜드가 계약 해지를 요청해 끝낸다(서버는 브랜드만 해지 요청 가능) */}
       <MHint>
-        이 요청은 <B className="text-sz-n-700">진행 중인 공구의 「중단」</B>
+        이 요청은 <B className="text-sz-n-700">판매 중인 공구의 「중단」</B>
         이에요 — 시작 전 공구는 브랜드가 계약{" "}
-        <B className="text-sz-n-700">「해지」</B>를 요청해 끝내요.
+        <B className="text-sz-n-700">「해지」</B>를 요청해 종료해요.
       </MHint>
       <MHint>
-        브랜드와 먼저 <B className="text-sz-n-700">대화방에서 협의</B>했다면 그
+        브랜드와 먼저 <B className="text-sz-n-700">스레드에서 협의</B>했다면 그
         내용도 함께 적어 주세요 — 운영팀이 판단하는 근거가 돼요.
       </MHint>
       <Notice tone="consent" className="mt-4 flex flex-col gap-2">

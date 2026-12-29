@@ -97,7 +97,7 @@ export default function ContractConditions(props: {
         )}
         <K3Row
           label="정산"
-          tip={`주문 종결 → ${policy.settlementReviewBusinessDays}영업일 확인 → 자동 확정 → ${policy.settlementPayoutBusinessDays}영업일 후 지급`}
+          tip={`주문 완료 → ${policy.settlementReviewBusinessDays}영업일 확인 → 자동 확정 → ${policy.settlementPayoutBusinessDays}영업일 후 지급`}
         >
           확정 후 {policy.settlementPayoutBusinessDays}영업일 지급
         </K3Row>
@@ -129,7 +129,7 @@ export default function ContractConditions(props: {
           label="사전 검수"
           sub={
             content.preReview
-              ? "초안을 대화방으로 보내 승인받아야 해요 · 승인 없이 올리면 이행으로 보지 않아요"
+              ? "초안을 스레드로 보내 승인받아야 해요 · 승인 없이 올리면 이행으로 보지 않아요"
               : undefined
           }
         >

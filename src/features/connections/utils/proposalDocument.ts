@@ -226,7 +226,7 @@ function contentGuide(content: ProposalSnapshotContent["content"]) {
       "게시 유지",
       content.postRetentionDays == null
         ? null
-        : `공구 마감 뒤 ${content.postRetentionDays}일`
+        : `공구 종료 후 ${content.postRetentionDays}일`
     ),
     kv("강조할 점", content.highlights),
     kv("꼭 넣어 주세요", content.mustInclude),
@@ -288,10 +288,10 @@ function shippingRows(shipping: ProposalSnapshotContent["shipping"]) {
       "발송 기한",
       shipping.shippingLeadDays == null
         ? null
-        : `공구 마감 후 ${shipping.shippingLeadDays}영업일 이내 (주말 · 공휴일 빼고)`
+        : `공구 종료 후 ${shipping.shippingLeadDays}영업일 이내 (주말 · 공휴일 빼고)`
     ),
     kv(
-      "준비 수량",
+      "준비 물량",
       shipping.preparedQuantity == null
         ? null
         : `${won(shipping.preparedQuantity)}개 (상품 합계)`
@@ -388,7 +388,7 @@ function scheduleRows(
   }
   rows.push({
     label: "리워드 지급",
-    date: "공구 마감 뒤",
+    date: "공구 종료 후",
     note: "정산이 확정되면 지급",
   })
   return rows
@@ -525,7 +525,7 @@ export function buildProposalSummary(
     fee === "무료" ? "무료배송" : fee ? `배송비 ${fee}` : null,
     shipping?.shippingLeadDays == null
       ? null
-      : `공구 마감 후 ${shipping.shippingLeadDays}영업일 이내 발송`,
+      : `공구 종료 후 ${shipping.shippingLeadDays}영업일 이내 발송`,
   ]
     .filter(Boolean)
     .join(" · ")

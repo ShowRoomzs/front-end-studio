@@ -152,13 +152,13 @@ export function PerformancePanel(props: {
       <span className="text-sz-warning-text">정산 조정을 협의하고 있어요</span>
     )
     sub = reward.adjustmentDeadlineAt
-      ? `${formatKstMonthDay(reward.adjustmentDeadlineAt)}까지 합의가 없으면 원래 금액으로 확정돼요 · 응답은 이슈 스레드에서`
-      : "응답은 이슈 스레드에서 해요"
+      ? `${formatKstMonthDay(reward.adjustmentDeadlineAt)}까지 합의가 없으면 원래 금액으로 확정돼요 · 응답은 이슈에서`
+      : "응답은 이슈에서 해요"
   } else if (settled && reward.adjustment) {
-    title = "조정이 합의돼 정산이 끝났어요"
+    title = "조정이 합의돼 정산이 완료됐어요"
     sub = `${agreedOn} ${reward.adjustment.agreedProposalLabel}에 양측 동의 · 판매 리워드 ${formatSignedWon(reward.adjustment.delta)}`
   } else if (settled) {
-    title = "정산이 끝났어요"
+    title = "정산이 완료됐어요"
     sub = payoutTrouble
       ? "지급 상황은 정산 관리에서 확인해요"
       : dates.paidAt
@@ -170,8 +170,8 @@ export function PerformancePanel(props: {
   } else {
     title = "주문을 집계하고 있어요"
     sub = notice
-      ? `${firstSentence(notice.text)} · 끝나면 정산 확인으로 넘어가요`
-      : "주문 처리가 모두 끝나면 정산 확인으로 넘어가요"
+      ? `${firstSentence(notice.text)} · 완료되면 정산 확인으로 넘어가요`
+      : "주문 처리가 모두 완료되면 정산 확인으로 넘어가요"
   }
 
   // ---------------------------------------------------------------- 내 리워드
@@ -342,7 +342,7 @@ export function PerformancePanel(props: {
   let fine: string
   if (adjusting) fine = "리워드가 확정되면 성과 보고서를 받을 수 있어요"
   else if (!detail.reportAvailable)
-    fine = "수치가 확정되기 전이라 성과 보고서는 정산이 끝난 뒤 열려요"
+    fine = "수치가 확정되기 전이라 성과 보고서는 정산 완료 후 열려요"
   else
     fine =
       "고정 지급비는 브랜드가 직접 지급해 실지급에 포함되지 않아요 · 성과 보고서 = 확정 수치를 PDF 문서로"
@@ -374,7 +374,7 @@ export function PerformancePanel(props: {
     })
   }
   if ((settled || adjusting || reviewing) && dates.collectedAt) {
-    history.push({ label: "주문 전부 종결 · 집계 완료", at: dates.collectedAt })
+    history.push({ label: "모든 주문 완료 · 집계 완료", at: dates.collectedAt })
   }
   history.push({
     label:
@@ -403,10 +403,10 @@ export function PerformancePanel(props: {
               <PanelButton
                 primary
                 disabled={!openThread}
-                title="이슈 스레드를 찾을 수 없어요"
+                title="이슈를 찾을 수 없어요"
                 onClick={openThread}
               >
-                이슈 스레드 열기
+                이슈 열기
               </PanelButton>
               {settlementButton(false)}
             </>
@@ -427,9 +427,7 @@ export function PerformancePanel(props: {
             {report.isPending ? "보고서 만드는 중…" : "성과 보고서 다운로드"}
           </PanelButton>
           {!adjusting && openThread && (
-            <PanelButton onClick={openThread}>
-              이슈 스레드 기록 보기
-            </PanelButton>
+            <PanelButton onClick={openThread}>이슈 기록 보기</PanelButton>
           )}
           <PanelButton onClick={onContract}>계약서 보기</PanelButton>
         </PanelActions>

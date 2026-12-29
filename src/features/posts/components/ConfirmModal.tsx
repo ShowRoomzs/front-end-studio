@@ -63,7 +63,7 @@ export default function ConfirmModal(props: {
 
         <div className="flex justify-end gap-2 border-t border-sz-n-200 px-5 py-[13px]">
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-            취소
+            닫기
           </Button>
           <Button
             type="button"

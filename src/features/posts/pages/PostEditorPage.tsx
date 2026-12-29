@@ -348,7 +348,7 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
             />
             <p className="mt-3 rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-[9px] text-[11px] leading-[1.7] text-sz-n-600">
               쇼룸 피드는{" "}
-              <b className="text-sz-n-900">노출중인 공구 게시물이 항상 위</b>에
+              <b className="text-sz-n-900">게시 중인 공구 게시물이 항상 위</b>에
               오고, 일반 게시물은 그 아래에 최신순으로 쌓여요.
             </p>
           </div>

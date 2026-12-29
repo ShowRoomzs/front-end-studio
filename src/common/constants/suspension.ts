@@ -6,23 +6,23 @@
 */
 
 /** 막힌 버튼의 툴팁(시안 `.sztip` · 1220 공통 「막힌 버튼」) */
-export const SUSPENDED_TOOLTIP = "계정 이용 정지 중에는 이용할 수 없어요"
+export const SUSPENDED_TOOLTIP = "이용 정지 중에는 이용할 수 없어요"
 
 /** URL 직접 진입 빈 상태 제목(시안 13 S5 「계정 이용 정지 중에는 게시물 작성을 이용할 수 없어요」) */
 export function suspendedFeatureTitle(feature: string) {
-  return `계정 이용 정지 중에는 ${feature}을 이용할 수 없어요`
+  return `이용 정지 중에는 ${feature}을 이용할 수 없어요`
 }
 
 /** S8 운영팀 채널 카드 — 차단 목록(인플루언서 · 서버 `memberType = CREATOR` 고정 문구) */
 export const SUSPENSION_CARD_BLOCKED =
-  "새 연결 수락 · 새 게시물 작성 · 공구 게시물 등록 · 공구 기간 연장 수락 · 오픈 전 공구의 오픈 · 계약 체결 · 쇼룸명 변경"
+  "새 연결 수락 · 새 게시물 작성 · 공구 게시물 등록 · 공구 기간 연장 수락 · 오픈 전 공구의 오픈 · 계약 성립 · 쇼룸명 변경"
 
 /** S8 계속 이용 목록 — 마지막 「탈퇴 요청」(기-03 【잠정】)은 굵게 · 조건 안내를 붙인다 */
 export const SUSPENSION_CARD_CONTINUED =
-  "진행 중 공구 판매 · 기존 게시물 수정 · 삭제 · 공구 중단 요청 · 대화방 · 정산 조회 · 조정 요청 · 기본정보 수정 · "
+  "판매 중인 공구 판매 · 기존 게시물 수정 · 삭제 · 공구 중단 요청 · 스레드 · 정산 조회 · 조정 요청 · 기본정보 수정 · "
 export const SUSPENSION_CARD_WITHDRAWAL = "탈퇴 요청"
 export const SUSPENSION_CARD_WITHDRAWAL_NOTE =
-  "탈퇴 조건(끝나지 않은 공구 · 체결 전 계약 · 미정산)은 그대로라 정산이 남아 있으면 신청할 수 없어요"
+  "탈퇴 조건(남은 공구 · 성립 전 계약 · 미정산)은 그대로라 정산이 남아 있으면 신청할 수 없어요"
 
 /** S8 정산 줄 — 지급 정지 사유(정산 정보 불일치)면 지급이 멈춘다는 말, 아니면 시안 문구 */
 export const SUSPENSION_PAYOUT_HELD_TEXT =
@@ -32,7 +32,7 @@ export const SUSPENSION_PAYOUT_KEPT_TEXT =
 
 /** S4 공구 목록 「승인 보류」 칩에 마우스를 올리면 나오는 말(파트너센터 15 S3과 같음) */
 export const GROUP_BUY_APPROVAL_HOLD_TITLE =
-  "계정 이용 정지 중에는 오픈 승인이 멈춰요 · 풀리면 이어서 진행돼요"
+  "이용 정지 중에는 오픈 승인이 멈춰요 · 풀리면 이어서 진행돼요"
 
 /**
  * 상세 오른쪽 패널 상태 카드(13 rev.4 ② — 머리 보조 배지 대신).
@@ -42,7 +42,7 @@ export const SANCTION_HOLD_STATUS = {
   dueLabel: "보류",
   /** S3 — 서명 진행중 · 내 정지 */
   contractMine: {
-    title: "체결이 보류됐어요",
+    title: "계약 성립이 보류됐어요",
     sub: (remainingDays: number | null) =>
       remainingDays !== null
         ? `서명 기한이 멈춰 있어요 · 정지가 풀리면 남은 ${remainingDays}일부터 다시 세요`
@@ -50,7 +50,7 @@ export const SANCTION_HOLD_STATUS = {
   },
   /** R1 — 서명 진행중 · 상대 브랜드 정지 */
   contractCounterparty: {
-    title: "체결이 잠시 보류됐어요",
+    title: "계약 성립이 잠시 보류됐어요",
     sub: "상대 계정 사정이에요 · 서명 기한은 멈춰 있어요",
   },
   /** 공구 생성 대기(서버 「공구 생성 보류」) — 시안에 없는 경우라 S3 · R1 말투로 새로 썼다 */

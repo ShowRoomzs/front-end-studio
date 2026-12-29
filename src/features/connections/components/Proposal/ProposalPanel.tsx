@@ -170,7 +170,7 @@ export default function ProposalPanel(props: {
             disabled={pdf.isPending}
             onClick={() => pdf.mutate(selected)}
           >
-            PDF 내려받기
+            PDF 다운로드
           </Btn>
         </div>
 

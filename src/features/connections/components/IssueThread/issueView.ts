@@ -56,7 +56,7 @@ const CLOSED_RESULT_LABEL: Record<Exclude<AdjustmentStatus, "OPEN">, string> = {
 export function issueListPreview(badge: ThreadAdjustmentBadge | null) {
   if (!badge) return "정산 조정"
   if (badge.status !== "OPEN") {
-    return `종결 · ${badge.resultLabel ?? CLOSED_RESULT_LABEL[badge.status]}`
+    return `종료 · ${badge.resultLabel ?? CLOSED_RESULT_LABEL[badge.status]}`
   }
   const turn =
     badge.turn === "MY_TURN"

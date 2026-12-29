@@ -252,7 +252,7 @@ function RequestDetailView(
           {!detail && !isDetailLoading && (
             <p className="mt-[18px] text-[12px] leading-[1.7] text-sz-n-500">
               {isPending
-                ? `${request.brand.name}에서 연결을 요청했어요. 수락하면 대화방이 열리고, 대화에서 조건을 이야기할 수 있어요.`
+                ? `${request.brand.name}에서 연결을 요청했어요. 수락하면 스레드가 열리고, 대화에서 조건을 이야기할 수 있어요.`
                 : `${request.brand.name}에서 보낸 연결 요청이에요.`}
             </p>
           )}

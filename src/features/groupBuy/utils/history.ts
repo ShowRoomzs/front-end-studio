@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import { parseServerDateTime } from "@/common/utils/formatDate"
 import type {
   CreatorGroupBuyDetailResponse,
@@ -15,7 +16,7 @@ const EVENT_LABEL: Record<GroupBuyEventType, string> = {
   POST_SUBMITTED: "게시물 등록 · 검토 요청",
   OPEN_APPROVED: "운영팀 오픈 승인",
   OPEN_REJECTED: "운영팀 오픈 승인 반려",
-  READY: "준비 조건 충족 · 준비완료",
+  READY: "준비 조건 충족 · 준비 완료",
   OPENED: "공구 시작 · 게시물 노출",
   // 이벤트 코드(POST_HIDDEN · POST_UNHIDDEN)는 DB 저장 문자열이라 서버가 그대로 둔다 — 문구만 「노출 중지」(1021 기-08)
   POST_HIDDEN: "게시물 노출 중지",
@@ -23,26 +24,26 @@ const EVENT_LABEL: Record<GroupBuyEventType, string> = {
   EXTENSION_REQUESTED: "브랜드 기간 연장 요청",
   EXTENSION_ACCEPTED: "연장 수락 · 종료일 변경",
   EXTENSION_REJECTED: "연장 거절",
-  EXTENSION_EXPIRED: "연장 요청 무응답 · 변경 없이 종결",
+  EXTENSION_EXPIRED: "연장 요청 무응답 · 변경 없이 종료",
   EARLY_CLOSE_REQUESTED: "브랜드 조기 마감 요청",
   EARLY_CLOSE_REJECTED: "조기 마감 요청 반려",
   EARLY_CLOSED: "조기 마감 · 공구 종료",
   SUSPENSION_REQUESTED: "공구 중단 요청",
   SUSPENSION_REJECTED: "중단 요청 반려",
   SUSPENDED: "공구 중단 · 요청 승인",
-  SUSPENSION_NOTICED: "직권 중단 사전 통지",
-  APPEAL_SUBMITTED: "소명 제출",
-  SUSPENSION_WITHDRAWN: "직권 중단 철회",
-  SUSPENDED_BY_ADMIN: "공구 중단 · 운영팀 직권",
-  SUSPENDED_EMERGENCY: "공구 중단 · 운영팀 긴급 직권",
-  TERMINATED_BY_CONTRACT: "계약 해지 · 공구 종결",
+  SUSPENSION_NOTICED: "중단 예고",
+  APPEAL_SUBMITTED: "의견 제출",
+  SUSPENSION_WITHDRAWN: "중단 철회",
+  SUSPENDED_BY_ADMIN: "공구 중단 · 운영팀",
+  SUSPENDED_EMERGENCY: "공구 중단 · 운영팀 긴급",
+  TERMINATED_BY_CONTRACT: "계약 해지 · 공구 종료",
   ENDED: "공구 종료 · 게시물 노출 종료",
   // 계약 이행 확인은 폐기됐다(rev.4) — 옛 기록만 읽는다
-  ISSUE_OPENED: "이슈 스레드 개설",
+  ISSUE_OPENED: "이슈 열림",
   FULFILLMENT_CONFIRMED: "계약 이행 확인 — 이행",
   FULFILLMENT_DISPUTED: "계약 이행 확인 — 미이행",
   FULFILLMENT_AUTO_CONFIRMED: "계약 이행 확인 — 무응답 자동 이행",
-  FULFILLMENT_AGREED: "이행 이슈 합의 종결",
+  FULFILLMENT_AGREED: "이행 이슈 합의 종료",
   FULFILLMENT_RESOLVED: "정산 보류 해제",
   SALES_FINALIZED: "실적 확정",
   SETTLED: "정산 완료 · 리워드 지급",
@@ -80,7 +81,7 @@ export function toPanelHistory(
       entry => parseServerDateTime(entry.occurredAt).valueOf() <= at
     )
     entries.splice(index < 0 ? entries.length : index, 0, {
-      label: `브랜드 해지 요청 · ${termination.reasonLabel}`,
+      label: `브랜드 해지 요청 · ${statusText(termination.reasonLabel)}`,
       occurredAt: termination.requestedAt,
     })
   }
@@ -91,12 +92,12 @@ export function toPanelHistory(
   const closedAt = detail.settlement?.ordersClosedAt
   if (detail.groupBuy.status === "ENDED" && closedAt) {
     rows.unshift({
-      label: "주문 전부 종결 · 정산 생성",
+      label: "모든 주문 완료 · 정산 생성",
       at: parseServerDateTime(closedAt).format("MM.DD"),
     })
   }
   if (detail.contract.concludedAt) {
-    rows.push({ label: "계약 체결완료", at: md(detail.contract.concludedAt) })
+    rows.push({ label: "계약 성립", at: md(detail.contract.concludedAt) })
   }
   return rows
 }

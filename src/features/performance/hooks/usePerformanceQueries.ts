@@ -64,7 +64,7 @@ export function useDownloadPerformanceReport() {
         notify.info("리워드가 확정되면 성과 보고서를 받을 수 있어요")
         return
       }
-      notify.danger("성과 보고서를 내려받지 못했어요", {
+      notify.danger("성과 보고서를 다운로드하지 못했어요", {
         message: message ?? "잠시 후 다시 시도해 주세요.",
       })
     },
