@@ -55,7 +55,7 @@ export function withDevScenario(
           title: "릴스 1차 초안",
           approvedAt: ago(20),
           approvedByName: detail.brand.name,
-          sourceLabel: "연결·소통 대화방에서 승인",
+          sourceLabel: "연결·소통 스레드에서 승인",
           threadMessageId: null,
           note: null,
         },

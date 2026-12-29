@@ -33,7 +33,7 @@ export default function AccountChangeConfirmModal(props: {
             onClick={onClose}
             className={buttonClass("ghost")}
           >
-            취소
+            닫기
           </button>
           <button
             type="button"
@@ -53,7 +53,7 @@ export default function AccountChangeConfirmModal(props: {
         </li>
         <li>
           지급 예정 금액이 <b>없을 때만</b> 바꿀 수 있어요 — 확인 중에 새로 지급
-          예정이 생기면 <b>확인이 끝난 뒤 새 계좌로</b> 입금돼요
+          예정이 생기면 <b>확인 완료 후 새 계좌로</b> 입금돼요
         </li>
         {impact && impact.inFlightPayoutCount > 0 && (
           <li>
@@ -62,7 +62,7 @@ export default function AccountChangeConfirmModal(props: {
           </li>
         )}
         <li>
-          이미 <b>지급이 끝난 건은 영향이 없어요</b>
+          이미 <b>지급이 완료된 건은 영향이 없어요</b>
         </li>
         <li>
           <b>본인 명의 계좌</b>만 등록할 수 있어요

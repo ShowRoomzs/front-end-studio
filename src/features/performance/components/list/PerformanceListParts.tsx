@@ -118,7 +118,7 @@ export function PerformanceKpis(props: {
             <Unit>건</Unit>
           </>
         }
-        sub="집계가 끝난 공구"
+        sub="집계가 완료된 공구"
       />
       <KpiTile
         label="평균 구매전환율"
@@ -420,8 +420,8 @@ export function PerformanceTable(props: {
 export function ListTip() {
   return (
     <div className="mt-3 text-[11px] leading-[1.7] text-sz-n-500">
-      집계 중인 공구는 수치가 <B>예정값</B>으로 보여요 — 주문 처리가 모두 끝나면
-      확정돼요. 진행 중인 공구는 <B>공구 관리</B>에서 확인해요.
+      집계 중인 공구는 수치가 <B>예정값</B>으로 보여요 — 주문 처리가 모두
+      완료되면 확정돼요. 판매 중인 공구는 <B>공구 관리</B>에서 확인해요.
     </div>
   )
 }
@@ -432,7 +432,7 @@ export function NoEndedGroupBuy() {
     <div className="rounded-[8px] border border-sz-n-200 bg-white">
       <EmptyState
         title="아직 집계된 성과가 없어요"
-        description="공구가 끝나고 주문 처리가 마무리되면 여기에 쌓여요"
+        description="공구가 종료되고 주문 처리가 마무리되면 여기에 쌓여요"
       />
     </div>
   )

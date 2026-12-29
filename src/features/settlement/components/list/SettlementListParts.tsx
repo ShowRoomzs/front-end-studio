@@ -278,7 +278,7 @@ export function SettlementEmptyState(props: {
   return (
     <EmptyState
       title="아직 정산 내역이 없어요"
-      description="공구가 끝나고 주문 처리가 마무리되면 여기에 보여요"
+      description="공구가 종료되고 주문 처리가 마무리되면 여기에 보여요"
     />
   )
 }

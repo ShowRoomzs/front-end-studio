@@ -62,7 +62,7 @@ export function DeclineSheet({
             disabled={sending}
             className={inviteButtonClass("line")}
           >
-            취소
+            닫기
           </button>
           <button
             type="button"

@@ -36,7 +36,7 @@ function shortcutOf(reasonCode: string | undefined) {
     return { label: "정산 계좌 확인", path: HOME_PATHS.basicInfo("settlement") }
   }
   if (reasonCode && POST_FIX_REASONS.includes(reasonCode)) {
-    return { label: "게시물 수정하기", path: "/group-buy" }
+    return { label: "게시물 수정", path: "/group-buy" }
   }
   return null
 }
@@ -92,7 +92,7 @@ export default function SanctionCard(props: {
         isOpen ? (
           <>
             <span className="text-[11px] text-sz-n-500">
-              이 카드 아래에 답글로 소명해 주세요
+              이 카드 아래에 답글로 이의를 신청해 주세요
             </span>
             {shortcut && (
               <button
@@ -116,8 +116,8 @@ export default function SanctionCard(props: {
             {sanction.periodDays != null && ` (${sanction.periodDays}일)`}
           </span>
           <Sub>
-            기간이 끝나면 <b className="font-semibold">자동으로 풀려요</b> ·
-            소명이 받아들여지면 그 전에 풀려요
+            기간이 종료되면 <b className="font-semibold">자동으로 풀려요</b> ·
+            이의 신청이 받아들여지면 그 전에 풀려요
           </Sub>
         </ResRow>
       )}

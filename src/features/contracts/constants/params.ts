@@ -16,9 +16,9 @@ export const CREATOR_CONTRACT_TABS: Array<{
   value: CreatorContractTab
 }> = [
   { label: "전체", value: "ALL" },
-  { label: "서명 진행중", value: "SIGNING" },
+  { label: "서명 대기", value: "SIGNING" },
   { label: "공구 생성 대기", value: "CONCLUSION_PENDING" },
-  { label: "체결완료", value: "CONCLUDED" },
+  { label: "계약 성립", value: "CONCLUDED" },
   { label: "종료", value: "CLOSED" },
 ]
 
@@ -53,7 +53,7 @@ export const DECLINE_REASONS: Array<{
   code: ContractDeclineReason
   label: string
 }> = [
-  { code: "CONDITION_RENEGOTIATION", label: "조건 재협의 필요" },
+  { code: "CONDITION_RENEGOTIATION", label: "조건 다시 협의" },
   { code: "SCHEDULE_MISMATCH", label: "일정이 맞지 않음" },
   { code: "NOT_FIT_SHOWROOM", label: "상품이 내 쇼룸과 맞지 않음" },
   { code: "CONTENT_BURDEN", label: "콘텐츠 의무가 과함" },

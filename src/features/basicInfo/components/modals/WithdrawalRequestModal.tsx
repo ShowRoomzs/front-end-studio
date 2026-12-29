@@ -48,7 +48,7 @@ function WithdrawalRequestForm(props: {
             onClick={onClose}
             className={buttonClass("ghost")}
           >
-            취소
+            닫기
           </button>
           <button
             type="button"

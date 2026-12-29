@@ -238,7 +238,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
       setDraftModal({ contractId: draftContractId })
     } else {
       notify.warning("지금은 이 계약의 초안을 보낼 수 없어요", {
-        message: "사전 검수가 있는 체결 계약만 게시 기한까지 보낼 수 있어요",
+        message: "사전 검수가 있는 성립된 계약만 게시 기한까지 보낼 수 있어요",
       })
     }
     onDraftHandled?.()

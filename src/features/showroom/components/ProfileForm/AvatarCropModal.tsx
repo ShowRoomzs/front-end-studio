@@ -288,7 +288,7 @@ export default function AvatarCropModal(props: {
             onClick={onClose}
             disabled={isSaving}
           >
-            취소
+            닫기
           </Button>
           <Button
             type="button"

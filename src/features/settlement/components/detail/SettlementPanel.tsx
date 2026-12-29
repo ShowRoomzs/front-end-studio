@@ -200,7 +200,7 @@ export default function SettlementPanel(props: {
         sub = "잘못 발급한 현금영수증을 취소하고 다시 발급해 파일을 올려 주세요"
         break
       case "VERIFIED":
-        title = "모두 끝났어요"
+        title = "모두 완료됐어요"
         sub =
           cashReceipt.confirmedBy === "AUTO"
             ? `${formatMonthDay(timeline.paidAt)}에 입금됐고, 확인 기한이 지나 ${formatMonthDay(cashReceipt.confirmedAt)}에 현금영수증이 자동 확인됐어요`
@@ -230,7 +230,7 @@ export default function SettlementPanel(props: {
         break
     }
   } else if (paid) {
-    title = "지급이 끝났어요"
+    title = "지급이 완료됐어요"
     sub = [
       `${formatMonthDay(timeline.paidAt)}에 입금됐어요`,
       timeline.confirmReason === "AUTO" && "확인 기간 중 조정 요청 없음",
@@ -375,7 +375,7 @@ export default function SettlementPanel(props: {
             // 12.10 — 브랜드가 확인한 것과 기한이 지나 자동 확인된 것을 구분해 적는다
             value={auto ? "자동 확인됨" : "확인됨"}
             meta={`${formatMonthDay(cashReceipt.confirmedAt)} · ${
-              auto ? "확인 기한 경과" : brand
+              auto ? "확인 기한 지남" : brand
             }`}
           />
         )
@@ -480,7 +480,7 @@ export default function SettlementPanel(props: {
           disabled={!adjustment}
           onClick={props.onOpenThread}
         >
-          이슈 스레드 열기
+          이슈 열기
         </Btn>
       )
     }
@@ -550,19 +550,19 @@ export default function SettlementPanel(props: {
     }
     if (status === "REVIEWING") {
       return review?.canRequestAdjustment
-        ? "요청하면 이 공구 정산이 전액 보류되고 브랜드와 이슈 스레드가 열려요"
+        ? "요청하면 이 공구 정산이 전액 보류되고 브랜드와 이슈가 열려요"
         : null
     }
     if (status === "ADJUSTING") {
-      return "동의 · 다른 금액 제안 · 요청 철회는 이슈 스레드에서 해요"
+      return "동의 · 다른 금액 제안 · 요청 철회는 이슈에서 해요"
     }
     if (business) return null
     if (paid) {
       return detail.withholding && !detail.withholding.receiptAvailable
-        ? "원천징수영수증을 만드는 중이에요 · 잠시 후 내려받을 수 있어요"
+        ? "원천징수영수증을 만드는 중이에요 · 잠시 후 다운로드할 수 있어요"
         : "고정 지급비는 브랜드가 직접 지급해 여기 포함되지 않아요"
     }
-    return "원천징수영수증은 지급이 끝나면 발급돼요"
+    return "원천징수영수증은 지급이 완료되면 발급돼요"
   })()
 
   return (

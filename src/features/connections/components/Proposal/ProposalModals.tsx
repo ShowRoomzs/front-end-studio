@@ -74,7 +74,7 @@ export function AcceptRequestModal(props: {
       footer={
         <>
           <Btn variant="secondary" onClick={onClose}>
-            취소
+            닫기
           </Btn>
           <Btn
             variant="primary"
@@ -161,7 +161,7 @@ export function RejectRequestModal(props: {
       footer={
         <>
           <Btn variant="secondary" onClick={onClose}>
-            취소
+            닫기
           </Btn>
           <button
             type="button"
@@ -206,7 +206,7 @@ export function AcceptProposalModal(props: {
       footer={
         <>
           <Btn variant="secondary" onClick={onClose}>
-            취소
+            닫기
           </Btn>
           <Btn variant="primary" isLoading={isPending} onClick={onSubmit}>
             수락하기
@@ -245,7 +245,7 @@ export function RejectProposalModal(props: {
       footer={
         <>
           <Btn variant="secondary" onClick={onClose}>
-            취소
+            닫기
           </Btn>
           <button
             type="button"

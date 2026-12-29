@@ -76,7 +76,7 @@ export function useDownloadProposalPdf() {
       proposal: Pick<ReceivedProposal, "sendId" | "brandName" | "title">
     ) => proposalService.downloadPdf(proposal),
     onError: () =>
-      notify.danger("PDF를 내려받지 못했어요", {
+      notify.danger("PDF를 다운로드하지 못했어요", {
         message: "잠시 뒤 다시 시도해 주세요",
       }),
   })

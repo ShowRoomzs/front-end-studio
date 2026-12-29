@@ -5,9 +5,9 @@ import { useState } from "react"
 /** 다운로드 실패 문구 — 서버 코드별로 「아직 없다」를 오류처럼 보이지 않게 고른다(설계서 6절 · 8-4) */
 const DOWNLOAD_ERROR_TEXT: Record<string, string> = {
   SETTLEMENT_RECEIPT_NOT_READY:
-    "원천징수영수증을 만드는 중이에요. 잠시 후 다시 내려받아 주세요.",
+    "원천징수영수증을 만드는 중이에요. 잠시 후 다시 다운로드해 주세요.",
   SETTLEMENT_STATEMENT_NOT_READY:
-    "정산이 확정된 뒤에 전체 명세를 내려받을 수 있어요.",
+    "정산이 확정된 뒤에 전체 명세를 다운로드할 수 있어요.",
 }
 
 export function settlementErrorCode(error: unknown) {
@@ -47,7 +47,7 @@ export function useSettlementDownload() {
         notify.info(pending)
         return
       }
-      notify.danger("파일을 내려받지 못했어요", {
+      notify.danger("파일을 다운로드하지 못했어요", {
         message: settlementErrorText(error, "잠시 후 다시 시도해 주세요."),
       })
     } finally {

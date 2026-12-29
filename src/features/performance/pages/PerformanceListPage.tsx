@@ -102,7 +102,7 @@ export default function PerformanceListPage() {
       : null
 
   const description = noEnded
-    ? "아직 끝난 공구가 없어요"
+    ? "아직 종료된 공구가 없어요"
     : summary
       ? `종료된 공구의 확정 성과 · ${formatLocalDate(summary.periodFrom)} ~ ${formatLocalDate(summary.periodTo)}`
       : "종료된 공구의 확정 성과"

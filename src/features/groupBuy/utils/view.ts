@@ -267,7 +267,7 @@ export function headerMeta(detail: Detail, settlementHandedOff = false) {
   const startText =
     timeline.daysUntilStart !== null && !timeline.startOverdue
       ? `시작까지 ${timeline.daysUntilStart}일`
-      : "시작 시각 경과"
+      : "시작 시각 지남"
 
   switch (groupBuy.status) {
     case "PREPARING":
@@ -306,7 +306,7 @@ export function headerMeta(detail: Detail, settlementHandedOff = false) {
       return [
         ...head,
         `${mdDate(groupBuy.endedAt)} 종료`,
-        settlementHandedOff ? "정산으로 이관" : "주문 종결 대기",
+        settlementHandedOff ? "정산으로 이관" : "주문 완료 대기",
       ].join(" · ")
     case "SETTLED":
       return [

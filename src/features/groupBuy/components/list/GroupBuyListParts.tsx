@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import Pagination, {
   type PaginationProps,
 } from "@/common/components/Pagination/Pagination"
@@ -98,7 +99,7 @@ export function GroupBuyEmptyState(props: {
   return (
     <EmptyState
       title="아직 공구가 없어요"
-      description="계약이 체결되면 운영팀이 공구를 만들어요"
+      description="계약이 성립되면 운영팀이 공구를 만들어요"
     />
   )
 }
@@ -181,11 +182,13 @@ export function GroupBuyTable(props: {
                 </td>
                 <td className={cn(CELL_CLASS, "text-center")}>
                   <GbBadge tone={row.postStatusTone}>
-                    {row.postStatusLabel}
+                    {statusText(row.postStatusLabel)}
                   </GbBadge>
                 </td>
                 <td className={cn(CELL_CLASS, "text-center")}>
-                  <GbBadge tone={row.statusTone}>{row.statusLabel}</GbBadge>
+                  <GbBadge tone={row.statusTone}>
+                    {statusText(row.statusLabel)}
+                  </GbBadge>
                 </td>
               </tr>
             ))}

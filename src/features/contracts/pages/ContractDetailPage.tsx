@@ -245,7 +245,7 @@ export default function ContractDetailPage() {
   const headerEvent = (() => {
     switch (view) {
       case "concluded":
-        return `${formatMonthDay(detail.stepper.concludedAt)} 체결`
+        return `${formatMonthDay(detail.stepper.concludedAt)} 계약 성립`
       case "declined":
         return `${formatMonthDay(detail.closure.closedAt)} 거절`
       case "expired":

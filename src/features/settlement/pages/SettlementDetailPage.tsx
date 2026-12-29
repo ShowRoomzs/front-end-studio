@@ -193,10 +193,10 @@ function SettlementDetailView(props: {
         onSuccess: response => {
           setIsAdjustOpen(false)
           notify.success("정산 조정을 요청했어요", {
-            message: "정산이 보류되고 이슈 스레드에서 브랜드와 금액을 맞춰요.",
+            message: "정산이 보류되고 이슈에서 브랜드와 금액을 맞춰요.",
             actions: [
               {
-                label: "이슈 스레드 열기",
+                label: "이슈 열기",
                 onClick: () => onOpenThread(response.threadId),
               },
             ],

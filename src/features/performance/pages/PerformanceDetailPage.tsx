@@ -78,7 +78,7 @@ export default function PerformanceDetailPage() {
           {notReady ? (
             <EmptyState
               title="아직 성과를 볼 수 없는 공구예요"
-              description={message ?? "공구가 끝나면 성과를 볼 수 있어요."}
+              description={message ?? "공구가 종료되면 성과를 볼 수 있어요."}
               action={
                 <Button
                   variant="outline"

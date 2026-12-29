@@ -23,9 +23,9 @@ import dayjs from "dayjs"
 
 /** 조건 행의 짧은 이름 — 「끝나지 않은 정산」(서버 라벨 「미정산」을 시안 표기로) */
 const CONDITION_SHORT_LABEL: Record<WithdrawalConditionCode, string> = {
-  UNFINISHED_GROUP_BUYS: "끝나지 않은 공구",
-  UNFINISHED_CONTRACTS: "끝나지 않은 계약",
-  UNSETTLED: "끝나지 않은 정산",
+  UNFINISHED_GROUP_BUYS: "남은 공구",
+  UNFINISHED_CONTRACTS: "남은 계약",
+  UNSETTLED: "남은 정산",
 }
 
 const isKnownCode = (code: string): code is WithdrawalConditionCode =>
@@ -148,7 +148,7 @@ export default function StudioAccountCard(props: { account: AccountResponse }) {
           description={
             allSatisfied
               ? `남은 공구 · 계약 · 정산이 없어요. 요청하면 운영팀이 확인한 뒤 처리해요(영업일 ${days}일 이내).`
-              : "공구 · 계약 · 정산이 모두 끝나야 탈퇴를 요청할 수 있어요."
+              : "공구 · 계약 · 정산이 모두 완료돼야 탈퇴를 요청할 수 있어요."
           }
           button={
             <WithdrawalButton

@@ -73,7 +73,7 @@ export default function IssuePanel(props: IssuePanelProps) {
   if (view.status === "AGREED") {
     status = {
       due: <DueBadge tone="success">완료</DueBadge>,
-      title: "합의가 끝났어요",
+      title: "합의가 완료됐어요",
       sub:
         accepted && accepted.proposerType !== VIEWER_PARTY
           ? `${md(view.closedAt)} ${proposalTitle(accepted)}에 동의 · 정산 관리에 바로 반영됐어요`
@@ -81,13 +81,13 @@ export default function IssuePanel(props: IssuePanelProps) {
     }
   } else if (view.status === "EXPIRED") {
     status = {
-      due: <DueBadge tone="neutral">종결</DueBadge>,
+      due: <DueBadge tone="neutral">종료</DueBadge>,
       title: "기한이 지나 원래 금액으로 확정됐어요",
       sub: `${deadline}까지 합의가 없어 계약 금액 그대로예요`,
     }
   } else if (view.status === "WITHDRAWN") {
     status = {
-      due: <DueBadge tone="neutral">종결</DueBadge>,
+      due: <DueBadge tone="neutral">종료</DueBadge>,
       title: "요청이 철회돼 원래 금액으로 확정됐어요",
       sub: `${md(view.closedAt)} ${view.requesterType === VIEWER_PARTY ? "내가" : `${COUNTERPART_LABEL}가`} 요청을 철회 · 정산 관리에 바로 반영됐어요`,
     }

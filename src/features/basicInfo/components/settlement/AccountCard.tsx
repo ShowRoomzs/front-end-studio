@@ -187,7 +187,7 @@ function lockReasonText(lock: AccountChangeLock, latestDueDate: string | null) {
   }
   return (
     <>
-      {head}의 <b>입금이 끝난 뒤</b> 바꿀 수 있어요
+      {head}의 <b>입금 완료 후</b> 바꿀 수 있어요
       {date && ` · 첫 입금 예정 ${date}`}
     </>
   )
@@ -240,8 +240,8 @@ function AccountFooter(props: {
       ) : businessType.value === "BUSINESS" ? null : (
         <NoteBox>
           계좌를 바꾸면 <b>통장 사본을 다시 제출</b>하고 <b>운영팀 확인</b>을
-          거쳐요 — 확인이 끝나야 변경이 완료돼요.{" "}
-          <b>지급 예정 금액이 있으면 입금이 끝난 뒤에 바꿀 수 있어요.</b>
+          거쳐요 — 확인이 완료돼야 변경이 완료돼요.{" "}
+          <b>지급 예정 금액이 있으면 입금 완료 후에 바꿀 수 있어요.</b>
         </NoteBox>
       )}
     </>
@@ -370,8 +370,8 @@ function PendingChangeView(props: {
         */}
         요청일 <b>{requested}</b> · 운영팀이 확인하면 알림으로 알려 드려요
         <br />
-        확인 중에 지급 예정 금액이 생기면 <b>확인이 끝난 뒤 새 계좌로</b>{" "}
-        입금돼요 · 이미 지급이 끝난 건은 영향이 없어요.
+        확인 중에 지급 예정 금액이 생기면 <b>확인 완료 후 새 계좌로</b> 입금돼요
+        · 이미 지급이 완료된 건은 영향이 없어요.
       </RequestBox>
       <KvList className="mt-3.5">
         <KvRow label="새 계좌" sub={newAccountSub}>

@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import { formatDateTimeShort } from "@/common/utils/formatDate"
 import type { HistoryItem } from "@/common/components/HistoryList/HistoryList"
 import {
@@ -132,7 +133,7 @@ export function withRequestsAndDrafts(detail: {
       eventType: "TERMINATION_REQUESTED",
       actorType: terminationRequested.requesterType ?? "SELLER",
       actorDisplayName: null,
-      detail: terminationRequested.reasonLabel,
+      detail: statusText(terminationRequested.reasonLabel),
       occurredAt: terminationRequested.requestedAt,
     })
   }
@@ -156,7 +157,7 @@ const ISO_IN_TEXT =
 
 export function humanizeHistoryDetail(detail: string | null) {
   return detail
-    ? detail
+    ? statusText(detail)
         .replace(ISO_IN_TEXT, match => formatDateTimeShort(match))
         // 「브랜드 서명: null → …」처럼 빈 값이 서버 표기 그대로 온다
         .replace(/\bnull\b/g, "없음")

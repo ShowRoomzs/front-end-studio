@@ -312,7 +312,7 @@ function upcoming(scenario: string): Array<HomeUpcoming> {
     {
       date: day(1),
       title: "공구 종료 · 글로우 크림 앵콜 공구",
-      description: "종료 후 주문이 모두 끝나면 정산이 생성돼요",
+      description: "종료 후 주문이 모두 완료되면 정산이 생성돼요",
       target: { type: "GROUP_BUY", id: 501 },
       kind: "GROUP_BUY_END",
       groupBuyStatus: "IN_PROGRESS",
@@ -458,7 +458,7 @@ export function mockCalendar(scenario: Scenario, month: string) {
               s === "h5"
                 ? {
                     kind: "MINE",
-                    label: "승인 보류 · 계정 이용 정지",
+                    label: "승인 보류 · 이용 정지",
                     tone: "WARNING",
                     party: null,
                   }

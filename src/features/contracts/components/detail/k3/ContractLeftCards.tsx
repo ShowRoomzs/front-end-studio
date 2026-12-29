@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import {
   K3Foot,
   K3Group,
@@ -44,7 +45,7 @@ export function ClosureCard(props: {
 }) {
   const { detail, view } = props
   const { closure, signature } = detail
-  const reason = closure.reasonLabel ?? closure.reasonCode ?? "—"
+  const reason = statusText(closure.reasonLabel) ?? closure.reasonCode ?? "—"
   const bySeller = closure.actorType === "SELLER"
 
   const content: {
@@ -105,7 +106,7 @@ export function ClosureCard(props: {
           : view === "terminated"
             ? {
                 label: "해지 사유 · 운영팀 처리",
-                head: "체결된 계약이 공구 오픈 전에 해지됐어요",
+                head: "성립된 계약이 공구 오픈 전에 해지됐어요",
                 sub: "공구는 생성되지 않아요 · 고정 지급비 등 당사자 간 청구는 계약서에 따라요",
                 rows: [
                   { label: "사유 구분", value: reason },
@@ -153,7 +154,7 @@ export function ClosedConditions(props: {
           계약 조건
         </span>
         <span className="text-[12px] text-sz-n-500">
-          종결된 계약 · 읽기 전용
+          종료된 계약 · 읽기 전용
         </span>
         <ChevronDown
           aria-hidden="true"
@@ -272,7 +273,7 @@ export function ConditionsCard(props: {
       ? "내가 서명한 뒤에는 바꿀 수 없어요"
       : view === "conclusionPending" || view === "concluded"
         ? "계약이 성립해 더는 바꿀 수 없어요"
-        : "바꾸려면 서명 전에 브랜드와 대화방에서 이야기해 주세요"
+        : "바꾸려면 서명 전에 브랜드와 스레드에서 이야기해 주세요"
   return (
     <section className="rounded-[8px] border border-sz-n-200 bg-white">
       <ContractConditions detail={detail} />
@@ -316,7 +317,7 @@ export function TerminationRequestCard(props: {
             : ACTOR_LABEL[request.requesterType ?? "SELLER"]}{" "}
           · {formatMonthDayTime(request.requestedAt)}
         </K3Row>
-        <K3Row label="사유">{request.reasonLabel}</K3Row>
+        <K3Row label="사유">{statusText(request.reasonLabel)}</K3Row>
         {request.memo && (
           <K3Row label="브랜드 메모">
             <span className="whitespace-pre-line font-normal">
@@ -354,7 +355,7 @@ export function DraftApprovalsCard(props: {
         {approvals.length === 0 ? (
           <K3Row
             label="승인 기록"
-            sub="초안은 브랜드 대화방에서 보내요 · 브랜드가 승인하면 여기에 남아요"
+            sub="초안은 브랜드 스레드에서 보내요 · 브랜드가 승인하면 여기에 남아요"
           >
             아직 승인받은 초안이 없어요
           </K3Row>
@@ -378,7 +379,7 @@ export function DraftApprovalsCard(props: {
                   <span className="mt-[3px] block text-[11px] font-normal leading-[1.5] text-sz-n-500">
                     {[
                       approval.approvedByName,
-                      deemed ? "회신 기한이 지남" : "연결·소통 대화방에서 승인",
+                      deemed ? "회신 기한이 지남" : "연결·소통 스레드에서 승인",
                       submission
                         ? `${formatMonthDay(submission.submittedAt)} 보냄`
                         : null,
@@ -389,7 +390,7 @@ export function DraftApprovalsCard(props: {
                 </span>
                 <button
                   type="button"
-                  title="누르면 연결·소통 대화방의 그 초안 카드로 가요"
+                  title="누르면 연결·소통 스레드의 그 초안 카드로 가요"
                   aria-label={`${approval.title} 초안 카드 열기`}
                   onClick={() =>
                     onOpenDraft(

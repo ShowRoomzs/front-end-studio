@@ -47,9 +47,9 @@ export const GRID_ASPECT_RATIO = 4 / 5
  */
 export const POST_STATUS_TABS: Array<{ status?: PostStatus; label: string }> = [
   { label: "전체" },
-  { status: "PUBLISHED", label: "게시중" },
+  { status: "PUBLISHED", label: "게시 중" },
   { status: "SUSPENDED", label: "노출 중지" },
-  { status: "DRAFT", label: "작성중" },
+  { status: "DRAFT", label: "작성 중" },
 ]
 
 /** 배지 3종 — 서버 상태 5종을 화면 3종으로 접는다 */
@@ -58,12 +58,12 @@ export const POST_STATUS_BADGE: Record<
   { label: string; className: string } | null
 > = {
   DRAFT: {
-    label: "작성중",
+    label: "작성 중",
     // 정보색 — 내 손에 있는 대기다
     className: "bg-sz-info-bg text-sz-info-text",
   },
   PUBLISHED: {
-    label: "게시중",
+    label: "게시 중",
     className: "bg-sz-success-bg text-sz-success-text",
   },
   SUSPENDED: {

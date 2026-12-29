@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import { DetailLayout } from "@/common/components/DetailLayout/DetailLayout"
 import EmptyState from "@/common/components/EmptyState/EmptyState"
 import { usePageSubtitle } from "@/common/components/MainLayout/usePageSubtitle"
@@ -291,7 +292,7 @@ export default function GroupBuyDetailPage() {
           <h1 className="flex flex-wrap items-center gap-2 text-[20px] font-semibold text-sz-n-900">
             {detail.groupBuy.title}
             <GbBadge tone={detail.groupBuy.statusTone}>
-              {detail.groupBuy.statusLabel}
+              {statusText(detail.groupBuy.statusLabel)}
             </GbBadge>
           </h1>
           <p className="mt-0.5 text-[12px] tabular-nums text-sz-n-600">

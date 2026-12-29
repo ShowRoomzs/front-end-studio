@@ -189,7 +189,7 @@ export function AcceptModal(props: {
           {formatWon(proposal.rewardAmount)}
         </b>
         으로 바뀌고 <b>보류가 풀려요</b>
-        <br />· 이슈가 바로 종결되고 같은 사안으로 다시 요청할 수 없어요
+        <br />· 이슈가 바로 종료되고 같은 사안으로 다시 요청할 수 없어요
       </Para>
     </ModalShell>
   )
@@ -242,7 +242,7 @@ export function WithdrawModal(props: {
         철회하면{" "}
         <b>원래 금액 {formatWon(view.originalRewardAmount)}으로 바로 확정</b>
         돼요.
-        <br />· 정산 <b>보류가 풀리고</b> 이슈가 <b>종결</b>돼요
+        <br />· 정산 <b>보류가 풀리고</b> 이슈가 <b>종료</b>돼요
         <br />· 같은 사안으로 <b>다시 조정을 요청할 수 없어요</b>
         <br />· 지급 예정일은 확정일 기준으로 다시 계산돼요
       </Para>

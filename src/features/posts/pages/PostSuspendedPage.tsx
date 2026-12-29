@@ -152,7 +152,7 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
                   <b className="text-sz-n-900">
                     사진 · 본문을 수정할 수 없어요.
                   </b>{" "}
-                  심사가 끝나야 다시 고칠 수 있어요.
+                  심사가 완료돼야 다시 고칠 수 있어요.
                 </span>
               </div>
             </div>
@@ -213,7 +213,7 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
           <p className="mb-3 text-[12px] leading-[1.75] text-sz-n-600">
             중지 사유{" "}
             <b className="text-sz-n-900">{post.suspension.reasonLabel}</b>에
-            동의하지 않는 이유를 적어 주세요. 운영팀이 다시 확인해요.
+            동의하지 않는 사유를 적어 주세요. 운영팀이 다시 확인해요.
           </p>
           <textarea
             value={appealContent}

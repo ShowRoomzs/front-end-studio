@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import {
   InfoTip,
   K3Card,
@@ -205,7 +206,7 @@ function postMeta(detail: Detail): string {
       break
     case "EXPOSED":
       if (groupBuy.status === "SUSPENSION_SCHEDULED") {
-        return "집행 전까지 노출 유지"
+        return "중단 전까지 노출 유지"
       }
       if (submitted) parts.push(submitted)
       parts.push(`오픈 ${md(post.openedAt ?? groupBuy.openedAt)}`)
@@ -246,7 +247,9 @@ export function PostCard(props: { detail: Detail }) {
   return (
     <K3Card
       title="내 공구 게시물"
-      aside={<GbBadge tone={post.statusTone}>{post.statusLabel}</GbBadge>}
+      aside={
+        <GbBadge tone={post.statusTone}>{statusText(post.statusLabel)}</GbBadge>
+      }
     >
       {!hasPost ? (
         <p className="m-0 text-[13px] text-sz-n-600">
@@ -387,7 +390,7 @@ export function ItemSalesCard(props: { detail: Detail; basis: SalesBasis }) {
   const { items, sales } = detail
   const totalQuantity = quantityText(detail).total
   const foot: Record<SalesBasis, string> = {
-    LIVE: "공구 종료 후 구매확정 · 반품이 끝나면 확정돼요 · 주문 · 배송 · 환불은 브랜드가 처리해요",
+    LIVE: "공구 종료 후 구매확정 · 반품이 완료되면 확정돼요 · 주문 · 배송 · 환불은 브랜드가 처리해요",
     PROVISIONAL: "잠정치 · 남은 주문이 정리되면 확정돼요",
     CONFIRMED: "확정치 · 공제 전 금액",
     SETTLED: "확정치 · 공제 전 금액",
@@ -520,9 +523,9 @@ export function SalesSummaryCard(props: { detail: Detail; basis: SalesBasis }) {
       ]
       break
     case "CONFIRMED":
-      aside = "주문 종결 기준 · 확정"
+      aside = "주문 완료 기준 · 확정"
       labels = ["판매 금액", "주문", "판매 수량", "확정 리워드"]
-      subs = ["확정", "전부 종결", "세금 공제 전"]
+      subs = ["확정", "전부 종료", "세금 공제 전"]
       break
     case "SETTLED":
       aside = "확정"
@@ -638,7 +641,7 @@ export function TermsCard(props: {
         </K3Row>
         <K3Row
           label="정산"
-          tip={`주문 종결 → ${policy.settlementReviewBusinessDays}영업일 확인 → 자동 확정 → ${policy.settlementPayoutBusinessDays}영업일 후 지급`}
+          tip={`주문 완료 → ${policy.settlementReviewBusinessDays}영업일 확인 → 자동 확정 → ${policy.settlementPayoutBusinessDays}영업일 후 지급`}
         >
           확정 후 {policy.settlementPayoutBusinessDays}영업일
         </K3Row>
@@ -676,27 +679,27 @@ export function NoticeCard(props: { detail: Detail }) {
   const clause = notice.reasonClause
     ? SUSPENSION_CLAUSE_TEXT[notice.reasonClause]
     : null
-  const appealTerm = `통지 후 ${policy.groupBuySuspensionAppealBusinessDays}영업일`
+  const appealTerm = `예고 후 ${policy.groupBuySuspensionAppealBusinessDays}영업일`
   return (
-    <K3Card title="직권 중단 사전 통지" aside="운영팀 통지" body="flush">
+    <K3Card title="중단 예고" aside="운영팀 예고" body="flush">
       <K3Group>
         <K3Row label="사유" sub={notice.noticeBody || undefined}>
-          {clause ? clause.split("(")[0].trim() : "운영팀 직권 중단"}
+          {clause ? clause.split("(")[0].trim() : "운영팀 중단"}
         </K3Row>
-        <K3Row label="통지">{mdwt(notice.noticedAt)}</K3Row>
-        <K3Row label="집행 예정" sub="소명 기한 다음 영업일">
+        <K3Row label="예고">{mdwt(notice.noticedAt)}</K3Row>
+        <K3Row label="중단 예정" sub="의견 제출 기한 다음 영업일">
           {mdwt(notice.executeScheduledAt)}
         </K3Row>
         <K3Row
-          label="소명 기한"
+          label="의견 제출 기한"
           sub={notice.appealDeadlineAt ? appealTerm : undefined}
-          tip="소명은 운영팀 채널 한 곳에서 받아요 · 기한까지 답이 없으면 지금 자료로 판단해요"
+          tip="의견은 운영팀 채널 한 곳에서 받아요 · 기한까지 답이 없으면 지금 자료로 판단해요"
         >
           {notice.appealDeadlineAt ? mdwt(notice.appealDeadlineAt) : appealTerm}
         </K3Row>
       </K3Group>
       <RowsFoot>
-        사전 통지 → 소명 → 집행 또는 철회 · 집행 전까지는 계속 판매돼요
+        중단 예고 → 의견 → 중단 또는 철회 · 중단 전까지는 계속 판매돼요
       </RowsFoot>
     </K3Card>
   )
@@ -722,7 +725,7 @@ export function RequestCard(props: { detail: Detail }) {
           label="사유"
           sub={request.mine && request.memo ? request.memo : undefined}
         >
-          {request.reasonLabel ?? request.reasonCode}
+          {statusText(request.reasonLabel) ?? request.reasonCode}
         </K3Row>
         <K3Row
           label="결과"
@@ -758,7 +761,7 @@ export function TerminationRequestCard(props: {
         <K3Row label="요청">
           {detail.brand.name} · {md(termination.requestedAt)}
         </K3Row>
-        <K3Row label="사유">{termination.reasonLabel}</K3Row>
+        <K3Row label="사유">{statusText(termination.reasonLabel)}</K3Row>
         {termination.memo && (
           <K3Row label="브랜드 메모">
             <span className="whitespace-pre-line font-normal">
@@ -775,7 +778,7 @@ export function TerminationRequestCard(props: {
       </K3Group>
       <RowsFoot>
         의견은 운영팀 채널에 답글로 남겨요 · 처리되기 전까지 공구는{" "}
-        {detail.groupBuy.statusLabel} 그대로예요
+        {statusText(detail.groupBuy.statusLabel)} 그대로예요
       </RowsFoot>
     </K3Card>
   )
@@ -821,7 +824,7 @@ export function OrderClosureCard(props: { detail: Detail }) {
   const policy = usePolicyValues()
   return (
     <K3Card
-      title="주문 종결"
+      title="주문 완료"
       aside={
         closure
           ? `${num(closure.closedCount)} / ${num(closure.totalCount)}건`
@@ -846,7 +849,7 @@ export function OrderClosureCard(props: { detail: Detail }) {
             {
               key: "return",
               tone: "wait",
-              label: "반품 처리중 · 환불 시 리워드 차감",
+              label: "반품 처리 중 · 환불 시 리워드 차감",
               meta: `${num(closure.unclosed.inReturnOrExchange)}건`,
             },
           ]}
@@ -857,7 +860,7 @@ export function OrderClosureCard(props: { detail: Detail }) {
         </p>
       )}
       <K3Note>
-        모두 종결되면 정산이 생기고 {policy.settlementReviewBusinessDays}영업일
+        모두 완료되면 정산이 생기고 {policy.settlementReviewBusinessDays}영업일
         확인 기간이 열려요 · 교환 건은 구매확정 7일을 새로 세요
       </K3Note>
     </K3Card>
@@ -884,7 +887,7 @@ export function SettlementCard(props: {
           </K3Row>
         )}
         {closure && (
-          <K3Row label="주문 종결">
+          <K3Row label="주문 완료">
             {num(closure.closedCount)} / {num(closure.totalCount)}건
             {settlement.ordersClosedAt &&
               ` · ${mdDate(settlement.ordersClosedAt)}`}
@@ -954,9 +957,9 @@ export function SuspendedCard(props: { detail: Detail }) {
       : closure?.adminBasis?.emergencyReason
         ? EMERGENCY_REASON_LABEL[closure.adminBasis.emergencyReason]
         : null
-    : (requester?.reasonLabel ?? requester?.reasonCode ?? null)
+    : (statusText(requester?.reasonLabel) ?? requester?.reasonCode ?? null)
   const handled = isAdmin
-    ? `운영팀 직권 ${decidedAt}`
+    ? `운영팀 중단 ${decidedAt}`
     : requester
       ? `${requester.mine ? "내" : "브랜드"} 요청 ${mdDate(requester.requestedAt)} · 운영팀 승인 ${decidedAt}`
       : `운영팀 승인 ${decidedAt}`

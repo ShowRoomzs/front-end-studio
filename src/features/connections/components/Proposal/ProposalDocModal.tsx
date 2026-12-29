@@ -376,7 +376,7 @@ export default function ProposalDocModal(props: {
             disabled={pdf.isPending}
             onClick={() => pdf.mutate(proposal)}
           >
-            PDF 내려받기
+            PDF 다운로드
           </Btn>
           <button
             type="button"
@@ -458,7 +458,7 @@ export default function ProposalDocModal(props: {
                 <tbody>
                   <tr>
                     <th className="w-[58px] py-[5px] text-left align-top font-medium text-[#4A4E57]">
-                      받는 분
+                      받는 사람
                     </th>
                     <td className="w-[260px] py-[5px] font-medium">
                       <b className="font-bold">

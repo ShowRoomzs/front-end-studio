@@ -232,7 +232,7 @@ export default function ContractPanel(props: ContractPanelProps) {
         }
       case "concluded":
         return {
-          title: "계약이 체결됐어요",
+          title: "계약이 성립됐어요",
           sub: [
             period.startAt
               ? `공구 ${formatMonthDay(period.startAt)} 오픈`
@@ -289,7 +289,7 @@ export default function ContractPanel(props: ContractPanelProps) {
         meta: `${stepper.signedCount} / 2`,
         state: "current",
       },
-      { label: "공구 생성", meta: "체결 후", state: "todo" }
+      { label: "공구 생성", meta: "성립 후", state: "todo" }
     )
   } else if (view === "conclusionPending") {
     steps.push(
@@ -313,7 +313,7 @@ export default function ContractPanel(props: ContractPanelProps) {
           view === "declined"
             ? "내가 거절"
             : view === "expired"
-              ? "기한 경과"
+              ? "기한 지남"
               : closure.actorType === "SELLER"
                 ? "브랜드 철회"
                 : "운영팀 취소",
@@ -326,7 +326,7 @@ export default function ContractPanel(props: ContractPanelProps) {
 
   const fine: ReactNode = (() => {
     if (termination) {
-      return "해지되면 공구는 열리지 않고 계약이 끝나요 · 반려되면 계약이 그대로 이어져요"
+      return "해지되면 공구는 열리지 않고 계약이 종료돼요 · 반려되면 계약이 그대로 이어져요"
     }
     switch (view) {
       case "signingNone":
@@ -345,9 +345,9 @@ export default function ContractPanel(props: ContractPanelProps) {
       case "expired":
         return "만료된 계약은 다시 살릴 수 없어요 · 계약이 여전히 필요하면 브랜드가 새 계약을 보내야 해요"
       case "canceled":
-        return "새 계약을 기다리거나 대화방에서 일정을 협의해 주세요"
+        return "새 계약을 기다리거나 스레드에서 일정을 협의해 주세요"
       case "terminated":
-        return "공구 진행 중에 끝나는 경우는 해지가 아니라 공구 관리의 「중단」이에요"
+        return "공구 판매 중에 종료되는 경우는 해지가 아니라 공구 관리의 「중단」이에요"
     }
   })()
 
@@ -449,7 +449,7 @@ export default function ContractPanel(props: ContractPanelProps) {
               className="h-[34px] w-full"
               onClick={onOpenThread}
             >
-              브랜드 대화방 열기
+              브랜드 스레드 열기
             </Button>
           )}
           {view === "conclusionPending" && (
@@ -459,7 +459,7 @@ export default function ContractPanel(props: ContractPanelProps) {
               className="h-[34px] w-full"
               disabled
             >
-              계약서 PDF · 체결 처리 시 발급
+              계약서 PDF · 성립 처리 시 발급
             </Button>
           )}
           {permissions.canDecline && (
