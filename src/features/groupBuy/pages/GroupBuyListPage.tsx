@@ -59,7 +59,7 @@ export default function GroupBuyListPage() {
 
   const handleRowClick = useCallback(
     (record: CreatorGroupBuyListItem) => {
-      // 목록 조건을 들고 간다 — 상세가 이 조건으로 이전/다음을 계산하고 [목록]은 같은 자리로 돌아온다
+      // 목록 조건을 들고 간다 — 상세가 이 조건으로 이전/다음을 계산하고 뒤로가기는 같은 자리로 돌아온다
       navigate({
         pathname: `${GROUP_BUY_LIST_PATH}/${record.groupBuyId}`,
         search: location.search,

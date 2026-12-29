@@ -2,6 +2,7 @@ import { statusText } from "@/common/utils/statusText"
 import { DetailLayout } from "@/common/components/DetailLayout/DetailLayout"
 import EmptyState from "@/common/components/EmptyState/EmptyState"
 import { usePageSubtitle } from "@/common/components/MainLayout/usePageSubtitle"
+import BackButton from "@/common/components/BackButton/BackButton"
 import RecordNav from "@/common/components/RecordNav/RecordNav"
 import { notify } from "@/common/lib/notify"
 import { Button } from "@/components/ui/button"
@@ -286,8 +287,9 @@ export default function GroupBuyDetailPage() {
   return (
     <>
       {/* 시안 13 R2 · 오픈 전 정지 보류는 안내 띠 · 머리 배지 없이 오른쪽 패널 상태 카드가 말한다(13 rev.4 ②) */}
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div className="min-w-0">
+      <div className="mb-4 flex items-center">
+        <BackButton label="공구 목록으로" onClick={goToList} />
+        <div className="mr-4 min-w-0 flex-1">
           {/* 헤더 = 제목 + 상태 배지 하나(목록과 같은 말) · 세부 상태는 패널에서 */}
           <h1 className="flex flex-wrap items-center gap-2 text-[20px] font-semibold text-sz-n-900">
             {detail.groupBuy.title}
@@ -301,7 +303,6 @@ export default function GroupBuyDetailPage() {
           </p>
         </div>
         <RecordNav
-          onList={goToList}
           onPrev={prevId !== null ? () => goToRecord(prevId) : undefined}
           onNext={nextId !== null ? () => goToRecord(nextId) : undefined}
         />

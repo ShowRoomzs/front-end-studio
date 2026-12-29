@@ -1,5 +1,6 @@
 import { DetailLayout } from "@/common/components/DetailLayout/DetailLayout"
 import { usePageSubtitle } from "@/common/components/MainLayout/usePageSubtitle"
+import BackButton from "@/common/components/BackButton/BackButton"
 import RecordNav from "@/common/components/RecordNav/RecordNav"
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
 import { useGetShowroomName } from "@/common/hooks/useGetShowroomName"
@@ -275,8 +276,9 @@ export default function ContractDetailPage() {
 
   return (
     <>
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div className="min-w-0">
+      <div className="mb-4 flex items-center">
+        <BackButton label="계약 목록으로" onClick={goToList} />
+        <div className="mr-4 min-w-0 flex-1">
           <h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[20px] font-semibold text-sz-n-900">
             <span className="min-w-0 break-keep">{detail.title}</span>
             <StatusBadge variant={toneToVariant(detail.statusTone)}>
@@ -290,7 +292,6 @@ export default function ContractDetailPage() {
           </p>
         </div>
         <RecordNav
-          onList={goToList}
           onPrev={
             detail.navigation.prevContractId !== null
               ? () => goTo(detail.navigation.prevContractId as number)

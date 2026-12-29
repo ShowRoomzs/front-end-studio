@@ -51,7 +51,7 @@ const BREAKDOWN_ORDER: Array<CreatorPerformanceStatus> = [
  *
  * 종료 공구 단위 비교표다(진행 중 공구는 없다 — 공구 관리 소관). 인플루언서가 묻는 것은
  * 「이 공구로 내가 얼마 벌었나 · 이 브랜드와 또 할 것인가」이고, 조회 전용이라 내려받기 · 기간 저장이 없다.
- * 기간 · 상태 · 검색어 · 정렬 · 쪽은 주소에 남는다(새로고침 · 상세에서 [목록]이 같은 자리로 돌아온다).
+ * 기간 · 상태 · 검색어 · 정렬 · 쪽은 주소에 남는다(새로고침 · 상세에서 뒤로가기가 같은 자리로 돌아온다).
  */
 export default function PerformanceListPage() {
   const navigate = useNavigate()
@@ -197,7 +197,7 @@ export default function PerformanceListPage() {
               <PerformanceTable
                 rows={rows}
                 onRowClick={row =>
-                  // 목록 조건을 들고 간다 — [목록]이 같은 자리로 돌아온다
+                  // 목록 조건을 들고 간다 — 뒤로가기가 같은 자리로 돌아온다
                   navigate({
                     pathname: `${PERFORMANCE_LIST_PATH}/${row.groupBuyId}`,
                     search: location.search,

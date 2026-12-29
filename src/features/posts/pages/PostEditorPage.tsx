@@ -53,7 +53,9 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
   const { post } = props
   const navigate = useNavigate()
 
-  usePageSubtitle(post ? "수정" : "새 게시물")
+  usePageSubtitle(post ? "수정" : "새 게시물", {
+    title: post ? "게시물 수정" : undefined,
+  })
 
   const { data: showroom } = useGetShowroomName()
   const { isSuspended, isLoading: isAccountLoading } = useAccountStatus()

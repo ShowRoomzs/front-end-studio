@@ -1,6 +1,6 @@
 import { DetailLayout } from "@/common/components/DetailLayout/DetailLayout"
 import EmptyState from "@/common/components/EmptyState/EmptyState"
-import RecordNav from "@/common/components/RecordNav/RecordNav"
+import BackButton from "@/common/components/BackButton/BackButton"
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
 import { notify } from "@/common/lib/notify"
 import Btn from "@/features/contracts/components/shared/Btn"
@@ -278,8 +278,9 @@ function SettlementDetailView(props: {
   return (
     <div className={SETTLEMENT_PAGE_CLASS}>
       {/* 시안 `.ph` — 제목 + 목록과 같은 상태 배지 하나(사업자 세부 상태는 패널) */}
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div className="min-w-0">
+      <div className="mb-4 flex items-center">
+        <BackButton label="정산 목록으로" onClick={onList} />
+        <div className="min-w-0 flex-1">
           <h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[20px] font-semibold text-sz-n-900">
             <span className="min-w-0 break-words">
               {settlement.groupBuyTitle}
@@ -297,9 +298,6 @@ function SettlementDetailView(props: {
               true
             )}
           </div>
-        </div>
-        <div className="shrink-0">
-          <RecordNav onList={onList} />
         </div>
       </div>
 
