@@ -2,12 +2,7 @@ import { useCallback, useState } from "react"
 import { useNavigate } from "react-router-dom"
 
 import { AuthShell } from "@/common/components/Auth/AuthShell"
-import {
-  AlertModal,
-  ClockIcon,
-  EmptyInboxIcon,
-  ModalButton,
-} from "@/features/auth/components/AlertModal"
+import { AlertModal, ModalButton } from "@/features/auth/components/AlertModal"
 import { RejectedApplicationModal } from "@/features/auth/components/RejectedApplicationModal"
 import SocialButton from "@/features/auth/components/SocialButton/SocialButton"
 import { SOCIAL_TYPES } from "@/features/auth/constants/socialProviders"
@@ -109,7 +104,7 @@ export default function LoginPage() {
   return (
     <AuthShell variant="auth" subtitle="쇼룸 스튜디오">
       <p className="mb-5 text-center text-[12px] leading-[1.7] text-sz-n-600">
-        인플루언서 전용 작업 공간입니다.
+        인플루언서 전용 작업 공간이에요.
         <br />
         <b className="text-sz-n-900">소비자 계정</b>으로 로그인해 주세요.
       </p>
@@ -138,25 +133,21 @@ export default function LoginPage() {
       <p className="mt-4 text-center text-[12px] leading-[1.7] text-sz-n-500">
         쇼룸 스튜디오 신청 후{" "}
         <b className="text-sz-n-900">승인이 완료된 사용자</b>만 이용할 수
-        있습니다.
+        있어요.
       </p>
 
       {result?.kind === "pendingReview" && (
         <AlertModal
-          tone="info"
-          icon={<ClockIcon />}
-          title="심사 중입니다"
+          title="심사 중이에요"
           actions={
-            <ModalButton variant="primary" onClick={closeModal} wide>
+            <ModalButton variant="primary" onClick={closeModal}>
               확인
             </ModalButton>
           }
         >
-          신청 내용을 검토하고 있습니다.
+          신청 내용을 검토하고 있어요.
           <br />
-          영업일 기준 3일 이내
-          <br />
-          이메일로 결과를 안내해 드립니다.
+          영업일 기준 3일 이내에 이메일로 결과를 안내해 드려요.
         </AlertModal>
       )}
 
@@ -171,9 +162,7 @@ export default function LoginPage() {
 
       {result?.kind === "noApplication" && (
         <AlertModal
-          tone="neutral"
-          icon={<EmptyInboxIcon />}
-          title="신청 이력이 없습니다"
+          title="신청 이력이 없어요"
           actions={
             <>
               <ModalButton variant="line" onClick={closeModal}>
@@ -188,9 +177,7 @@ export default function LoginPage() {
             </>
           }
         >
-          쇼룸 스튜디오는 승인된
-          <br />
-          인플루언서만 이용할 수 있습니다.
+          쇼룸 스튜디오는 승인된 인플루언서만 이용할 수 있어요.
           <br />
           먼저 신청을 진행해 주세요.
         </AlertModal>

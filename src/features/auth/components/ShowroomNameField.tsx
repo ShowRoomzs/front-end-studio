@@ -65,7 +65,7 @@ export function ShowroomNameField({
         }
         placeholder={placeholder}
         disabled={disabled}
-        className={authInputClass(hasError, "pr-14", "sm")}
+        className={authInputClass(hasError, "pr-14")}
       />
       <span
         aria-hidden

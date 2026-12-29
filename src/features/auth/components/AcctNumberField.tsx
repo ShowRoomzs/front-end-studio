@@ -50,7 +50,7 @@ export function AcctNumberField({
       }}
       placeholder={placeholder}
       disabled={disabled}
-      className={authInputClass(hasError, undefined, "sm")}
+      className={authInputClass(hasError)}
     />
   )
 }

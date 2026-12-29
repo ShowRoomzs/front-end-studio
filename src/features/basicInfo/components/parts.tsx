@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 import type { RejectReason } from "@/features/basicInfo/types"
+import { UploadedMark } from "@/common/components/UploadedMark/UploadedMark"
 import { cn } from "@/lib/utils"
 
 /*
@@ -158,7 +159,7 @@ export function RejectReasonText(props: {
   )
 }
 
-/** 시안 `.filebox` — 파일 아이콘 · 이름 · 보조 줄 · 우측 버튼 */
+/** 시안 `.filebox` — 파일 아이콘 · 이름 · 보조 줄 · 우측 버튼. `done` = 방금 올린 칸(흰 상자 + 초록 체크 · 결정 7-73) */
 export function FileBox(props: {
   badge: string
   name: ReactNode
@@ -166,27 +167,44 @@ export function FileBox(props: {
   action?: ReactNode
   empty?: boolean
   hasError?: boolean
+  done?: boolean
 }) {
-  const { badge, name, meta, action, empty, hasError } = props
+  const { badge, name, meta, action, empty, hasError, done } = props
 
   return (
     <div
       className={cn(
-        "flex items-center gap-[9px] rounded-[6px] border border-dashed bg-sz-n-50 px-3 py-2.5",
+        "flex items-center gap-[9px] rounded-[6px] border px-3 py-2.5",
+        done ? "bg-white" : "border-dashed bg-sz-n-50",
         hasError ? "border-sz-danger-text" : "border-sz-n-300"
       )}
     >
-      <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[4px] bg-sz-n-200 text-[8px] font-bold text-sz-n-600">
-        {badge}
-      </span>
+      {done ? (
+        <UploadedMark />
+      ) : (
+        <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[4px] bg-sz-n-200 text-[8px] font-bold text-sz-n-600">
+          {badge}
+        </span>
+      )}
       <span
         className={cn(
-          "min-w-0 flex-1 truncate text-[11px]",
-          empty ? "text-sz-n-500" : "text-sz-n-700"
+          "min-w-0 flex-1 truncate",
+          done
+            ? "text-[13px] font-semibold text-sz-n-900"
+            : cn("text-[11px]", empty ? "text-sz-n-500" : "text-sz-n-700")
         )}
       >
         {name}
-        {meta && <span className="block truncate text-sz-n-500">{meta}</span>}
+        {meta && (
+          <span
+            className={cn(
+              "block truncate text-sz-n-500",
+              done && "text-[12px] font-normal"
+            )}
+          >
+            {meta}
+          </span>
+        )}
       </span>
       {action}
     </div>

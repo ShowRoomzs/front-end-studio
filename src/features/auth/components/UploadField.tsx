@@ -1,5 +1,7 @@
 import { useRef, useState } from "react"
 
+import { UploadedMark } from "@/common/components/UploadedMark/UploadedMark"
+import { formatFileSize } from "@/features/basicInfo/utils/format"
 import { cn } from "@/lib/utils"
 import { authService } from "@/features/auth/services/authService"
 
@@ -18,7 +20,7 @@ type UploadFieldProps = {
 }
 
 /**
- * 시안 `.upload` — 점선 보더 → 성공 시 **실선 + 그린 배경 + 체크**, 실패 시 danger.
+ * 시안 `.upload` — 점선 상자 → 올리면 **흰 상자 + 실선 + 초록 체크 + 파일 이름 · 크기**(12.29 결정 7-73), 실패 시 danger.
  *
  * ⚠️ 미첨부는 에러 문구를 띄우지 않는다(시안 §4-1). 필수 미입력은 다른 화면과 동일하게
  * **제출 버튼 비활성만으로** 표현하며, 여기서 실제로 뜨는 에러는 형식·용량 두 가지뿐이다.
@@ -34,6 +36,7 @@ export function UploadField({
 }: UploadFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [fileName, setFileName] = useState("")
+  const [fileSize, setFileSize] = useState(0)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState("")
   // 시안은 실패 사유에 따라 힌트 줄 문구가 다르다 — "지원하지 않는 형식" / "선택한 파일 14.8MB"
@@ -75,6 +78,7 @@ export function UploadField({
       setUploading(true)
       const res = await authService.uploadCreatorDocument(file)
       setFileName(file.name)
+      setFileSize(file.size)
       onChange(res.imageUrl)
     } catch {
       fail(file.name, "업로드 실패", "올리지 못했어요. 다시 시도해 주세요.")
@@ -86,36 +90,34 @@ export function UploadField({
   const uploaded = !!value
 
   return (
-    <div className="mb-4">
+    <div className="mb-[18px]">
       <div
         className={cn(
-          "flex items-center justify-between gap-3 rounded-[6px] border p-3.5",
+          "flex items-center justify-between gap-3 rounded-[8px] border p-3.5",
           error
             ? "border-solid border-sz-danger-text bg-sz-danger-bg"
             : uploaded
-              ? "border-solid border-sz-success-text bg-sz-success-bg"
+              ? "border-solid border-sz-n-300 bg-white"
               : "border-dashed border-sz-n-300 bg-sz-n-50"
         )}
       >
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <div className="truncate text-[12px] font-medium text-sz-n-700">
-            {uploaded && (
-              <span className="mr-1 font-bold text-sz-success-text">✓</span>
-            )}
-            {fileName || label}
-          </div>
+        {uploaded && !error && <UploadedMark />}
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div
             className={cn(
-              "text-[11px]",
+              "truncate text-[13px]",
               uploaded && !error
-                ? "font-medium text-sz-success-text"
-                : "text-sz-n-500"
+                ? "font-semibold text-sz-n-900"
+                : "font-medium text-sz-n-700"
             )}
           >
+            {fileName || label}
+          </div>
+          <div className="truncate text-[12px] text-sz-n-500">
             {uploading
               ? "업로드 중…"
               : uploaded
-                ? "업로드 완료"
+                ? formatFileSize(fileSize)
                 : errorHint || "최대 5MB · jpg, png, pdf"}
           </div>
         </div>

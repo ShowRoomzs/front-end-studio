@@ -84,7 +84,7 @@ export const normalizeAccountId = (raw: string) =>
 export const validateAccountId = (value: string) => {
   if (!value) return true
   if (!/^[a-z0-9._]+$/.test(value))
-    return "영문 소문자·숫자·마침표(.)·밑줄(_)만 사용할 수 있습니다."
+    return "영문 소문자·숫자·마침표(.)·밑줄(_)만 쓸 수 있어요."
   return true
 }
 
@@ -111,17 +111,4 @@ export function extractInstagramHandle(url: string): string {
   const match = url.match(/^https?:\/\/(?:www\.)?instagram\.com\/([^/?#]+)/i)
   if (!match) return ""
   return normalizeAccountId(match[1])
-}
-
-/** 만 나이 계산 — 생일이 지났는지까지 반영한다. */
-export function getKoreanAge(birthDate: Date, today = new Date()): number {
-  let age = today.getFullYear() - birthDate.getFullYear()
-  const monthDiff = today.getMonth() - birthDate.getMonth()
-  if (
-    monthDiff < 0 ||
-    (monthDiff === 0 && today.getDate() < birthDate.getDate())
-  ) {
-    age -= 1
-  }
-  return age
 }

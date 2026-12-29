@@ -68,7 +68,7 @@ export function readNaverConfig() {
   const callbackUrl = import.meta.env.VITE_NAVER_REDIRECT_URI
   if (!clientId || !callbackUrl) {
     throw new Error(
-      "네이버 로그인이 아직 설정되지 않았습니다. VITE_NAVER_CLIENT_ID / VITE_NAVER_REDIRECT_URI를 확인해 주세요."
+      "네이버 로그인이 아직 설정되지 않았어요. VITE_NAVER_CLIENT_ID / VITE_NAVER_REDIRECT_URI를 확인해 주세요."
     )
   }
   return { clientId, callbackUrl }
@@ -84,7 +84,7 @@ export async function initNaverWidget(
   const { clientId, callbackUrl } = readNaverConfig()
   await loadScript(SDK_SRC)
   if (!window.naver) {
-    throw new Error("네이버 SDK를 불러오지 못했습니다.")
+    throw new Error("네이버 SDK를 불러오지 못했어요.")
   }
 
   const options: NaverLoginOptions = { clientId, callbackUrl, isPopup: true }
@@ -126,7 +126,7 @@ export function useNaverLogin() {
       // 설정이 비어 있으면 그 사유를 그대로 던지고, 그 외엔 준비 중 안내
       readNaverConfig()
       throw new Error(
-        "네이버 로그인이 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요."
+        "네이버 로그인이 아직 준비되지 않았어요. 잠시 후 다시 시도해 주세요."
       )
     }
 
@@ -148,7 +148,7 @@ export function useNaverLogin() {
         cleanup()
 
         if (!event.data.accessToken) {
-          reject(new Error(event.data.error ?? "네이버 로그인에 실패했습니다."))
+          reject(new Error(event.data.error ?? "네이버 로그인에 실패했어요."))
           return
         }
         resolve(event.data.accessToken)
@@ -172,7 +172,7 @@ export function useNaverLogin() {
       const closedCheck = setInterval(() => {
         if (!settled && popupRef?.closed) {
           cleanup()
-          reject(new Error("네이버 로그인이 취소되었습니다."))
+          reject(new Error("네이버 로그인이 취소됐어요."))
         }
       }, 500)
 
@@ -181,9 +181,7 @@ export function useNaverLogin() {
         if (!settled) {
           cleanup()
           reject(
-            new Error(
-              "네이버 로그인 시간이 초과되었습니다. 다시 시도해 주세요."
-            )
+            new Error("네이버 로그인 시간이 초과됐어요. 다시 시도해 주세요.")
           )
         }
       }, RESPONSE_TIMEOUT_MS)

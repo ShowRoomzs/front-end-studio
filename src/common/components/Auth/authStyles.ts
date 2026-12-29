@@ -1,29 +1,13 @@
 import { cn } from "@/lib/utils"
 
 /**
- * 로그인 · 신청 · 온보딩의 폼 컨트롤은 「큰 컨트롤」 38px · 13px 하나다.
- * 디자인 시스템 v1.2에는 32px 기본 크기만 있다. 단독 주 행동 화면의 큰 크기는
- * 세 웹 앱(파트너센터 · 스튜디오 · 어드민)이 함께 정했다(11-21, 시안 .btn-lg 값).
- * 시안이 화면마다 달랐던 40 · 44px는 쓰지 않는다. 소셜 버튼(SocialButton)도 같은 높이다.
- *
- * size 인자는 호출부 호환용으로만 남긴다. 두 값 모두 같은 높이다.
+ * 신청(01b) · 온보딩(02)의 폼 컨트롤 — 시안 값 그대로 입력 44px · 버튼 46px · 모서리 8px · 14px(12.29 결정 7-66).
  */
-export type ControlSize = "sm" | "md"
-
-const HEIGHT_CLASS: Record<ControlSize, string> = {
-  sm: "h-[38px]",
-  md: "h-[38px]",
-}
 
 /** 시안 `.inp` — 폼 컨트롤 공통 스타일 */
-export const authInputClass = (
-  hasError?: boolean,
-  extra?: string,
-  size: ControlSize = "md"
-) =>
+export const authInputClass = (hasError?: boolean, extra?: string) =>
   cn(
-    HEIGHT_CLASS[size],
-    "w-full rounded-[6px] border bg-white px-3 text-[13px] text-sz-n-900 outline-none",
+    "h-11 w-full rounded-[8px] border bg-white px-3.5 text-[14px] text-sz-n-900 outline-none",
     "placeholder:text-sz-n-400 transition-[color,box-shadow,border-color]",
     "disabled:cursor-not-allowed disabled:border-sz-n-200 disabled:bg-sz-n-100 disabled:text-sz-n-400",
     hasError
@@ -40,7 +24,7 @@ export const authInputClass = (
  * `appearance-none`으로 기본 화살표를 지우고 이 배경을 대신 깐다.
  *
  * Tailwind 임의값으로는 데이터 URI가 파싱되지 않아 인라인 스타일로 넣는다.
- * 함께 쓸 클래스: `authInputClass(hasError, "appearance-none pr-8", "sm")`
+ * 함께 쓸 클래스: `authInputClass(hasError, "appearance-none pr-8")`
  */
 export const SELECT_CHEVRON_STYLE = {
   backgroundImage:
@@ -50,22 +34,16 @@ export const SELECT_CHEVRON_STYLE = {
 } as const
 
 /** 시안 `.inp.ro` — 읽기 전용 표시용(플랫폼 고정·쇼룸 주소·예금주 등). input이 아니라 div로 렌더한다. */
-export const authReadonlyBoxClass = (size: ControlSize = "md") =>
+export const authReadonlyBoxClass = () =>
   cn(
-    HEIGHT_CLASS[size],
-    "flex w-full items-center justify-between rounded-[6px] border border-sz-n-300",
-    "bg-sz-n-100 px-3 text-[13px] text-sz-n-700"
+    "flex h-11 w-full items-center justify-between rounded-[8px] border border-sz-n-200",
+    "bg-sz-n-50 px-3.5 text-[14px] text-sz-n-600"
   )
 
-/** 큰 버튼 — 주(`--sz-auth-action` = 시안 검정) / DS `.btn-secondary` 색 · 38px */
-export const authButtonClass = (
-  variant: "primary" | "line",
-  extra?: string,
-  size: ControlSize = "md"
-) =>
+/** 큰 버튼 — 주(`--sz-auth-action` = 인디고) / DS `.btn-secondary` 색 · 46px */
+export const authButtonClass = (variant: "primary" | "line", extra?: string) =>
   cn(
-    HEIGHT_CLASS[size],
-    "flex items-center justify-center gap-2 rounded-[6px] border text-[13px] font-medium transition-colors",
+    "flex h-[46px] items-center justify-center gap-2 rounded-[8px] border text-[14px] font-semibold transition-colors",
     variant === "primary"
       ? cn(
           "border-sz-auth-action bg-sz-auth-action text-white",

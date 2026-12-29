@@ -100,7 +100,8 @@ export default function DocumentUpload(props: {
         <FileBox
           badge={fileBadge(value.name)}
           name={value.name}
-          meta={`${formatFileSize(value.size)} · 업로드 완료`}
+          meta={formatFileSize(value.size)}
+          done
           action={pick}
         />
       ) : (

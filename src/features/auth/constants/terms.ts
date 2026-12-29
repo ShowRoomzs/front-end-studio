@@ -12,12 +12,12 @@ import type { TermsType } from "@/common/services/termsService"
 export const SIGNUP_TERMS: (Term & { termsType: TermsType })[] = [
   {
     key: "agreeTermsOfService",
-    label: "서비스 이용약관",
+    label: "쇼룸 스튜디오 이용약관 동의",
     termsType: "TERMS_OF_SERVICE",
   },
   {
     key: "agreeOperationalPolicy",
-    label: "서비스 운영정책",
+    label: "서비스 운영정책 동의",
     termsType: "OPERATION_POLICY",
   },
   {
@@ -36,7 +36,7 @@ export const SIGNUP_TERMS: (Term & { termsType: TermsType })[] = [
 export const SIGNUP_TERM_NOTICES: (TermNotice & { termsType: TermsType })[] = [
   {
     key: "privacyPolicyDocument",
-    label: "개인정보처리방침",
+    label: "개인정보 처리방침",
     termsType: "PRIVACY_POLICY",
   },
 ]

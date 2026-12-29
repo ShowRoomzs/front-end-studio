@@ -50,7 +50,7 @@ function readClientId(): string {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
   if (!clientId) {
     throw new Error(
-      "Google 로그인이 아직 설정되지 않았습니다. VITE_GOOGLE_CLIENT_ID를 확인해 주세요."
+      "Google 로그인이 아직 설정되지 않았어요. VITE_GOOGLE_CLIENT_ID를 확인해 주세요."
     )
   }
   return clientId
@@ -81,7 +81,7 @@ export function useGoogleLogin() {
 
           if (res.error || !res.access_token) {
             pending.reject(
-              new Error(res.error ?? "Google 로그인에 실패했습니다.")
+              new Error(res.error ?? "Google 로그인에 실패했어요.")
             )
             return
           }
@@ -92,7 +92,7 @@ export function useGoogleLogin() {
           const pending = pendingPromiseRef.current
           if (!pending) return
           pendingPromiseRef.current = null
-          pending.reject(new Error("Google 로그인이 취소되었습니다."))
+          pending.reject(new Error("Google 로그인이 취소됐어요."))
         },
       })
     }
@@ -112,11 +112,11 @@ export function useGoogleLogin() {
       // 설정이 비어 있으면 그 사유를 그대로 던지고, 그 외엔 준비 중 안내
       readClientId()
       throw new Error(
-        "Google 로그인이 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요."
+        "Google 로그인이 아직 준비되지 않았어요. 잠시 후 다시 시도해 주세요."
       )
     }
     if (pendingPromiseRef.current) {
-      throw new Error("Google 로그인이 이미 진행 중입니다.")
+      throw new Error("Google 로그인이 이미 진행 중이에요.")
     }
 
     return new Promise<{ accessToken: string }>((resolve, reject) => {

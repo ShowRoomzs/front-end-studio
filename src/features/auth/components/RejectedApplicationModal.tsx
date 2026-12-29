@@ -26,9 +26,7 @@ export function RejectedApplicationModal({
 }: RejectedApplicationModalProps) {
   return (
     <AlertModal
-      tone="danger"
-      icon="!"
-      title="신청이 반려되었습니다"
+      title="신청이 반려됐어요"
       actions={
         onReapply ? (
           <>
@@ -40,28 +38,28 @@ export function RejectedApplicationModal({
             </ModalButton>
           </>
         ) : (
-          <ModalButton variant="primary" onClick={onClose} wide>
+          <ModalButton variant="primary" onClick={onClose}>
             닫기
           </ModalButton>
         )
       }
     >
       {/* 기-36 — 사유 한 줄. 「기타」는 운영팀이 신청자에게 적은 사유가 그대로 온다(최대 100자) */}
-      <p className="break-keep">
+      <p>
         <b className="text-sz-n-900">반려 사유:</b> {reasonLabel}
         <br />
-        이번 신청은 종료되었습니다.
+        이번 신청은 종료됐어요.
         {onReapply ? (
           <>
             <br />새 신청서로 <b className="text-sz-n-900">바로 다시 신청</b>할
-            수 있습니다.
+            수 있어요.
           </>
         ) : (
           reapplyAvailableAt && (
             <>
               <br />
               {formatDateOnly(reapplyAvailableAt)}부터 새 신청서로 다시 신청할
-              수 있습니다.
+              수 있어요.
             </>
           )
         )}

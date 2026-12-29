@@ -23,7 +23,7 @@ export function ProposalView({ invite }: { invite: InviteDetail }) {
         </div>
         <h1 className="text-[18px] leading-[1.35] font-bold">{invite.title}</h1>
         {replyHeadline && (
-          <div className="mt-1.5 text-[12.5px] text-sz-n-500">
+          <div className="mt-1.5 text-[14px] font-semibold text-sz-accent-500 tabular-nums">
             {replyHeadline}
           </div>
         )}
@@ -66,7 +66,7 @@ export function ProposalView({ invite }: { invite: InviteDetail }) {
               {product.variesByOption && "*"}
             </Line>
             {product.rewardRate !== null && (
-              <em className="mt-1 block text-[12px] leading-[1.6] text-sz-n-500 not-italic">
+              <em className="mt-1 block text-[13px] leading-[1.6] font-semibold text-sz-accent-500 not-italic tabular-nums">
                 리워드 {product.rewardRate}%
                 {product.unitReward !== null &&
                   ` · 1개당 ${won(product.unitReward)}`}
@@ -131,7 +131,16 @@ function Rows({ rows, className }: { rows: InviteRow[]; className?: string }) {
       {rows.map(row => (
         <div key={row.label} className="contents">
           <dt className="text-sz-n-500">{row.label}</dt>
-          <dd className="font-medium break-keep">{row.value}</dd>
+          <dd className="font-medium break-keep">
+            {row.isKey ? (
+              <strong className="font-semibold text-sz-accent-500 tabular-nums">
+                {row.value}
+              </strong>
+            ) : (
+              row.value
+            )}
+            {row.rest}
+          </dd>
         </div>
       ))}
     </dl>

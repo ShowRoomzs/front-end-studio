@@ -35,8 +35,7 @@ export default function KakaoCallbackPage() {
       send({
         accessToken: null,
         // 사용자가 동의 화면에서 취소하면 error=access_denied로 돌아온다
-        error:
-          params.get("error_description") ?? "카카오 로그인이 취소되었습니다.",
+        error: params.get("error_description") ?? "카카오 로그인이 취소됐어요.",
       })
       return
     }
@@ -50,7 +49,7 @@ export default function KakaoCallbackPage() {
         if (!res.ok || !data.accessToken) {
           send({
             accessToken: null,
-            error: data.error ?? "카카오 토큰 발급에 실패했습니다.",
+            error: data.error ?? "카카오 토큰 발급에 실패했어요.",
           })
           return
         }
@@ -59,7 +58,7 @@ export default function KakaoCallbackPage() {
       .catch(() => {
         send({
           accessToken: null,
-          error: "카카오 토큰 발급 요청에 실패했습니다.",
+          error: "카카오 토큰 발급 요청에 실패했어요.",
         })
       })
   }, [])

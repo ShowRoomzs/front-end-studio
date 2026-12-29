@@ -32,7 +32,7 @@ export function ResidentNumberField({
   hasError,
   disabled,
 }: ResidentNumberFieldProps) {
-  const inputClass = authInputClass(hasError, undefined, "sm")
+  const inputClass = authInputClass(hasError)
 
   return (
     <div className="flex w-full items-center gap-2">

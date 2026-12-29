@@ -69,7 +69,7 @@ export function useSocialLogin(socialType: SocialType): UseSocialLoginResult {
     }
 
     if (!token) {
-      throw new Error(`${socialType} 로그인에 실패했습니다.`)
+      throw new Error(`${socialType} 로그인에 실패했어요.`)
     }
 
     return { token, providerType: socialType, name }
