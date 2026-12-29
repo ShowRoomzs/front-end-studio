@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
 
-import { AuthShell } from "@/common/components/Auth/AuthShell"
+import { AuthHeading, AuthShell } from "@/common/components/Auth/AuthShell"
 import { FormField, RequiredMark } from "@/common/components/Auth/FormField"
 import {
   SELECT_CHEVRON_STYLE,
@@ -42,7 +42,7 @@ import {
 } from "@/features/auth/utils/studioValidation"
 
 const SERVER_ERROR_MESSAGE =
-  "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+  "일시적인 오류가 생겼어요. 잠시 후 다시 시도해 주세요."
 
 const BANK_PLACEHOLDER = ""
 
@@ -74,8 +74,7 @@ const EMPTY_RESIDENT_NUMBER: ResidentNumberValue = { front: "", back: "" }
  *   A 초기(개인·비사업자 기본값) · B 사업자 선택(사업자등록번호 · 등록증 · 과세유형 조건부 노출)
  *   C 유효성 에러 · D 활성화(필수 전체 유효)
  *
- * ⚠️ rev.1(카드 520px·컨트롤 44px·자체 파일 컴포넌트)은 폐기됐다.
- * rev.2는 파트너센터와 같은 480px·40px이며 컨트롤도 size="sm"을 쓴다.
+ * 모양은 신청(01b)과 같다 — 연회색 바탕 + 흰 카드 520px · 입력 44px · 버튼 46px(12.29 결정 7-66).
  *
  * 필수 미입력은 에러 문구 없이 **버튼 비활성만으로** 표현한다(시안 §4-1).
  * 실제로 뜨는 에러는 파일 형식·용량, 쇼룸명 중복/형식, 사업자등록번호 형식뿐이다.
@@ -289,16 +288,11 @@ export default function OnboardingPage() {
   }
 
   return (
-    <AuthShell variant="onboarding" subtitle="쇼룸 스튜디오 · 필수 정보 입력">
-      <div className="mb-6 text-center">
-        <h1 className="mb-1.5 text-[16px] font-semibold text-sz-n-900">
-          승인이 완료됐어요
-        </h1>
-        <p className="text-[12px] text-sz-n-600">
-          활동 시작 전 아래 정보를 입력해 주세요. 입력을 완료해야 스튜디오를
-          이용할 수 있어요.
-        </p>
-      </div>
+    <AuthShell variant="form" subtitle="쇼룸 스튜디오 · 필수 정보 입력">
+      <AuthHeading
+        title="승인이 완료됐어요"
+        lead="활동 시작 전 아래 정보를 입력해 주세요. 입력을 완료해야 스튜디오를 이용할 수 있어요."
+      />
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         {serverError && (
@@ -351,7 +345,7 @@ export default function OnboardingPage() {
           label="쇼룸 주소"
           help="신청할 때 적은 계정 아이디로 만들어져요 · 바꿀 수 없어요"
         >
-          <div className={authReadonlyBoxClass("sm")}>
+          <div className={authReadonlyBoxClass()}>
             <span className="truncate">
               showroomz.com/@
               {registrationInfo?.accountId ?? (
@@ -369,7 +363,7 @@ export default function OnboardingPage() {
           control={control}
           name="businessType"
           render={({ field }) => (
-            <div className="mb-4">
+            <div className="mb-[18px]">
               <RadioToggle
                 name="businessType"
                 options={[
@@ -381,7 +375,7 @@ export default function OnboardingPage() {
                 disabled={isSubmitting}
               />
               {!isBusiness && (
-                <p className="text-[11px] text-sz-n-500">
+                <p className="text-[12px] leading-[1.6] break-keep text-sz-n-500">
                   리워드는 브랜드가 지급하고 SHOWROOMZ가 위임받아 대신 입금해요.
                   비사업자는 2.2%(사업소득 · 소득세 · 지방소득세)를 원천징수한
                   뒤 입금돼요.
@@ -424,9 +418,7 @@ export default function OnboardingPage() {
                     placeholder="000-00-00000"
                     disabled={isSubmitting}
                     className={authInputClass(
-                      !!errors.businessRegistrationNumber,
-                      undefined,
-                      "sm"
+                      !!errors.businessRegistrationNumber
                     )}
                     {...field}
                   />
@@ -434,7 +426,7 @@ export default function OnboardingPage() {
               )}
             />
 
-            <label className="mb-1.5 block text-[12px] font-medium text-sz-n-600">
+            <label className="mb-[7px] block text-[13px] font-medium text-sz-n-700">
               사업자등록증
               <RequiredMark />
               <OptionalNote>(사업자 선택 시)</OptionalNote>
@@ -456,7 +448,7 @@ export default function OnboardingPage() {
             />
 
             {/* rev.4 — 과세유형 3값(12.10) */}
-            <label className="mb-1.5 block text-[12px] font-medium text-sz-n-600">
+            <label className="mb-[7px] block text-[13px] font-medium text-sz-n-700">
               과세유형
               <RequiredMark />
               <OptionalNote>(사업자 선택 시)</OptionalNote>
@@ -469,7 +461,7 @@ export default function OnboardingPage() {
               rules={{ validate: value => value !== null }}
               render={({ field }) => (
                 <TaxTypeRadio
-                  className="mb-4"
+                  className="mb-[18px]"
                   value={field.value}
                   onChange={field.onChange}
                   disabled={isSubmitting}
@@ -562,7 +554,7 @@ export default function OnboardingPage() {
               <select
                 id="bankCode"
                 disabled={isSubmitting || banksLoading}
-                className={authInputClass(false, "appearance-none pr-8", "sm")}
+                className={authInputClass(false, "appearance-none pr-8")}
                 style={SELECT_CHEVRON_STYLE}
                 {...field}
               >
@@ -625,7 +617,7 @@ export default function OnboardingPage() {
               : "본인 인증한 실명과 같아야 해요. 사업자는 대표자명 또는 상호로 된 계좌여야 해요."
           }
         >
-          <div className={authReadonlyBoxClass("sm")}>
+          <div className={authReadonlyBoxClass()}>
             <span className="truncate">
               {registrationInfo?.realName ?? (
                 <span className="text-sz-n-400">본인 인증값</span>
@@ -635,7 +627,7 @@ export default function OnboardingPage() {
           </div>
         </FormField>
 
-        <label className="mb-1.5 block text-[12px] font-medium text-sz-n-600">
+        <label className="mb-[7px] block text-[13px] font-medium text-sz-n-700">
           통장 사본
           <RequiredMark />
         </label>
@@ -662,7 +654,7 @@ export default function OnboardingPage() {
         <button
           type="submit"
           disabled={!canSubmit}
-          className={authButtonClass("primary", "w-full", "sm")}
+          className={authButtonClass("primary", "mt-7 w-full")}
         >
           {isSubmitting && (
             <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/35 border-t-white" />
@@ -678,14 +670,12 @@ export default function OnboardingPage() {
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="mb-3 border-b border-sz-n-200 pb-2 text-[13px] font-semibold text-sz-n-900">
-      {children}
-    </h2>
+    <h2 className="mb-4 text-[15px] font-semibold text-sz-n-900">{children}</h2>
   )
 }
 
 function Divider() {
-  return <div className="my-5 h-px bg-sz-n-200" />
+  return <div className="my-7 h-px bg-sz-n-200" />
 }
 
 function OptionalNote({ children }: { children: React.ReactNode }) {

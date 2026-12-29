@@ -14,7 +14,7 @@ export function loadScript(src: string): Promise<void> {
     script.onload = () => resolve()
     script.onerror = () => {
       loadedScripts.delete(src) // 실패 시 다음 시도에서 재주입 가능하도록 캐시 해제
-      reject(new Error(`스크립트를 불러오지 못했습니다: ${src}`))
+      reject(new Error(`스크립트를 불러오지 못했어요: ${src}`))
     }
     document.head.appendChild(script)
   })

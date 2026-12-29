@@ -94,8 +94,15 @@ function rateRange(snapshot: ProposalSnapshotDto): string | null {
     : `${Number(min)}~${Number(max)}%`
 }
 
-const row = (label: string, value: string | null | undefined) =>
+const row = (label: string, value: string | null | undefined): InviteRow[] =>
   value ? [{ label, value }] : []
+
+/** 인플루언서가 먼저 볼 조건 — 값은 인디고, 뒤에 붙는 말(`rest`)은 보통 글자(12.29 결정 7-68) */
+const keyRow = (
+  label: string,
+  value: string | null | undefined,
+  rest = ""
+): InviteRow[] => (value ? [{ label, value, rest, isKey: true }] : [])
 
 /** 공용 링크는 기한 대신 「받은 날부터 N일」 */
 function replyText(
@@ -137,21 +144,17 @@ function buildRows(
         ? `${days}일 · 날짜는 협의해요`
         : null
   const conditionRows: InviteRow[] = [
-    ...row(
+    ...keyRow(
       "리워드율",
-      range &&
-        `공구가의 ${range}${snapshot.priceNegotiable ? " · 협의 가능" : ""}`
+      range && `공구가의 ${range}`,
+      snapshot.priceNegotiable ? " · 협의 가능" : ""
     ),
-    ...row(
+    ...keyRow(
       "고정 지급비",
-      conditions.fixedFeeAmount
-        ? `${won(conditions.fixedFeeAmount)} · 판매 리워드와 별도`
-        : null
+      conditions.fixedFeeAmount ? won(conditions.fixedFeeAmount) : null,
+      " · 판매 리워드와 별도"
     ),
-    ...row(
-      "공구 기간",
-      periodText && `${periodText}${period.negotiable ? " · 조율 가능" : ""}`
-    ),
+    ...keyRow("공구 기간", periodText, period.negotiable ? " · 조율 가능" : ""),
     ...row(
       "샘플",
       sample?.type &&
@@ -259,7 +262,6 @@ function buildRows(
           : "브랜드 채널 · 광고 · 상세페이지"
         : null
     ),
-    { label: "광고 표기", value: "첫 줄에 「유료광고 포함」" },
   ]
 
   // 7 배송

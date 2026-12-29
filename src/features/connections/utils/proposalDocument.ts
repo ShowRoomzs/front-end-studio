@@ -250,8 +250,7 @@ function contentGuide(content: ProposalSnapshotContent["content"]) {
           ? "원해요"
           : `${content.secondaryUseMonths}개월`
         : null
-    ),
-    kv("광고 표기", "게시물 첫 줄에 「유료광고 포함」")
+    )
   )
 }
 

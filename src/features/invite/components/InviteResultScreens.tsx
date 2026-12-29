@@ -132,7 +132,7 @@ export function InviteJoinedScreen({
         <button
           type="button"
           onClick={onOpen}
-          className={inviteButtonClass("accent")}
+          className={inviteButtonClass("primary")}
         >
           {isThread ? "스레드에서 보기" : "요청함에서 보기"}
         </button>

@@ -3,29 +3,22 @@ import { cn } from "@/lib/utils"
 /**
  * 01m 모바일 큰 버튼 — 시안 `.btn` 52px · radius 12px · 16px/600.
  *
- * 데스크톱 DS의 38px 큰 컨트롤 대신 시안 값을 쓴다 — 01m은 393×852 모바일 웹 전용 화면이고
+ * 데스크톱 가입 화면의 46px 대신 시안 값을 쓴다 — 01m은 393×852 모바일 웹 전용 화면이고
  * DS v1.4에는 모바일 크기가 없다. 색은 DS 규칙을 따른다:
- * - black = 가입 화면의 주 버튼(I1 · I4 · I6 — DS 「검정 주 액션은 로그인 · 가입 · 온보딩에만」)
- * - accent = 스튜디오 안으로 들어간 뒤의 주 버튼(I5 · I5a — 시안 「여기부터는 스튜디오 안이라 인디고」)
+ * - primary = 주 버튼(12.29 결정 7-66으로 검정에서 인디고로)
  * - line = 보조(테두리)
  */
 export const inviteButtonClass = (
-  variant: "black" | "accent" | "line",
+  variant: "primary" | "line",
   extra?: string
 ) =>
   cn(
     "flex h-[52px] w-full items-center justify-center gap-2 rounded-[12px] border text-[16px] font-semibold transition-colors",
     "disabled:cursor-not-allowed",
-    variant === "black" &&
+    variant === "primary" &&
       cn(
         "border-sz-auth-action bg-sz-auth-action text-white",
         "hover:enabled:border-sz-auth-action-hover hover:enabled:bg-sz-auth-action-hover",
-        "disabled:border-sz-n-100 disabled:bg-sz-n-100 disabled:text-sz-n-400"
-      ),
-    variant === "accent" &&
-      cn(
-        "border-sz-accent-500 bg-sz-accent-500 text-white",
-        "hover:enabled:border-sz-accent-600 hover:enabled:bg-sz-accent-600",
         "disabled:border-sz-n-100 disabled:bg-sz-n-100 disabled:text-sz-n-400"
       ),
     variant === "line" &&

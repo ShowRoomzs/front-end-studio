@@ -70,7 +70,6 @@
   --color-sz-auth-action-hover: var(--sz-auth-action-hover);
 
   /* 스튜디오 전용 — ui-studio-01-login §3 / §4 */
-  --color-sz-logo-studio: var(--sz-logo-studio);
   --color-sz-social-kakao: var(--sz-social-kakao);
   --color-sz-social-kakao-fg: var(--sz-social-kakao-fg);
   --color-sz-social-naver: var(--sz-social-naver);
@@ -150,22 +149,9 @@
   --sz-logo-color: var(--sz-brand-500);
   --sz-logo-dark: var(--sz-n-900);
   --sz-logo-white: #ffffff;
-  /* Auth(로그인 · 신청 · 온보딩) 주 액션 · 선택 표시 색 — 시안대로 검정(확정 예외).
-     11-21 인디고로 바꿨다가 사용자 결정(「시안대로」)으로 검정 복귀. 크기(38px · 13px)는 세 앱 공통값. */
-  --sz-auth-action: #1a1b1f;
-  --sz-auth-action-hover: #3a3d45;
-
-  /* ── 스튜디오 로그인 화면 전용 예외 (유지 확정) ──
-     ui-studio-01-login §3: 다른 인증 화면(가입·온보딩)은 워드마크가 검정이지만
-     **로그인 화면만** 브랜드 로즈레드를 쓴다. 대표 확인을 거친 의도적 예외다.
-
-     ⚠️ 디자인시스템 v1.2 §브랜드 로고의 서피스 표는 쇼룸 스튜디오도 `--logo-dark`로
-     적어두어 이 값과 어긋난다. 확인 결과 **화면 예외를 유지하기로 결정**됐으므로,
-     v1.2와 맞춘다는 이유로 이 토큰을 --sz-logo-dark로 되돌리지 말 것.
-     (v1.2 문서 쪽에 예외 항목을 추가하는 게 남은 과제)
-
-     값 자체는 브랜드 램프의 500과 같은 색이라 하드코딩하지 않고 참조한다. */
-  --sz-logo-studio: var(--sz-brand-500);
+  /* Auth(로그인 · 신청 · 온보딩 · 제안 초대) 주 액션 · 선택 표시 색 — 12.29 대표 결정 7-66으로 검정에서 인디고로 */
+  --sz-auth-action: var(--sz-accent-500);
+  --sz-auth-action-hover: var(--sz-accent-600);
 
   /* ui-studio-01-login §4 / §8-2: 소셜 버튼 색.
      예고대로 소비자 앱(front-end)의 SocialButton 값으로 일괄 교체했다 — 같은 사람이 앱과

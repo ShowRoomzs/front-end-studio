@@ -38,7 +38,7 @@ export type LoginResult =
   | { kind: "error"; message: string }
 
 export const SERVER_ERROR_MESSAGE =
-  "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+  "일시적인 오류가 생겼어요. 잠시 후 다시 시도해 주세요."
 
 export function resolveLoginResult(res: TokenResponse): LoginResult {
   if (res.code === "ACCOUNT_REJECTED") {

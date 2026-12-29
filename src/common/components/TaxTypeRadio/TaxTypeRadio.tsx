@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 /**
  * 과세유형 라디오 — 세로 3줄 + 아래 회색 한 줄(홈택스 확인 안내).
  *
- * - `variant="auth"` — 02 온보딩(시안 `.radio-row.tax-row` · `.rad`): 38px 줄 · 선택 = 검정 테두리(`--sz-auth-action`).
+ * - `variant="auth"` — 02 온보딩(시안 `.radio-row.tax-row` · `.rad`): 44px 줄 · 선택 = 인디고(12.29 결정 7-66).
  *   선택별 세금계산서 ↔ 현금영수증 안내는 아래 NoticeBox가 맡는다.
  * - `variant="card"` — 12 기본정보 모달(시안 `.radio-g` · `.radio-i`): 카드형 · 선택 = 인디고 · 줄마다 증빙 한 줄.
  *
@@ -52,16 +52,16 @@ export default function TaxTypeRadio(props: {
             <label
               key={option}
               className={cn(
-                "flex cursor-pointer gap-2 rounded-[6px] border",
+                "flex cursor-pointer gap-2 border",
                 isCard
-                  ? "items-start gap-[9px] px-3 py-2.5"
-                  : "h-[38px] items-center px-3 text-[13px]",
+                  ? "items-start gap-[9px] rounded-[6px] px-3 py-2.5"
+                  : "min-h-11 items-center rounded-[8px] px-3.5 text-[14px]",
                 isCard
                   ? selected
                     ? "border-sz-accent-500 bg-sz-accent-50"
                     : "border-sz-n-200"
                   : selected
-                    ? "border-sz-auth-action bg-sz-n-50 font-medium text-sz-n-900"
+                    ? "border-sz-auth-action bg-sz-accent-50 font-medium text-sz-n-900"
                     : "border-sz-n-300 text-sz-n-700",
                 off && "cursor-not-allowed opacity-60"
               )}
@@ -117,7 +117,12 @@ export default function TaxTypeRadio(props: {
           )
         })}
       </div>
-      <p className="mt-1.5 text-[11px] text-sz-n-500">
+      <p
+        className={cn(
+          "mt-1.5 text-sz-n-500",
+          isCard ? "text-[11px]" : "text-[12px] leading-[1.6] break-keep"
+        )}
+      >
         {isCard ? TAX_TYPE_HELP : TAX_TYPE_HELP_ONBOARDING}
       </p>
     </div>

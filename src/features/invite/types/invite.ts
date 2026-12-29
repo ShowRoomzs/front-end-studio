@@ -143,6 +143,10 @@ export interface ProposalInviteClaimDto {
 export interface InviteRow {
   label: string
   value: string
+  /** 값 뒤에 이어 붙는 보통 글자 — 「 · 협의 가능」 */
+  rest?: string
+  /** 먼저 볼 조건 — 값을 인디고로(결정 7-68) */
+  isKey?: boolean
 }
 
 /** 2 상품 소개 — 특장점을 쓴 상품만 */

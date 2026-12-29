@@ -27,7 +27,7 @@ authInstance.interceptors.response.use(
       cookie.remove(COOKIE_NAME.REFRESH_TOKEN, { path: "/" })
       cookie.remove(COOKIE_NAME.ROLE, { path: "/" })
       if (!suppressErrorToast) {
-        toast.error("세션이 만료되었습니다. 다시 로그인해주세요.", {
+        toast.error("로그인이 만료됐어요. 다시 로그인해 주세요.", {
           id: "session-expired",
         })
       }
@@ -37,7 +37,7 @@ authInstance.interceptors.response.use(
       // 위험 토스트는 자동으로 닫히지 않는다(시안 14) — 같은 문구는 id로 묶어 쌓지 않는다
       const message =
         error.response?.data?.message ??
-        "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+        "일시적인 오류가 생겼어요. 잠시 후 다시 시도해 주세요."
       toast.error(message, { id: message })
     }
     return Promise.reject(error)

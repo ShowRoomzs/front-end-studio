@@ -7,7 +7,7 @@ import { queryClient } from "@/common/lib/queryClient"
 import { HOME_QUERY_KEYS } from "@/features/home/constants/params"
 
 const SERVER_ERROR_MESSAGE =
-  "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+  "일시적인 오류가 생겼어요. 잠시 후 다시 시도해 주세요."
 
 export const apiInstance = axios.create({
   baseURL: `${import.meta.env.VITE_API_URL}/v1`,

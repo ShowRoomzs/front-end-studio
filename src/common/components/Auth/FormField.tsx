@@ -24,19 +24,24 @@ export function FormField({
 }: FormFieldProps) {
   const visible = showError && !!error
   return (
-    <div className="mb-4">
+    <div className="mb-[18px]">
       <label
         htmlFor={htmlFor}
-        className="mb-1.5 block text-[12px] font-medium text-sz-n-600"
+        className="mb-[7px] block text-[13px] font-medium text-sz-n-700"
       >
         {label}
       </label>
       <div className="relative flex items-center">{children}</div>
       {help && !visible && (
-        <p className="mt-1.5 text-[11px] text-sz-n-500">{help}</p>
+        <p className="mt-1.5 text-[12px] leading-[1.6] break-keep text-sz-n-500">
+          {help}
+        </p>
       )}
       {visible && (
-        <p role="alert" className="mt-1.5 text-[12px] text-sz-danger-text">
+        <p
+          role="alert"
+          className="mt-1.5 text-[12px] leading-[1.6] break-keep text-sz-danger-text"
+        >
           {error}
         </p>
       )}

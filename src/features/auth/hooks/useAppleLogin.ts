@@ -49,7 +49,7 @@ function readConfig() {
   const redirectURI = import.meta.env.VITE_APPLE_REDIRECT_URI
   if (!clientId || !redirectURI) {
     throw new Error(
-      "Apple 로그인이 아직 설정되지 않았습니다. VITE_APPLE_CLIENT_ID / VITE_APPLE_REDIRECT_URI를 확인해 주세요."
+      "Apple 로그인이 아직 설정되지 않았어요. VITE_APPLE_CLIENT_ID / VITE_APPLE_REDIRECT_URI를 확인해 주세요."
     )
   }
   return { clientId, redirectURI }
@@ -61,7 +61,7 @@ export function useAppleLogin() {
 
     await loadScript(APPLE_SDK_SRC)
     if (!window.AppleID) {
-      throw new Error("Apple SDK를 불러오지 못했습니다.")
+      throw new Error("Apple SDK를 불러오지 못했어요.")
     }
 
     window.AppleID.auth.init({

@@ -12,7 +12,7 @@ import {
  * 버튼이 useSocialLogin(socialType)을 직접 들고 있고, 로그인 결과만 onPress로 올려보낸다.
  * 부모(LoginPage)는 provider별 SDK 차이를 전혀 모른다.
  *
- * 디자인은 시안 `.sbtn` 그대로: 48px, radius 6px, 14px/600, letter-spacing -.1px,
+ * 디자인은 시안 `.sbtn` 그대로: 46px, radius 8px, 14px/600, letter-spacing -.1px,
  * 아이콘은 absolute left:16px(20×20)이라 라벨이 버튼 정중앙에 남는다.
  * 색은 §8-2 지시대로 하드코딩하지 않고 --sz-social-* 토큰을 쓴다.
  */
@@ -113,7 +113,7 @@ export interface SocialButtonProps {
   disabled?: boolean
   /**
    * lg = 제안 초대 모바일 웹(01m I2) — 시안 `.sbtn` 52px · radius 12px · 15px/600 · 아이콘 left 18px.
-   * 기본(md)은 데스크톱 로그인의 38px 그대로.
+   * 기본(md)은 데스크톱 로그인(01)의 46px.
    */
   size?: "md" | "lg"
   /** 01m I2는 「카카오로 시작하기」 — 기본은 「카카오로 로그인」 */
@@ -150,7 +150,9 @@ export default function SocialButton({
       onPress(res)
     } catch (err) {
       onError(
-        err instanceof Error ? err.message : "로그인 중 오류가 발생했습니다."
+        err instanceof Error
+          ? err.message
+          : "로그인하지 못했어요. 잠시 후 다시 시도해 주세요."
       )
     } finally {
       setLoading(false)
@@ -167,7 +169,7 @@ export default function SocialButton({
         "relative flex w-full cursor-pointer items-center justify-center gap-2.5 border",
         isLarge
           ? "h-[52px] rounded-[12px] text-[15px] font-semibold"
-          : "h-[38px] rounded-[6px] text-[13px] font-medium",
+          : "h-[46px] rounded-[8px] text-[14px] font-semibold tracking-[-0.1px] shadow-[0_1px_2px_rgba(26,27,31,0.06)]",
         "transition-[filter,background-color]",
         "hover:enabled:brightness-[0.96] disabled:cursor-not-allowed disabled:opacity-60",
         className

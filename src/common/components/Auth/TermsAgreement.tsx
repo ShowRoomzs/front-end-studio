@@ -1,4 +1,5 @@
 import { Checkbox } from "@/components/ui/checkbox"
+import { cn } from "@/lib/utils"
 
 export type Term = {
   key: string
@@ -18,14 +19,14 @@ export type TermNotice = {
 
 type TermsAgreementProps = {
   terms: Term[]
-  /** 체크박스 없는 고지 행 (시안 `.terms-notice`) */
+  /** 체크박스 없는 고지 행  */
   notices?: TermNotice[]
   checked: Record<string, boolean>
   onChange: (next: Record<string, boolean>) => void
 }
 
 /**
- * 시안 `.terms-box` — 전체동의 + 약관 리스트(필수/선택) + 고지 행.
+ * 시안 01b `.tl` — 전체 동의(연회색 줄) + 약관 줄(필수/선택) + 고지 줄.
  *
  * 필수 약관 미동의 시 **에러 문구를 노출하지 않는다** — 버튼 비활성만으로 표현하는 것이
  * 확정 원칙이다(기능요구사항 §8-3, 파트너센터 §4-5와 동일).
@@ -49,47 +50,37 @@ export function TermsAgreement({
     onChange({ ...checked, [key]: !checked[key] })
 
   return (
-    <div className="overflow-hidden rounded-[6px] border border-sz-n-200">
-      {/* 시안 `.terms-all` — 보더 없이 n-50 배경만으로 구분한다 */}
-      <div className="flex items-center gap-2.5 bg-sz-n-50 px-4 py-3.5">
+    <div className="mt-1 text-[14px] text-sz-n-900">
+      <label className="mb-1.5 flex min-h-12 cursor-pointer items-center gap-2.5 rounded-[8px] bg-sz-n-50 px-3.5 font-semibold">
         <Checkbox checked={allChecked} onCheckedChange={toggleAll} />
-        <span
-          className="cursor-pointer text-[13px] font-semibold text-sz-n-900"
-          onClick={toggleAll}
-        >
-          이용 약관에 모두 동의합니다.
-        </span>
-      </div>
+        전체 동의
+      </label>
 
       {terms.map(t => {
         const required = t.required !== false
         return (
           <div
             key={t.key}
-            className="flex items-center justify-between border-b border-sz-n-100 px-4 py-3 last:border-b-0"
+            className="flex min-h-10 items-center gap-2.5 px-3.5 py-1"
           >
-            <div className="flex items-center gap-2.5">
+            <label className="flex min-w-0 cursor-pointer items-center gap-2.5 break-keep">
               <Checkbox
                 checked={!!checked[t.key]}
                 onCheckedChange={() => toggleOne(t.key)}
               />
-              <span
-                className="cursor-pointer text-[13px] text-sz-n-900"
-                onClick={() => toggleOne(t.key)}
-              >
+              <span>
                 {t.label}
-                <span
-                  className={
-                    required
-                      ? "ml-1 text-[11px] text-sz-danger-text"
-                      : "ml-1 text-[11px] text-sz-n-400"
-                  }
+                <small
+                  className={cn(
+                    "ml-1 text-[12px]",
+                    required ? "text-sz-accent-500" : "text-sz-n-500"
+                  )}
                 >
                   {required ? "(필수)" : "(선택)"}
-                </span>
+                </small>
               </span>
-            </div>
-            {t.onView && <ViewButton onClick={t.onView} />}
+            </label>
+            {t.onView && <ViewButton label={t.label} onClick={t.onView} />}
           </div>
         )
       })}
@@ -97,27 +88,26 @@ export function TermsAgreement({
       {notices?.map(n => (
         <div
           key={n.key}
-          className="flex items-center justify-between bg-sz-n-50 px-4 py-3"
+          className="flex min-h-10 items-center gap-2.5 px-3.5 py-1"
         >
-          <span className="text-[13px] text-sz-n-900">
-            {n.label}
-            <span className="ml-1 text-[11px] text-sz-n-400">(고지)</span>
-          </span>
-          {n.onView && <ViewButton onClick={n.onView} />}
+          <span>{n.label}</span>
+          {n.onView && <ViewButton label={n.label} onClick={n.onView} />}
         </div>
       ))}
     </div>
   )
 }
 
-function ViewButton({ onClick }: { onClick: () => void }) {
+function ViewButton(props: { label: string; onClick: () => void }) {
+  const { label, onClick } = props
   return (
     <button
       type="button"
+      aria-label={`${label} 보기`}
       onClick={onClick}
-      className="text-[12px] whitespace-nowrap text-sz-n-500 hover:text-sz-n-700"
+      className="ml-auto shrink-0 text-[12px] whitespace-nowrap text-sz-n-500 underline underline-offset-[3px] hover:text-sz-n-700"
     >
-      보기 ›
+      보기
     </button>
   )
 }

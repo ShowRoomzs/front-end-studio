@@ -40,7 +40,7 @@ export default function NaverCallbackPage() {
           }
           send({
             accessToken: null,
-            error: "네이버 로그인에 실패했습니다.",
+            error: "네이버 로그인에 실패했어요.",
           })
         })
       })

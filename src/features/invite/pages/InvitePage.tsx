@@ -329,7 +329,6 @@ function InviteFlow() {
  * I1 아래 고정 줄 — [관심 없어요] [신청하고 답하기] + 「로그인하고 답하기」.
  * - [관심 없어요]는 받는 사람이 정해진 전용 링크에만(Z-2 · 공용 링크는 누가 눌렀는지 알 수 없다) — 서버 `canDecline`
  * - 전용 링크를 이미 다른 사람이 썼으면 버튼 자리에 안내만(I7 메모) — 조회 `CLAIMED_BY_OTHER` · 이어받기 409
- * - 주 버튼은 가입 화면이라 검정(01m · DS 「검정 주 액션은 로그인 · 가입 · 온보딩에만」)
  */
 function ProposalFooter({
   invite,
@@ -371,7 +370,7 @@ function ProposalFooter({
         <button
           type="button"
           onClick={onAnswer}
-          className={inviteButtonClass("black")}
+          className={inviteButtonClass("primary")}
         >
           신청하고 답하기
         </button>

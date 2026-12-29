@@ -46,7 +46,7 @@ function buildAuthorizeUrl(): string {
   const redirectUri = import.meta.env.VITE_KAKAO_REDIRECT_URI
   if (!clientId || !redirectUri) {
     throw new Error(
-      "카카오 로그인이 아직 설정되지 않았습니다. VITE_KAKAO_REST_API_KEY / VITE_KAKAO_REDIRECT_URI를 확인해 주세요."
+      "카카오 로그인이 아직 설정되지 않았어요. VITE_KAKAO_REST_API_KEY / VITE_KAKAO_REDIRECT_URI를 확인해 주세요."
     )
   }
 
@@ -70,7 +70,7 @@ export function useKakaoLogin() {
     const popup = window.open(url, "kakao-login", "width=460,height=600")
     if (!popup) {
       throw new Error(
-        "팝업이 차단되었습니다. 브라우저의 팝업 차단을 해제해 주세요."
+        "팝업이 차단됐어요. 브라우저의 팝업 차단을 해제해 주세요."
       )
     }
 
@@ -94,11 +94,11 @@ export function useKakaoLogin() {
         sessionStorage.removeItem(STATE_STORAGE_KEY)
 
         if (event.data.state !== expectedState) {
-          reject(new Error("카카오 로그인 상태값이 일치하지 않습니다."))
+          reject(new Error("카카오 로그인 상태값이 일치하지 않아요."))
           return
         }
         if (!event.data.accessToken) {
-          reject(new Error(event.data.error ?? "카카오 로그인에 실패했습니다."))
+          reject(new Error(event.data.error ?? "카카오 로그인에 실패했어요."))
           return
         }
         resolve(event.data.accessToken)
@@ -110,7 +110,7 @@ export function useKakaoLogin() {
       const closedCheck = setInterval(() => {
         if (!settled && popup.closed) {
           cleanup()
-          reject(new Error("카카오 로그인이 취소되었습니다."))
+          reject(new Error("카카오 로그인이 취소됐어요."))
         }
       }, 500)
     })

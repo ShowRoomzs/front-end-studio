@@ -43,12 +43,11 @@ export function InviteShell({
 
 /**
  * 시안 `.top` — 워드마크 112×12 + 세로선 + 「쇼룸 스튜디오」.
- * I2 로그인은 01 로그인처럼 로즈레드, 스튜디오 안 결과 화면(I5 · I5a · I7)은 검정.
  */
-export function InviteTopBar({ tone = "dark" }: { tone?: "dark" | "studio" }) {
+export function InviteTopBar() {
   return (
     <div className="flex h-11 shrink-0 items-center gap-2">
-      <Wordmark width={112} height={12} tone={tone} />
+      <Wordmark width={112} height={12} />
       <span className="border-l border-sz-n-300 pl-2 text-[12px] text-sz-n-500">
         쇼룸 스튜디오
       </span>

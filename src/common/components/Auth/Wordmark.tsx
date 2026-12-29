@@ -12,17 +12,10 @@ const PATH_D =
 type WordmarkProps = {
   width: number
   height: number
-  /** studio = 로그인 화면 전용 로즈레드, dark = 그 외 전 화면 */
-  tone?: "dark" | "studio"
   className?: string
 }
 
-export function Wordmark({
-  width,
-  height,
-  tone = "dark",
-  className,
-}: WordmarkProps) {
+export function Wordmark({ width, height, className }: WordmarkProps) {
   return (
     <svg
       viewBox={VIEW_BOX}
@@ -32,12 +25,7 @@ export function Wordmark({
       aria-label="SHOWROOMZ"
       className={className}
     >
-      <path
-        d={PATH_D}
-        fill={
-          tone === "studio" ? "var(--sz-logo-studio)" : "var(--sz-logo-dark)"
-        }
-      />
+      <path d={PATH_D} fill="var(--sz-logo-dark)" />
     </svg>
   )
 }

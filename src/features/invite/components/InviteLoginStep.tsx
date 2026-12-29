@@ -64,7 +64,7 @@ export function InviteLoginStep({
 
   return (
     <InviteShell>
-      <InviteTopBar tone="studio" />
+      <InviteTopBar />
       <InviteBanner
         brandName={invite.brand.name}
         brandImageUrl={invite.brand.profileImageUrl}

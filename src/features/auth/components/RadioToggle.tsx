@@ -15,7 +15,7 @@ type RadioToggleProps<T extends string> = {
 
 /**
  * 시안 `.radio-row` / `.rad` — 2지선다 선택 카드(사업자 여부).
- * 스튜디오 신규 컴포넌트지만 톤(높이 40px·보더·라운드)은 기존 컨트롤과 통일했다.
+ * 스튜디오 신규 컴포넌트지만 톤(높이 44px·보더·라운드)은 기존 컨트롤과 통일했다.
  *
  * 접근성: 시안은 div였지만 실제 라디오 시맨틱을 준다 — 키보드 좌우 이동과
  * 스크린리더 그룹 읽기가 공짜로 따라온다.
@@ -35,9 +35,9 @@ export function RadioToggle<T extends string>({
           <label
             key={option.value}
             className={cn(
-              "flex h-[38px] flex-1 cursor-pointer items-center gap-2 rounded-[6px] border px-3 text-[13px]",
+              "flex h-11 flex-1 cursor-pointer items-center gap-2 rounded-[8px] border px-3.5 text-[14px]",
               selected
-                ? "border-sz-auth-action bg-sz-n-50 font-medium text-sz-n-900"
+                ? "border-sz-auth-action bg-sz-accent-50 font-medium text-sz-n-900"
                 : "border-sz-n-300 text-sz-n-700",
               disabled && "cursor-not-allowed opacity-60"
             )}
@@ -54,7 +54,7 @@ export function RadioToggle<T extends string>({
             <span
               aria-hidden
               className={cn(
-                "relative h-[15px] w-[15px] shrink-0 rounded-full border-[1.5px]",
+                "relative h-[15px] w-[15px] shrink-0 rounded-full border-[1.5px] bg-white",
                 selected ? "border-sz-auth-action" : "border-sz-n-300"
               )}
             >
