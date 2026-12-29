@@ -3,11 +3,17 @@ import { useNavigate } from "react-router-dom"
 
 import { AuthShell } from "@/common/components/Auth/AuthShell"
 import { AlertModal, ModalButton } from "@/features/auth/components/AlertModal"
+import {
+  EmailTakenModal,
+  NotMemberModal,
+} from "@/features/auth/components/JoinModals"
 import { RejectedApplicationModal } from "@/features/auth/components/RejectedApplicationModal"
 import SocialButton from "@/features/auth/components/SocialButton/SocialButton"
 import { SOCIAL_TYPES } from "@/features/auth/constants/socialProviders"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import type { SocialLoginResponse } from "@/features/auth/hooks/useSocialLogin"
+import type { SocialType } from "@/features/auth/services/authService"
+import type { JoinRouteState } from "@/features/auth/types/join"
 import {
   resolveLoginError,
   resolveLoginResult,
@@ -38,12 +44,15 @@ export default function LoginPage() {
   const { socialLoginMutation } = useAuth()
   const { mutateAsync: socialLoginAsync, isPending } = socialLoginMutation
   const [result, setResult] = useState<LoginResult | null>(null)
+  /** 마지막으로 누른 소셜 — 창 E의 첫 줄 이름 */
+  const [provider, setProvider] = useState<SocialType>("KAKAO")
 
   const handlePressSocialButton = useCallback(
     async (response: SocialLoginResponse) => {
       const { providerType, token, name } = response
 
       setResult(null)
+      setProvider(providerType)
       try {
         const res = await socialLoginAsync({ providerType, token, name })
         const next = resolveLoginResult(res)
@@ -101,6 +110,12 @@ export default function LoginPage() {
 
   const closeModal = () => setResult(null)
 
+  /** 창 E [회원가입] — 소셜 로그인을 다시 하지 않고 받은 가입용 토큰으로 이어 간다 */
+  const startJoin = (registerToken: string) => {
+    const state: JoinRouteState = { registerToken }
+    navigate("/signup", { state })
+  }
+
   return (
     <AuthShell variant="auth" subtitle="쇼룸 스튜디오">
       <p className="mb-5 text-center text-[12px] leading-[1.7] text-sz-n-600">
@@ -149,6 +164,18 @@ export default function LoginPage() {
           <br />
           영업일 기준 3일 이내에 이메일로 결과를 안내해 드려요.
         </AlertModal>
+      )}
+
+      {result?.kind === "notMember" && (
+        <NotMemberModal
+          provider={provider}
+          onClose={closeModal}
+          onJoin={() => startJoin(result.registerToken)}
+        />
+      )}
+
+      {result?.kind === "emailTaken" && (
+        <EmailTakenModal onClose={closeModal} />
       )}
 
       {result?.kind === "rejected" && (

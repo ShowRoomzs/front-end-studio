@@ -1,9 +1,14 @@
 import { useCallback, useState } from "react"
 
+import {
+  EmailTakenModal,
+  NotMemberModal,
+} from "@/features/auth/components/JoinModals"
 import SocialButton from "@/features/auth/components/SocialButton/SocialButton"
 import { SOCIAL_TYPES } from "@/features/auth/constants/socialProviders"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import type { SocialLoginResponse } from "@/features/auth/hooks/useSocialLogin"
+import type { SocialType } from "@/features/auth/services/authService"
 import {
   resolveLoginError,
   resolveLoginResult,
@@ -24,20 +29,29 @@ import type { InviteDetail } from "@/features/invite/types/invite"
  *
  * 로그인 결과를 판정하는 규칙(resolveLoginResult)은 01 로그인과 같고, 결과에 따른 이동만
  * 초대 화면(InvitePage)이 정한다 — 승인 → I5 · I5a / 신청 이력 없음 → I3 / 심사 중 → I4 / 반려 → 01 C 모달.
+ * 회원이 아니면(I2a) 여기서 창으로 묻고 [회원가입]을 누르면 I2b로 넘긴다.
  */
 export function InviteLoginStep({
   invite,
   busy,
   onResult,
+  onJoin,
 }: {
   invite: InviteDetail
   /** 로그인 뒤 초대 처리(요청 만들기) 중 — 버튼을 막는다 */
   busy: boolean
   onResult: (result: LoginResult) => void
+  /** I2a [회원가입] — 받은 가입용 토큰으로 I2b 본인 인증 */
+  onJoin: (registerToken: string) => void
 }) {
   const { socialLoginMutation } = useAuth()
   const { mutateAsync: socialLoginAsync, isPending } = socialLoginMutation
   const [error, setError] = useState<string | null>(null)
+  const [notMember, setNotMember] = useState<{
+    provider: SocialType
+    registerToken: string
+  } | null>(null)
+  const [emailTaken, setEmailTaken] = useState(false)
 
   const handlePress = useCallback(
     async ({ providerType, token, name }: SocialLoginResponse) => {
@@ -51,6 +65,17 @@ export function InviteLoginStep({
       }
       if (result.kind === "error") {
         setError(result.message || SERVER_ERROR_MESSAGE)
+        return
+      }
+      if (result.kind === "notMember") {
+        setNotMember({
+          provider: providerType,
+          registerToken: result.registerToken,
+        })
+        return
+      }
+      if (result.kind === "emailTaken") {
+        setEmailTaken(true)
         return
       }
       onResult(result)
@@ -100,12 +125,26 @@ export function InviteLoginStep({
         ))}
       </div>
 
+      {/* 시안 I2(v0.6)는 「처음인 분은 회원가입부터 이어서 해요」 — 서버가 가입용 토큰을 주기(AF-61) 전에는
+          회원이 아니면 오류로 끝나므로, 그때까지 지금 되는 대로 적는다 */}
       <p className={inviteFineClass}>
         로그인하면 <b className="font-semibold text-sz-n-700">이미 승인된 분</b>
         은 바로 받은 제안으로,{" "}
         <b className="font-semibold text-sz-n-700">처음인 분</b>은 신청서로
         가요.
       </p>
+
+      {notMember && (
+        <NotMemberModal
+          sheet
+          provider={notMember.provider}
+          onClose={() => setNotMember(null)}
+          onJoin={() => onJoin(notMember.registerToken)}
+        />
+      )}
+      {emailTaken && (
+        <EmailTakenModal sheet onClose={() => setEmailTaken(false)} />
+      )}
     </InviteShell>
   )
 }

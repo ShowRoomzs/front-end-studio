@@ -3,8 +3,9 @@ import { authButtonClass } from "@/common/components/Auth/authStyles"
 import { TermsContent } from "@/common/components/TermsContent/TermsContent"
 import { QUERY_KEYS } from "@/common/constants/queryKeys"
 import {
-  pickStudioDocument,
+  pickTermsDocument,
   termsService,
+  type TermsTarget,
   type TermsType,
 } from "@/common/services/termsService"
 
@@ -12,7 +13,7 @@ import {
 const TERMS_STALE_TIME = 1000 * 60 * 60
 
 /**
- * 약관 원문 보기 모달 — 서버 문서(target=INFLUENCER)의 시행 중 버전을 띄운다.
+ * 약관 원문 보기 모달 — 서버 문서의 시행 중 버전을 띄운다. 신청은 스튜디오 문서(INFLUENCER), 회원가입은 소비자 문서(USER).
  *
  * 목록이 비어 있거나 그 종류 문서가 없으면 오류가 아니다 — 등록된 문서가 시행일 00:00 전환 전이라
  * 아직 내려오지 않는 것이라 「아직 시행 중인 문서가 없어요」로 안내한다.
@@ -20,17 +21,18 @@ const TERMS_STALE_TIME = 1000 * 60 * 60
 export function TermsViewModal(props: {
   label: string
   termsType: TermsType
+  target?: TermsTarget
   onClose: () => void
 }) {
-  const { label, termsType, onClose } = props
+  const { label, termsType, target = "INFLUENCER", onClose } = props
 
   const list = useQuery({
-    queryKey: [QUERY_KEYS.TERMS_LIST, "INFLUENCER"],
-    queryFn: () => termsService.getTerms("INFLUENCER"),
+    queryKey: [QUERY_KEYS.TERMS_LIST, target],
+    queryFn: () => termsService.getTerms(target),
     staleTime: TERMS_STALE_TIME,
     retry: 1,
   })
-  const picked = pickStudioDocument(list.data, termsType)
+  const picked = pickTermsDocument(list.data, termsType, target)
   const detail = useQuery({
     queryKey: [QUERY_KEYS.TERMS_DETAIL, picked?.documentId],
     queryFn: () => termsService.getTermsDetail(picked!.documentId),

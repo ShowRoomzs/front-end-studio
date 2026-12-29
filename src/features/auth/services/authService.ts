@@ -34,10 +34,10 @@ export type TokenResponse = {
   accessTokenExpiresIn?: number
   refreshTokenExpiresIn?: number
   isNewMember?: boolean
-  /** 승인됐지만 추가 정보 미입력 상태에서만 내려온다 (5분 유효) */
+  /** 승인됐지만 추가 정보 미입력(5분) 또는 회원이 아님(가입용 · 10분)일 때만 내려온다 */
   registerToken?: string
   role?: string
-  /** ACCOUNT_ROLE_MISMATCH | ACCOUNT_REJECTED */
+  /** ACCOUNT_ROLE_MISMATCH | ACCOUNT_REJECTED | USER_NOT_REGISTERED(회원이 아님 · AF-61) */
   code?: string
   message?: string
   /** 반려 정형 사유 코드(`CreatorRejectionReasonType`) */

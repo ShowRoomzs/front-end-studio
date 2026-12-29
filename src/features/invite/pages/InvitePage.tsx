@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react"
-import { useNavigate, useParams } from "react-router-dom"
+import { useLocation, useNavigate, useParams } from "react-router-dom"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
 import toast from "react-hot-toast"
@@ -9,6 +9,7 @@ import { useCookie } from "@/common/hooks/useCookie"
 import { cookie } from "@/common/lib/cookie"
 import { RejectedApplicationModal } from "@/features/auth/components/RejectedApplicationModal"
 import SignupPage from "@/features/auth/pages/SignupPage"
+import type { JoinRouteState } from "@/features/auth/types/join"
 import type { LoginResult } from "@/features/auth/utils/resolveLoginResult"
 import { DeclineSheet } from "@/features/invite/components/DeclineSheet"
 import { InviteLoginStep } from "@/features/invite/components/InviteLoginStep"
@@ -39,6 +40,7 @@ import { cn } from "@/lib/utils"
  *
  * 상태는 라우팅이 아니라 한 화면 안의 단계다:
  *   I1 제안서(proposal) → I2 로그인(login) → 이어받기(claim) → I3 신청(apply · 스튜디오 신청서 그대로) → I4 신청 완료(applied)
+ *                              ↳ 회원이 아니면 가입(join · I2b 본인 인증 → I2c 회원가입) → 이어받기 → I3(4단계 중 3단계)
  *                                                          ↘ I5 · I5a 이미 입점(joined) / 심사 중 신청에 묶임 → I4
  *   I6 [관심 없어요] 시트(전용 링크만) → I7 마감(closed)
  *
@@ -50,7 +52,8 @@ export default function InvitePage() {
   return <InviteFlow />
 }
 
-type Step = "proposal" | "login" | "apply" | "applied" | "joined" | "closed"
+type Step =
+  "proposal" | "login" | "join" | "apply" | "applied" | "joined" | "closed"
 
 type Joined = { target: "requests" } | { target: "thread"; threadId: number }
 
@@ -64,12 +67,17 @@ const errorCode = (error: unknown) =>
 function InviteFlow() {
   const { code = "" } = useParams<{ code: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
+  /** 회원가입 진행 상태 — 휴대폰 본인 인증을 다녀오거나 새로고침해도 이어진다 */
+  const joinState = location.state as JoinRouteState | null
 
   const [role] = useCookie<string>(COOKIE_NAME.ROLE)
   const [, setAccessToken] = useCookie<string>(COOKIE_NAME.ACCESS_TOKEN)
   const [, setRefreshToken] = useCookie<string>(COOKIE_NAME.REFRESH_TOKEN)
 
-  const [step, setStep] = useState<Step>("proposal")
+  const [step, setStep] = useState<Step>(
+    joinState && "registerToken" in joinState ? "join" : "proposal"
+  )
   const [joined, setJoined] = useState<Joined | null>(null)
   /** 이어받기 응답 — 전용 링크면 브랜드가 넣은 @아이디(I3 계정 아이디 미리 채움 · Z-2) */
   const [prefillAccountId, setPrefillAccountId] = useState<string>()
@@ -155,6 +163,15 @@ function InviteFlow() {
     setStep("login")
   }
 
+  const setJoinState = (state: JoinRouteState | null) =>
+    navigate(location.pathname, { replace: true, state })
+
+  /** I2a [회원가입] → I2b. 초대 코드는 주소에 있어 끝까지 따라간다 */
+  const startJoin = (registerToken: string) => {
+    setJoinState({ registerToken })
+    setStep("join")
+  }
+
   /**
    * I2 로그인 결과 → 다음 단계(시안 I2 설명).
    *
@@ -163,6 +180,8 @@ function InviteFlow() {
    * 스튜디오로 넘어가는 순간(openStudio)에 role을 쓰고 문서를 새로 띄운다.
    */
   const handleLoginResult = (result: LoginResult) => {
+    // 앞서 가입하던 흔적을 지운다 — 남아 있으면 이미 회원인 사람도 가입한 직후로 보여 본인 확인을 건너뛴다
+    if (joinState) setJoinState(null)
     switch (result.kind) {
       case "approved":
         setAccessToken(result.accessToken)
@@ -197,6 +216,9 @@ function InviteFlow() {
         }
         claimMutation.mutate()
         return
+      // 회원이 아님 · 같은 이메일은 로그인 화면이 창으로 묻는다(I2a)
+      case "notMember":
+      case "emailTaken":
       case "error":
         return
     }
@@ -221,6 +243,7 @@ function InviteFlow() {
   }
 
   const backToProposal = useCallback(() => setStep("proposal"), [])
+  const goLogin = useCallback(() => setStep("login"), [])
   const goApplied = useCallback(() => setStep("applied"), [])
 
   if (inviteQuery.isLoading || claimMutation.isPending) {
@@ -252,6 +275,7 @@ function InviteFlow() {
             invite={invite}
             busy={claimMutation.isPending}
             onResult={handleLoginResult}
+            onJoin={startJoin}
           />
           {rejected && (
             <RejectedApplicationModal
@@ -270,14 +294,23 @@ function InviteFlow() {
           )}
         </>
       )
+    // 가입(I2b · I2c)과 신청(I3)은 같은 신청서 — 어느 단계부터인지는 history state가 정한다
+    case "join":
     case "apply":
+      // 주소의 상태가 단계보다 한 박자 늦게 바뀐다 — 그 사이에 신청서를 그리면 로그인이 없다고 보고 되돌아간다
+      if (step === "join" && !(joinState && "registerToken" in joinState)) {
+        return <InviteLoadingScreen />
+      }
       return (
         <SignupPage
+          key={step}
           invite={{
             banner,
             code,
             prefillAccountId,
             onExit: backToProposal,
+            onLogin: goLogin,
+            onJoined: () => claimMutation.mutate(),
             onSubmitted: goApplied,
           }}
         />

@@ -7,16 +7,44 @@ import { cn } from "@/lib/utils"
  *
  * 로그인 결과(심사 중 · 반려 · 신청 이력 없음 등)와 신청 단계의 안내는 전부 별도 페이지가 아니라
  * 기본 화면 위에 얹히는 창이다(기능요구사항 §7-1). 라우팅을 만들지 말 것.
+ *
+ * `sheet` — 제안 초대(01m)의 휴대폰 화면에서는 같은 내용을 아래에서 올라오는 창으로 보여 준다(시안 `.sheet`).
  */
 export function AlertModal({
   title,
   children,
   actions,
+  sheet = false,
 }: {
   title: string
   children: ReactNode
   actions: ReactNode
+  sheet?: boolean
 }) {
+  if (sheet) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(26,27,31,0.45)]"
+      >
+        <div className="w-full max-w-[480px] rounded-t-[20px] bg-white px-6 pt-2.5 pb-[calc(24px+env(safe-area-inset-bottom))]">
+          <div className="mx-auto mb-3.5 h-[5px] w-9 rounded-[3px] bg-sz-n-300" />
+          <h2 className="mb-1.5 text-[19px] font-bold text-sz-n-900">
+            {title}
+          </h2>
+          <div className="mb-3.5 text-[14px] leading-[1.6] break-keep text-sz-n-600">
+            {children}
+          </div>
+          <div className="flex gap-2 [&>button]:h-[52px] [&>button]:rounded-[12px] [&>button]:text-[16px]">
+            {actions}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div
       role="dialog"
