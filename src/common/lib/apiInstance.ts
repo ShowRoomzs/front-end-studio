@@ -3,7 +3,9 @@ import toast from "react-hot-toast"
 import { COOKIE_NAME } from "@/common/constants/cookie"
 import { SUSPENDED_TOOLTIP } from "@/common/constants/suspension"
 import { cookie } from "@/common/lib/cookie"
+import { notify } from "@/common/lib/notify"
 import { queryClient } from "@/common/lib/queryClient"
+import { errorInquiryAction } from "@/common/utils/operatorRequest"
 import { HOME_QUERY_KEYS } from "@/features/home/constants/params"
 
 const SERVER_ERROR_MESSAGE =
@@ -130,7 +132,16 @@ apiInstance.interceptors.response.use(
     if (error.config?.suppressErrorToast !== true) {
       // 위험 토스트는 자동으로 닫히지 않는다(시안 14) — 같은 문구는 id로 묶어 쌓지 않는다(폴링 실패 반복)
       const message = error.response?.data?.message ?? SERVER_ERROR_MESSAGE
-      toast.error(message, { id: message })
+      // 저장 · 제출 실패(조회가 아닌 요청)에는 [문의하기] — 정지로 막힌 행위는 배너의 [이의 신청하기]가 맡는다
+      const code = error.response?.data?.code
+      const canInquire =
+        cookie.get(COOKIE_NAME.ROLE) === "CREATOR" &&
+        (error.config?.method ?? "get").toLowerCase() !== "get" &&
+        code !== "CREATOR_SUSPENDED"
+      notify.danger(message, {
+        id: message,
+        actions: canInquire ? [errorInquiryAction(message, code)] : undefined,
+      })
     }
     return Promise.reject(error)
   }

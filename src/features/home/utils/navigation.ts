@@ -1,3 +1,4 @@
+import { operatorChannelPath } from "@/common/utils/operatorRequest"
 import { HOME_PATHS } from "@/features/home/constants/params"
 import type { HomeTarget, NotificationTarget } from "@/features/home/types"
 
@@ -101,13 +102,5 @@ export function notificationDestination(
   }
 }
 
-/**
- * [운영팀에 소명하기] 목적지 — 정지 카드가 붙은 내 운영팀 채널(시안 13 S8). 스레드 id가 없으면 연결·소통 첫 화면.
- */
-export function appealPath(
-  sanction: { operatorChannelThreadId: number | null } | null
-): string {
-  return sanction?.operatorChannelThreadId != null
-    ? HOME_PATHS.thread(sanction.operatorChannelThreadId)
-    : "/connections"
-}
+/** [이의 신청하기] 목적지 — 정지 카드가 붙은 내 운영팀 채널(시안 13 S8)을 「이용 정지 이의 신청」으로 연다 */
+export const APPEAL_PATH = operatorChannelPath("SANCTION_APPEAL")

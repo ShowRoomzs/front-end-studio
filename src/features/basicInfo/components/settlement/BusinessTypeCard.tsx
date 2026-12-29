@@ -7,6 +7,7 @@ import {
   TAX_TYPE_LABEL,
   type TaxType,
 } from "@/common/constants/taxType"
+import { operatorChannelPath } from "@/common/utils/operatorRequest"
 import {
   BlockedReason,
   Field,
@@ -23,7 +24,6 @@ import {
 import { buttonClass } from "@/features/basicInfo/components/styles"
 import {
   BUSINESS_TYPE_REVIEW_TEXT,
-  OPERATOR_CHANNEL_PATH,
   TAX_TYPE_EVIDENCE_SHORT,
   TAX_TYPE_REVIEW_TEXT,
 } from "@/features/basicInfo/constants/params"
@@ -243,7 +243,7 @@ function BusinessNote(props: { cashReceipt: boolean }) {
       )}{" "}
       사업자등록번호 · 상호가 바뀌었다면{" "}
       <Link
-        to={OPERATOR_CHANNEL_PATH}
+        to={operatorChannelPath("BUSINESS_INFO_CHANGE")}
         className="font-semibold text-sz-accent-600 hover:underline"
       >
         운영팀 채널

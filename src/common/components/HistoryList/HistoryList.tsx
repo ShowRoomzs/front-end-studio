@@ -33,9 +33,7 @@ export default function HistoryList(props: HistoryListProps) {
   const { items } = props
 
   if (items.length === 0) {
-    return (
-      <p className="py-2 text-[12px] text-sz-n-500">처리 이력이 없습니다.</p>
-    )
+    return <p className="py-2 text-[12px] text-sz-n-500">처리 이력이 없어요.</p>
   }
 
   return (

@@ -1,7 +1,7 @@
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import { copyText } from "@/common/utils/copyText"
 import { Button } from "@/components/ui/button"
-import BrandAvatar from "@/features/connections/components/BrandAvatar/BrandAvatar"
+import BrandAvatar from "@/common/components/BrandAvatar/BrandAvatar"
 import ProposalDocModal from "@/features/connections/components/Proposal/ProposalDocModal"
 import {
   AcceptRequestModal,

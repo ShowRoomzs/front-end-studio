@@ -1,4 +1,9 @@
 import useDebounce from "@/common/hooks/useDebounce"
+import {
+  OPERATOR_PARAM,
+  readOperatorRequest,
+  REQUEST_PARAMS,
+} from "@/common/utils/operatorRequest"
 import RequestInboxPanel from "@/features/connections/components/RequestInboxPanel/RequestInboxPanel"
 import ThreadListPanel, {
   type ConnectionTab,
@@ -30,7 +35,8 @@ function idParam(value: string | null) {
  *
  * 쿼리 — `threadId`(열 대화방) · `tab=requests&requestId`(고른 요청 · 없으면 가장 최근 대기 요청) ·
  * `draft=<계약 id>`(계약 상세 [초안 보내기] → 초안 보내기 창 S20 · threadId가 없으면 계약 상세의 브랜드 대화방을 찾는다) ·
- * `messageId`(계약 상세 「초안 승인 기록」 → 그 메시지로 스크롤) · `proposal=<보낸 건 id>`(알림 「새 제안서」 → 제안 패널에서 그 건).
+ * `messageId`(계약 상세 「초안 승인 기록」 → 그 메시지로 스크롤) · `proposal=<보낸 건 id>`(알림 「새 제안서」 → 제안 패널에서 그 건) ·
+ * `operator=1`(운영팀 채널) + `request` · `target` · `text`(입력칸 위 요청 이름 · 대상 · 미리 적는 글 — `operatorChannelPath`).
  */
 export default function ConnectionsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -99,8 +105,27 @@ export default function ConnectionsPage() {
     setSearchParams,
   ])
 
-  const selectedThread =
-    threads.find(thread => thread.threadId === threadIdParam) ?? threads[0]
+  // 운영팀 채널로 온 요청은 다른 대화에 붙지 않게 한다 — 운영팀 채널이 없으면 아무 대화도 열지 않는다
+  const isOperatorEntry =
+    threadIdParam === null && searchParams.get(OPERATOR_PARAM) === "1"
+  const selectedThread = isOperatorEntry
+    ? threads.find(thread => thread.operatorChannel)
+    : (threads.find(thread => thread.threadId === threadIdParam) ?? threads[0])
+  const operatorRequest = isOperatorEntry
+    ? readOperatorRequest(searchParams)
+    : null
+  const clearOperatorRequest = useCallback(
+    () =>
+      setSearchParams(
+        current => {
+          const next = new URLSearchParams(current)
+          REQUEST_PARAMS.forEach(name => next.delete(name))
+          return next
+        },
+        { replace: true }
+      ),
+    [setSearchParams]
+  )
   // 이슈 스레드의 짝 — 같은 브랜드와의 1:1 대화(종결 뒤 잠금 안내의 링크 · 시안 05 T3)
   const pairThread =
     selectedThread?.kind === "SETTLEMENT_ADJUSTMENT"
@@ -220,6 +245,11 @@ export default function ConnectionsPage() {
               selectedThread.threadId === threadIdParam ? draftParam : null
             }
             onDraftHandled={clearDraftParam}
+            operatorRequest={operatorRequest}
+            initialText={
+              operatorRequest ? (searchParams.get("text") ?? "") : ""
+            }
+            onRequestClear={clearOperatorRequest}
             highlightMessageId={
               selectedThread.threadId === threadIdParam ? messageIdParam : null
             }

@@ -1,7 +1,11 @@
 import { notify } from "@/common/lib/notify"
+import {
+  withRequestLine,
+  type OperatorRequest,
+} from "@/common/utils/operatorRequest"
 import { PreviewModal } from "@/common/components/PreviewModal/PreviewModal"
 import { Button } from "@/components/ui/button"
-import BrandAvatar from "@/features/connections/components/BrandAvatar/BrandAvatar"
+import BrandAvatar from "@/common/components/BrandAvatar/BrandAvatar"
 import BrandMenu from "@/features/connections/components/BrandMenu/BrandMenu"
 import DraftCard from "@/features/connections/components/Draft/DraftCard"
 import DraftSendModal from "@/features/connections/components/Draft/DraftSendModal"
@@ -80,6 +84,11 @@ interface ThreadPanelProps {
   highlightMessageId?: number | null
   /** 알림 「새 제안서」(H1a)에서 넘어온 제안 — 제안 패널을 열고 그 건을 고른다 */
   focusProposalSendId?: number | null
+  /** 운영팀 채널에 붙은 요청(04b W3b) — 보내면 글 위에 남고, 보내거나 ✕를 누르면 뗀다 */
+  operatorRequest?: OperatorRequest | null
+  /** 입력칸에 미리 적는 글(「오류 문의」) */
+  initialText?: string
+  onRequestClear?: () => void
 }
 
 /** 열린 초안 보내기 창 — [다시 보내기]면 계약 · 제목이 채워진다 */
@@ -122,6 +131,9 @@ export default function ThreadPanel(props: ThreadPanelProps) {
     onDraftHandled,
     highlightMessageId = null,
     focusProposalSendId = null,
+    operatorRequest = null,
+    initialText = "",
+    onRequestClear,
   } = props
   const navigate = useNavigate()
 
@@ -380,6 +392,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
           messages={messages}
           outgoing={outgoing}
           counterpartName={thread.counterpartName}
+          isOperatorChannel={thread.operatorChannel}
           notice={
             thread.operatorChannel
               ? null
@@ -470,7 +483,18 @@ export default function ThreadPanel(props: ThreadPanelProps) {
         )}
 
         <MessageInput
-          onSend={send}
+          request={operatorRequest}
+          initialText={initialText}
+          onRequestClear={onRequestClear}
+          onSend={(content, files) => {
+            send(
+              operatorRequest
+                ? withRequestLine(operatorRequest, content)
+                : content,
+              files
+            )
+            if (operatorRequest) onRequestClear?.()
+          }}
           locked={
             canSend ? undefined : (
               // 한 덩어리로 감싼다 — 부모가 flex라 글자 조각 끝의 띄어쓰기가 사라졌다(「대화는수정테스트」 · 12-19 운영)

@@ -3,6 +3,7 @@ import EmptyState from "@/common/components/EmptyState/EmptyState"
 import BackButton from "@/common/components/BackButton/BackButton"
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
 import { notify } from "@/common/lib/notify"
+import { errorInquiryAction } from "@/common/utils/operatorRequest"
 import Btn from "@/features/contracts/components/shared/Btn"
 import CashReceiptInfoCard from "@/features/settlement/components/detail/CashReceiptInfoCard"
 import {
@@ -217,7 +218,12 @@ function SettlementDetailView(props: {
             setAdjustErrors({ reason: text })
             return
           }
-          notify.danger("정산 조정을 요청하지 못했어요", { message: text })
+          notify.danger("정산 조정을 요청하지 못했어요", {
+            message: text,
+            actions: [
+              errorInquiryAction("정산 조정을 요청하지 못했어요", code),
+            ],
+          })
           if (code && ADJUSTMENT_STALE_CODES.has(code)) {
             setIsAdjustOpen(false)
             invalidate()
@@ -240,7 +246,12 @@ function SettlementDetailView(props: {
           const code = settlementErrorCode(error)
           const text = settlementErrorText(error, "잠시 후 다시 시도해 주세요.")
           if (code && TAX_INVOICE_STALE_CODES.has(code)) {
-            notify.danger("세금계산서를 제출하지 못했어요", { message: text })
+            notify.danger("세금계산서를 제출하지 못했어요", {
+              message: text,
+              actions: [
+                errorInquiryAction("세금계산서를 제출하지 못했어요", code),
+              ],
+            })
             invalidate()
             return
           }
@@ -264,7 +275,12 @@ function SettlementDetailView(props: {
           const code = settlementErrorCode(error)
           const text = settlementErrorText(error, "잠시 후 다시 시도해 주세요.")
           if (code && CASH_RECEIPT_STALE_CODES.has(code)) {
-            notify.danger("현금영수증을 제출하지 못했어요", { message: text })
+            notify.danger("현금영수증을 제출하지 못했어요", {
+              message: text,
+              actions: [
+                errorInquiryAction("현금영수증을 제출하지 못했어요", code),
+              ],
+            })
             invalidate()
             return
           }

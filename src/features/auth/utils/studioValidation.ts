@@ -40,6 +40,40 @@ export const validateBusinessRegistrationNumber = (value: string) => {
   return true
 }
 
+/** 주민등록번호가 본인 인증한 생년월일과 다를 때(AK-42 · 시안 12 T8) */
+export const RESIDENT_NUMBER_BIRTHDAY_MESSAGE =
+  "본인인증한 생년월일과 달라요. 주민등록번호를 다시 확인해 주세요."
+
+/** 7번째 숫자 → 태어난 세기(서버 `CreatorChangeRequestDetailAssembler.birthdayCheck`와 같은 방식) */
+const BIRTH_CENTURY: Record<string, string> = {
+  "1": "19",
+  "2": "19",
+  "5": "19",
+  "6": "19",
+  "3": "20",
+  "4": "20",
+  "7": "20",
+  "8": "20",
+  "9": "18",
+  "0": "18",
+}
+
+/**
+ * 주민등록번호 13자리가 본인 인증한 생년월일과 다른지. 다 넣지 않았거나 생년월일을 모르면(8자리가 아니면)
+ * 비교하지 않는다 — 그때는 서버가 저장할 때 판정한다.
+ */
+export const isResidentBirthdayMismatch = (
+  residentNumber: string,
+  birthday: string | null | undefined
+) => {
+  const birth = (birthday ?? "").replace(/\D/g, "")
+  if (!/^\d{13}$/.test(residentNumber) || birth.length !== 8) return false
+  return (
+    BIRTH_CENTURY[residentNumber.charAt(6)] + residentNumber.slice(0, 6) !==
+    birth
+  )
+}
+
 /** 주민등록번호 앞자리 · 뒷자리 길이(온보딩 rev.3 — 앞 6 + 뒤 7 마스킹) */
 export const RESIDENT_NUMBER_FRONT_LENGTH = 6
 export const RESIDENT_NUMBER_BACK_LENGTH = 7

@@ -3,7 +3,7 @@ import {
   UnreadBadge,
 } from "@/common/components/CountBadge/CountBadge"
 import { Input } from "@/components/ui/input"
-import BrandAvatar from "@/features/connections/components/BrandAvatar/BrandAvatar"
+import BrandAvatar from "@/common/components/BrandAvatar/BrandAvatar"
 import { issueListPreview } from "@/features/connections/components/IssueThread/issueView"
 import type { ConnectionRequestItem } from "@/features/connections/services/connectionService"
 import type { ThreadListItem } from "@/features/connections/services/threadService"

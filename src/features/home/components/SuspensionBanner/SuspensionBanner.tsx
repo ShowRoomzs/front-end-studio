@@ -3,7 +3,7 @@ import { SUSPENSION_BANNER_COPY as COPY } from "@/features/home/components/Suspe
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import type { MemberAccountSanction } from "@/features/home/types"
 import { formatKstDate, formatKstDateTime } from "@/features/home/utils/date"
-import { appealPath } from "@/features/home/utils/navigation"
+import { APPEAL_PATH } from "@/features/home/utils/navigation"
 import { cn } from "@/lib/utils"
 import { useState, type ReactNode } from "react"
 import { useNavigate } from "react-router-dom"
@@ -98,7 +98,7 @@ export default function SuspensionBanner(props: {
         <Button
           type="button"
           variant="outline"
-          onClick={() => navigate(appealPath(sanction))}
+          onClick={() => navigate(APPEAL_PATH)}
         >
           {COPY.appeal}
         </Button>

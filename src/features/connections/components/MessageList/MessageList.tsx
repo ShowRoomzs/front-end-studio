@@ -1,3 +1,4 @@
+import { requestText, splitRequestLine } from "@/common/utils/operatorRequest"
 import UploadingChip from "@/features/connections/components/Attachment/UploadingChip"
 import SystemCard from "@/features/connections/components/IssueThread/SystemCard"
 import EventCard from "@/features/connections/components/ThreadEvent/EventCard"
@@ -32,6 +33,8 @@ interface MessageListProps {
   messages: Array<MessageItem>
   outgoing: Array<OutgoingMessage>
   counterpartName: string
+  /** 운영팀 채널 — 내 글 첫 줄의 요청 이름을 글 위로 올려 보여 준다 */
+  isOperatorChannel?: boolean
   /** 대화 맨 위 회색 한 줄(시안 04 A1 ⑤ `.th-sys`) — 운영팀 채널은 없다 */
   notice?: string | null
   hasOlderMessages: boolean
@@ -74,11 +77,22 @@ function splitTimeline(
   return { timelineBefore, timelineRest: sorted.slice(cursor) }
 }
 
+/** 말풍선 글 — 요청으로 보낸 글이면 첫 줄의 요청 이름을 뗀다 */
+function bubbleText(content: string | null, canHaveRequest: boolean) {
+  if (!canHaveRequest) return { content }
+  const split = splitRequestLine(content)
+  return {
+    content: split.content,
+    requestLabel: split.request ? requestText(split.request) : undefined,
+  }
+}
+
 /** 기본 모양 — 자동 안내(04b) · 시스템 카드 · 말풍선 */
 function DefaultMessage(props: {
   message: MessageItem
   stacked: boolean
   counterpartName: string
+  isOperatorChannel: boolean
   issueView: AdjustmentView | null
   onClickImage: MessageListProps["onClickImage"]
   onPlayVideo: MessageListProps["onPlayVideo"]
@@ -87,6 +101,7 @@ function DefaultMessage(props: {
     message,
     stacked,
     counterpartName,
+    isOperatorChannel,
     issueView,
     onClickImage,
     onPlayVideo,
@@ -108,7 +123,7 @@ function DefaultMessage(props: {
     <MessageBubble
       isMine={message.mine}
       senderName={counterpartName}
-      content={message.content}
+      {...bubbleText(message.content, isOperatorChannel && message.mine)}
       attachments={message.attachments}
       timestamp={formatMessageTime(message.createdAt)}
       onClickImage={(images, imageIndex) =>
@@ -143,6 +158,7 @@ export default function MessageList(props: MessageListProps) {
     messages,
     outgoing,
     counterpartName,
+    isOperatorChannel = false,
     notice = null,
     hasOlderMessages,
     isFetchingOlder,
@@ -312,6 +328,7 @@ export default function MessageList(props: MessageListProps) {
               message={message}
               stacked={stacked}
               counterpartName={counterpartName}
+              isOperatorChannel={isOperatorChannel}
               issueView={issueView}
               onClickImage={onClickImage}
               onPlayVideo={onPlayVideo}
@@ -346,7 +363,7 @@ export default function MessageList(props: MessageListProps) {
           <MessageBubble
             key={message.clientMessageId}
             isMine
-            content={message.content}
+            {...bubbleText(message.content, isOperatorChannel)}
             timestamp={message.status === "failed" ? "" : "전송 중…"}
             isFailed={message.status === "failed"}
             failureReason={message.error}

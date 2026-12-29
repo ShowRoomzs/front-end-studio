@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import BrandAvatar from "@/common/components/BrandAvatar/BrandAvatar"
 import { cn } from "@/lib/utils"
 import { Wordmark } from "@/common/components/Auth/Wordmark"
 
@@ -55,61 +56,6 @@ export function InviteTopBar() {
   )
 }
 
-/**
- * 브랜드 프로필 이미지 — 없으면 회색 원 + 가게 모양 선 그림(Y-16 · Z-1).
- */
-export function BrandAvatar({
-  src,
-  size,
-  className,
-}: {
-  src: string | null
-  size: number
-  className?: string
-}) {
-  if (src) {
-    return (
-      <img
-        src={src}
-        alt=""
-        width={size}
-        height={size}
-        style={{ width: size, height: size }}
-        className={cn(
-          "shrink-0 rounded-full border border-sz-n-200 object-cover",
-          className
-        )}
-      />
-    )
-  }
-  return (
-    <span
-      aria-hidden
-      style={{ width: size, height: size }}
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-full border border-sz-n-200 bg-sz-n-100 text-sz-n-400",
-        className
-      )}
-    >
-      <svg
-        viewBox="0 0 24 24"
-        width={Math.round(size * 0.5)}
-        height={Math.round(size * 0.5)}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M4 9.5 5.5 4h13L20 9.5" />
-        <path d="M4 9.5a2.67 2.67 0 0 0 5.33 0 2.67 2.67 0 0 0 5.34 0 2.67 2.67 0 0 0 5.33 0" />
-        <path d="M5.5 12v8h13v-8" />
-        <path d="M10 20v-4.5h4V20" />
-      </svg>
-    </span>
-  )
-}
-
 /** 시안 `.bnr` — I2 · I3 · I4 위 초대 띠 */
 export function InviteBanner({
   brandName,
@@ -127,7 +73,7 @@ export function InviteBanner({
         className
       )}
     >
-      <BrandAvatar src={brandImageUrl} size={36} />
+      <BrandAvatar imageUrl={brandImageUrl} className="size-9" />
       <div className="min-w-0">
         <b className="block truncate text-[13px] font-semibold text-sz-n-900">
           {brandName}의 공구 제안

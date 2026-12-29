@@ -1,4 +1,5 @@
 import { notify } from "@/common/lib/notify"
+import { errorInquiryAction } from "@/common/utils/operatorRequest"
 import { ModalShell } from "@/common/components/ModalShell/ModalShell"
 import {
   ALLOWED_EXTENSIONS,
@@ -230,6 +231,7 @@ export default function DraftSendModal(props: {
         notify.danger("초안을 보내지 못했어요", {
           message:
             error instanceof Error ? error.message : "잠시 뒤 다시 보내 주세요",
+          actions: [errorInquiryAction("초안을 보내지 못했어요")],
         })
       }
       setFiles(prev => prev.map(file => ({ ...file, progress: null })))
