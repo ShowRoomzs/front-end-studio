@@ -40,7 +40,7 @@ export interface TermsDocumentDetail extends TermsDocument {
  * 약관 · 정책 문서 — GET /v1/common/terms(인증 불필요).
  *
  * `target`을 주면 그 대상 문서와 전체(ALL) 문서가 함께 온다. 서버 정렬은 종류 → 문서 id 순이라
- * 같은 종류에 두 문서가 있으면 고르는 일은 화면 몫이다(pickStudioDocument).
+ * 같은 종류에 두 문서가 있으면 고르는 일은 화면 몫이다(pickTermsDocument).
  * 시행 예정 버전은 시행일 00:00 배치 전환 전까지 내려오지 않는다 — 그동안 목록은 빈 배열이다.
  */
 export const termsService = {
@@ -62,13 +62,14 @@ export const termsService = {
 }
 
 /**
- * 스튜디오가 보여 줄 문서 하나 — 같은 종류에 인플루언서 전용과 전체(ALL) 문서가 함께 오면 인플루언서 전용이 먼저다
+ * 보여 줄 문서 하나 — 같은 종류에 그 대상 전용과 전체(ALL) 문서가 함께 오면 전용이 먼저다
  * (소비자 앱 e139523의 USER 우선과 같은 규칙).
  */
-export function pickStudioDocument(
+export function pickTermsDocument(
   documents: TermsDocument[] | undefined,
-  type: TermsType
+  type: TermsType,
+  target: TermsTarget
 ) {
   const ofType = documents?.filter(d => d.type === type) ?? []
-  return ofType.find(d => d.target === "INFLUENCER") ?? ofType[0]
+  return ofType.find(d => d.target === target) ?? ofType[0]
 }

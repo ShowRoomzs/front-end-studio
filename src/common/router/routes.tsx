@@ -5,6 +5,8 @@ import LoginPage from "@/features/auth/pages/LoginPage"
 import SignupPage from "@/features/auth/pages/SignupPage"
 import OnboardingPage from "@/features/auth/pages/OnboardingPage"
 import NaverCallbackPage from "@/features/auth/pages/NaverCallbackPage"
+import { IDENTITY_REDIRECT_PATH } from "@/features/auth/utils/identityRedirect"
+import IdentityRedirectPage from "@/features/auth/pages/IdentityRedirectPage"
 import KakaoCallbackPage from "@/features/auth/pages/KakaoCallbackPage"
 import HomePage from "@/features/home/pages/HomePage"
 import PostListPage from "@/features/posts/pages/PostListPage"
@@ -47,6 +49,8 @@ export const authRoutes: Array<RouteObject> = [
   // 경로가 문자 그대로 일치해야 한다.
   { path: "/oauth/naver/callback", element: <NaverCallbackPage /> },
   { path: "/oauth/kakao/callback", element: <KakaoCallbackPage /> },
+  // 휴대폰 본인 인증(회원가입)에서 돌아오는 자리 — utils/identityRedirect.ts의 경로와 같다
+  { path: IDENTITY_REDIRECT_PATH, element: <IdentityRedirectPage /> },
   inviteRoute,
   { path: "*", element: <LoginPage /> },
 ]
