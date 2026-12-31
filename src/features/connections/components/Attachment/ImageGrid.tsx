@@ -22,10 +22,11 @@ const GRID_CLASSES = {
 export default function ImageGrid(props: ImageGridProps) {
   const { images, onClickImage, timestamp, isMine } = props
 
-  // 시안 `.msg-row` — 시각은 사진 옆 아래쪽(내 메시지는 왼쪽 · 상대는 오른쪽)
+  // 시안 `.msg-row` — 시각은 사진 옆 아래쪽(내 메시지는 왼쪽 · 상대는 오른쪽).
+  // 좁은 창에서 사진 묶음이 말풍선 폭보다 넓으면 대화창 안쪽(빈 쪽)으로 넘친다
   const rowClass = cn(
-    "mt-1.5 flex w-fit items-end gap-1.5",
-    isMine && "ml-auto flex-row-reverse"
+    "mt-1.5 flex items-end gap-1.5",
+    isMine && "flex-row-reverse"
   )
 
   if (images.length === 1) {
@@ -34,7 +35,7 @@ export default function ImageGrid(props: ImageGridProps) {
         <button
           type="button"
           onClick={() => onClickImage(0)}
-          className="block h-[110px] w-[150px] overflow-hidden rounded-[6px] bg-sz-n-200"
+          className="block h-[110px] w-[150px] shrink-0 overflow-hidden rounded-[6px] bg-sz-n-200"
         >
           <img
             src={images[0].fileUrl ?? ""}
@@ -60,7 +61,7 @@ export default function ImageGrid(props: ImageGridProps) {
     <div className={rowClass}>
       <div
         className={cn(
-          "grid gap-[3px] overflow-hidden rounded-[6px]",
+          "grid shrink-0 gap-[3px] overflow-hidden rounded-[6px]",
           GRID_CLASSES[variant]
         )}
       >

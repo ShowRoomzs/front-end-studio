@@ -58,7 +58,7 @@ import { Link } from "react-router-dom"
 /** 시안 `.ex` — 값 옆 회색 「예정」 */
 function Ex() {
   return (
-    <span className="ml-1 text-[11px] font-normal tracking-normal text-sz-n-500">
+    <span className="ml-1 whitespace-nowrap text-[11px] font-normal tracking-normal text-sz-n-500">
       예정
     </span>
   )
