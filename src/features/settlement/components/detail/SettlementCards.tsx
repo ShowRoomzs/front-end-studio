@@ -204,7 +204,7 @@ function MinusRow(props: { label: string; value: AmountCount }) {
 }
 
 /**
- * 금액 — 확정 거래액 → × 리워드율 → 판매 리워드 → 원천징수 | 부가세 → 실지급액.
+ * 금액 — 확정 거래액 → 1개당 리워드 × 확정 수량(옛 계약은 × 리워드율) → 판매 리워드 → 원천징수 | 부가세 → 실지급액.
  * 플랫폼 · PG 수수료 행은 서버가 내리지 않는다. 「차감 반영」 행 · 카드는 없다(지급 후 환불 차감 폐지 · rev.5 ⑥).
  */
 export function AmountCard({ detail }: Props) {
@@ -269,12 +269,43 @@ export function AmountCard({ detail }: Props) {
     </>
   )
 
-  const rateNote =
-    b.rewardRates.length > 1
-      ? `${b.rewardRates
-          .map(item => `${item.productName} ${formatPercent(item.rate)}`)
-          .join(" · ")} · 계약 확정값`
-      : "계약 확정값 · 상품별로 다를 수 있어요"
+  /*
+    리워드 계산 줄 — %로 서명한 계약의 정산은 서명한 그대로 「× 리워드율」, 1개당 금액으로 서명했으면
+    「1개당 리워드 × 확정 수량」(시안 10 rev.19). 금액이 여럿이면 값은 「상품별」, 상세는 아래 줄에 적는다.
+  */
+  const rates = b.rewardRates.filter(
+    (item): item is typeof item & { rate: number } => item.rate !== null
+  )
+  const units = b.unitRewards ?? []
+  const byRate = rates.length > 0 || b.rewardRateLabel !== null
+  const unitText = (item: (typeof units)[number]) =>
+    `${formatWon(item.unitReward)} × ${item.quantity.toLocaleString("ko-KR")}개`
+  const rewardRow = byRate
+    ? {
+        label: "× 리워드율",
+        note:
+          rates.length > 1
+            ? `${rates
+                .map(item => `${item.productName} ${formatPercent(item.rate)}`)
+                .join(" · ")} · 계약 확정값`
+            : "계약 확정값 · 상품별로 다를 수 있어요",
+        value: b.rewardRateLabel ?? "—",
+      }
+    : {
+        label: "1개당 리워드 × 확정 수량",
+        note:
+          units.length > 1
+            ? units
+                .map(item => `${item.productName} ${unitText(item)}`)
+                .join(" · ")
+            : "취소 · 반품을 뺀 수량",
+        value:
+          units.length > 1
+            ? "상품별"
+            : units.length === 1
+              ? unitText(units[0])
+              : "—",
+      }
 
   const rewardNote = adjusting
     ? "원래 금액 · 합의 결과에 따라 바뀌어요"
@@ -298,8 +329,8 @@ export function AmountCard({ detail }: Props) {
         <WfRow kind="sub" label="확정 거래액">
           {formatWon(b.confirmedSalesAmount)}
         </WfRow>
-        <WfRow label="× 리워드율" note={rateNote}>
-          {b.rewardRateLabel ?? "—"}
+        <WfRow label={rewardRow.label} note={rewardRow.note}>
+          {rewardRow.value}
         </WfRow>
         <WfRow kind="sub" label="판매 리워드" note={rewardNote}>
           {formatWon(b.rewardAmount)}

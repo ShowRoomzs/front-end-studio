@@ -1,3 +1,4 @@
+import { isRateReward, rewardLabel } from "@/common/utils/reward"
 import Notice from "@/common/components/Notice/Notice"
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import Btn from "@/features/contracts/components/shared/Btn"
@@ -90,7 +91,10 @@ export function AcceptExtensionModal(
           되고 그동안의 판매도{" "}
           <B className="text-sz-n-900">예상 리워드에 포함</B>돼요
           <br />· 계약의{" "}
-          <B className="text-sz-n-900">원고료(고정 지급)와 리워드율은 그대로</B>
+          <B className="text-sz-n-900">
+            원고료(고정 지급)와 {rewardLabel(detail.items)}
+            {detail.items.some(isRateReward) ? "은" : "는"} 그대로
+          </B>
           예요 — 연장으로 늘어나지 않아요
           <br />· 콘텐츠 의무를{" "}
           <B className="text-sz-n-900">이미 이행했다면 추가 의무는 없어요</B>

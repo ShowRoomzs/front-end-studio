@@ -269,7 +269,13 @@ export interface CreatorGroupBuyDetailResponse {
     purchaseConfirmedCount: number | null
     /** 종결 중 환불(결제 후 취소) — B8 「환불 4건 반영」. 판매 모듈이 모르면 null */
     refundedCount: number | null
-    itemQuantities: Array<{ productId: number; quantity: number }>
+    /** `amount` · `myReward`는 back-end feat/add(1226 AK-19)부터 — 옵션가까지 든 서버 계산이라 있으면 그대로 쓴다 */
+    itemQuantities: Array<{
+      productId: number
+      quantity: number
+      amount?: number | null
+      myReward?: number | null
+    }>
     amount: number
     /** Σ ⌊주문 단가(공구가 + 옵션가) × 리워드율⌋ × 수량 — 정산과 같은 계산(BE 11-15) */
     myReward: number

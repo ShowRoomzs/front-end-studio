@@ -1,3 +1,4 @@
+import { rewardLabel, rewardText } from "@/common/utils/reward"
 import {
   Em,
   K3Card,
@@ -29,7 +30,6 @@ import {
   formatNumber,
   formatPeriod,
   formatRate,
-  formatRewardRate,
   formatSigned,
   formatSignedWon,
   formatWon,
@@ -696,9 +696,9 @@ function percentOf(part: number, whole: number) {
 
 /**
  * 상품 · 옵션별 성과(1220) — 판매 수량 비중 막대(`.pq`) + 상품 줄 아래 옵션 줄(「└ 옵션」 · 상품 안 %).
- * 리워드율은 상품마다 다르다(단일 율을 만들지 않는다). 상품별 값은 계약 기준이고, 합의 차액은
+ * 「1개당 리워드」는 상품 · 옵션마다 다르고, 리워드율로 서명한 계약만 「리워드율」 열이다(rev.12). 상품별 값은 계약 기준이고, 합의 차액은
  * 공구 단위라 상품에 나누지 않는다(D4). 옵션 줄은 서버 `ProductRow.options`(설계서 63 J · 옵션이 하나뿐이면 [])
- * — 옵션 리워드율은 상품의 율이다.
+ * — 율 계약의 옵션 리워드율은 상품의 율이다.
  */
 export function ProductsCard(props: {
   sales: CreatorPerformanceSales
@@ -711,6 +711,11 @@ export function ProductsCard(props: {
   const rewardTotal = sales.contractRewardAmount ?? sum(row => row.rewardAmount)
   const quantityTotal = sum(row => row.confirmedQuantity)
   const options = rows.map(row => row.options)
+  const rewardItems = rows.map(row => ({
+    myRewardRate: row.rewardRate,
+    unitReward: row.unitReward,
+    options: row.options,
+  }))
   const ranked = rows
     .map((row, index) => ({ row, index }))
     .sort((a, b) => b.row.confirmedQuantity - a.row.confirmedQuantity)
@@ -795,7 +800,9 @@ export function ProductsCard(props: {
             <th className={cn(TB_TH, "text-right")}>주문</th>
             <th className={cn(TB_TH, "text-right")}>확정 수량</th>
             <th className={cn(TB_TH, "text-right")}>확정 금액</th>
-            <th className={cn(TB_TH, "text-right")}>리워드율</th>
+            <th className={cn(TB_TH, "text-right")}>
+              {rewardLabel(rewardItems)}
+            </th>
             <th className={cn(TB_TH, "text-right")}>리워드</th>
           </tr>
         </thead>
@@ -815,7 +822,7 @@ export function ProductsCard(props: {
                   {formatWon(row.confirmedAmount)}
                 </td>
                 <td className={cn(TB_TD, TB_R)}>
-                  {formatRewardRate(row.rewardRate)}
+                  {rewardText(rewardItems[index]) ?? "—"}
                 </td>
                 <td className={cn(TB_TD, TB_R)}>
                   <b className={cn("font-semibold text-sz-n-900", dim)}>
@@ -855,7 +862,10 @@ export function ProductsCard(props: {
                     {formatWon(option.confirmedAmount)}
                   </td>
                   <td className={cn(TB_TD, TB_R)}>
-                    {formatRewardRate(row.rewardRate)}
+                    {rewardText({
+                      myRewardRate: row.rewardRate,
+                      unitReward: option.unitReward ?? row.unitReward,
+                    }) ?? "—"}
                   </td>
                   <td className={cn(TB_TD, TB_R, dim)}>
                     {formatWon(option.rewardAmount)}

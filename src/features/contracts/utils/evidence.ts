@@ -1,25 +1,39 @@
+import type { TaxType } from "@/common/constants/taxType"
 import type {
   CreatorContractSettlement,
   EvidenceType,
 } from "@/features/contracts/types"
 
-/** 세금 행(시안 06 rev.8 · 07 계약 조건 카드도 같은 말) — 값 · ⓘ 문구. 증빙은 「파일을 올려 주세요」(승인번호 입력 폐기 · 12.09) */
+/** 리워드 세금 행(시안 06 rev.30 · 07 계약 조건 카드도 같은 말) — 값 · ⓘ 문구. 증빙은 「파일을 올려 주세요」(승인번호 입력 폐기 · 12.09) */
 export const EVIDENCE_ROW: Record<
   EvidenceType,
   { value: string; tip: string }
 > = {
   WITHHOLDING: {
-    value: "비사업자 2.2%",
+    value: "비사업자 · 원천징수 2.2%",
     tip: "사업소득 원천징수 · 브랜드가 지급하고 SHOWROOMZ가 위임받아 원천징수 후 대신 입금 · 영수증은 정산 관리에서",
   },
   TAX_INVOICE: {
-    value: "세금계산서 발행",
+    value: "사업자 · 세금계산서",
     tip: "정산이 확정되면 공구를 진행한 브랜드 앞으로 세금계산서를 발행하고 파일을 올려 주세요 · 리워드에 부가세 포함 · 운영팀 확인 후 지급",
   },
   CASH_RECEIPT: {
-    value: "현금영수증 발급",
+    value: "간이과세자 · 현금영수증",
     tip: "리워드가 입금된 날 브랜드 사업자등록번호로 지출증빙용 현금영수증을 발급하고, 파일은 5일 안에 올려 주세요 · 브랜드가 확인해요",
   },
+}
+
+/** 리워드 세금 값 — 과세유형을 알면 「일반과세자 · 세금계산서」 · 「간이과세자 · 세금계산서」로 가른다(12.31 · AK-133) */
+export function evidenceValue(
+  evidence: EvidenceType,
+  taxType: TaxType | null | undefined
+): string {
+  if (evidence === "TAX_INVOICE" && taxType) {
+    return taxType === "GENERAL"
+      ? "일반과세자 · 세금계산서"
+      : "간이과세자 · 세금계산서"
+  }
+  return EVIDENCE_ROW[evidence].value
 }
 
 /**

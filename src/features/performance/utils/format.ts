@@ -42,11 +42,6 @@ export function formatRate(value: number | null | undefined) {
   return `${value.toFixed(1)}%`
 }
 
-/** 리워드율 — 서버 BigDecimal(12.0) → "12%" · 7.5 → "7.5%" */
-export function formatRewardRate(value: number) {
-  return `${Number(Number(value).toFixed(2))}%`
-}
-
 /** 서버 비율이 없을 때(옛 서버) 화면이 나누는 비율 — 퍼널 구간 1 · 신규 소비자 비중. 분모 0이면 null */
 export function ratio(numerator: number, denominator: number) {
   if (denominator <= 0) return null

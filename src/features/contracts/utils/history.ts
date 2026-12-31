@@ -124,8 +124,11 @@ export function withRequestsAndDrafts(detail: {
   history: Array<CreatorContractHistoryEntry>
   terminationRequested?: CreatorContractTerminationRequested | null
   draftApprovals?: Array<CreatorContractDraftApproval>
+  /** 공구 오픈 시각(공구 상세) — 있으면 「공구 시작 · 게시물 공개」(S6b)를 채운다 */
+  groupBuyOpenedAt?: string | null
 }): Array<CreatorContractHistoryEntry> {
-  const { history, terminationRequested, draftApprovals } = detail
+  const { history, terminationRequested, draftApprovals, groupBuyOpenedAt } =
+    detail
   const has = (type: string) => history.some(entry => entry.eventType === type)
   const extra: Array<CreatorContractHistoryEntry> = []
   if (terminationRequested && !has("TERMINATION_REQUESTED")) {
@@ -147,6 +150,15 @@ export function withRequestsAndDrafts(detail: {
         occurredAt: approval.approvedAt,
       }))
     )
+  }
+  if (groupBuyOpenedAt && !has("GROUP_BUY_OPENED")) {
+    extra.push({
+      eventType: "GROUP_BUY_OPENED",
+      actorType: "SYSTEM",
+      actorDisplayName: null,
+      detail: null,
+      occurredAt: groupBuyOpenedAt,
+    })
   }
   return extra.length > 0 ? [...history, ...extra] : history
 }

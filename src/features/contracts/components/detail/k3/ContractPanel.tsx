@@ -9,27 +9,39 @@ import {
   PanelSteps,
   type PanelStepState,
 } from "@/common/components/DetailLayout/DetailLayout"
+import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import { SANCTION_HOLD_STATUS } from "@/common/constants/suspension"
 import { parseServerDateTime } from "@/common/utils/formatDate"
+import { statusText } from "@/common/utils/statusText"
 import { Button } from "@/components/ui/button"
-import { fixedFeeTriggerLabel } from "@/features/contracts/constants/labels"
-import type { CreatorContractDetailResponse } from "@/features/contracts/types"
+import {
+  FIXED_FEE_BASE_TEXT,
+  fixedFeeTriggerLabel,
+} from "@/features/contracts/constants/labels"
+import type {
+  ContractStatusTone,
+  CreatorContractDetailResponse,
+} from "@/features/contracts/types"
 import {
   CLOSED_VIEWS,
   establishedAtOf,
   type CreatorViewState,
 } from "@/features/contracts/utils/contractView"
 import {
+  formatKRW,
   formatMonthDay,
   formatMonthDayTime,
   monthDayWeek,
   monthDayWeekTime,
+  postDueText,
 } from "@/features/contracts/utils/format"
 import {
   toHistoryItems,
   withRequestsAndDrafts,
 } from "@/features/contracts/utils/history"
+import { isPaymentDueOpen } from "@/features/contracts/utils/nextTodo"
+import { toneToVariant } from "@/features/contracts/utils/statusBadge"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import { cn } from "@/lib/utils"
 import dayjs from "dayjs"
@@ -39,6 +51,12 @@ interface ContractPanelProps {
   detail: CreatorContractDetailResponse
   view: CreatorViewState
   myName: string
+  /** 이 계약의 공구 — 「공구 상태」 한 줄. 불러오기 전 · 실패면 undefined = 줄 숨김 */
+  groupBuy?: {
+    statusLabel: string
+    statusTone: ContractStatusTone
+    openedAt: string | null
+  }
   isResending: boolean
   /** 계정 이용 정지(시안 13 S3) — [서명 안내 다시 받기] 비활성 + 툴팁 */
   resendBlocked: boolean
@@ -112,7 +130,7 @@ function daysLeft(deadlineAt: string | null) {
  * 계약 상세 오른쪽 고정 패널(시안 06 rev.7 `.ck-side`) — 지금 상태 한 문장 · 기한 · 서명 박스 · 진행 4단계 · 버튼 · 이력.
  *
  * 버튼은 서버 `permissions`로만 정한다. 주 버튼은 내 서명 전 [서명 안내 다시 받기](서명 링크 재발송 · 유지) ·
- * 체결 뒤 [공구 관리 열기]. 거절은 버튼 아래 가운데 회색 글자 「이 계약 거절하기」(rev.7 ②).
+ * 체결 뒤 [공구 관리에서 보기 ↗]. 거절은 버튼 아래 가운데 회색 글자 「이 계약 거절하기」(rev.7 ②).
  * 진행 단계의 「운영자 검토」는 인플루언서에게 항상 완료로만 보인다 — 검토 중 계약은 브랜드 전용(rev.7 ⑧).
  */
 export default function ContractPanel(props: ContractPanelProps) {
@@ -120,6 +138,7 @@ export default function ContractPanel(props: ContractPanelProps) {
     detail,
     view,
     myName,
+    groupBuy,
     isResending,
     resendBlocked,
     onRequestResend,
@@ -135,6 +154,14 @@ export default function ContractPanel(props: ContractPanelProps) {
       ? (detail.terminationRequested ?? null)
       : null
   const triggerLabel = fixedFeeTriggerLabel(detail.fixedFee)
+  // 원고료 받을 날(S6b · AK-130) — 서버가 준 지급 기한이 남아 있을 때만. 화면에서 따로 세지 않는다
+  const paymentDue =
+    view === "concluded" &&
+    !termination &&
+    (detail.fixedFee.amount ?? 0) > 0 &&
+    isPaymentDueOpen(detail.fixedFee.paymentDueDate)
+      ? (detail.fixedFee.paymentDueDate ?? null)
+      : null
   const { signature, stepper, closure, permissions, content, period } = detail
   const isClosed = CLOSED_VIEWS.includes(view)
   const isSigning =
@@ -198,6 +225,25 @@ export default function ContractPanel(props: ContractPanelProps) {
         sub: copy.sub,
       }
     }
+    if (paymentDue) {
+      const { trigger, paymentBaseDate, paymentBusinessDays } = detail.fixedFee
+      return {
+        due: (
+          <DueBadge tone="info">
+            D-{dayjs(paymentDue).diff(dayjs().startOf("day"), "day")}
+          </DueBadge>
+        ),
+        title: `브랜드가 ${monthDayWeek(paymentDue)}까지 원고료(고정 지급)를 지급해요`,
+        sub: [
+          formatKRW(detail.fixedFee.amount),
+          trigger && paymentBaseDate && paymentBusinessDays
+            ? `${FIXED_FEE_BASE_TEXT[trigger]} ${dayjs(paymentBaseDate).format("MM.DD")}부터 ${paymentBusinessDays}영업일이에요`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      }
+    }
     switch (view) {
       case "signingNone":
       case "signingTheirs":
@@ -237,9 +283,7 @@ export default function ContractPanel(props: ContractPanelProps) {
             period.startAt
               ? `공구 ${formatMonthDay(period.startAt)} 오픈`
               : null,
-            content.dueDate
-              ? `게시 완료 기한 ${monthDayWeek(content.dueDate)}`
-              : null,
+            `${postDueText(content.dueDate, period)} 게시해 주세요`,
           ]
             .filter(Boolean)
             .join(" · "),
@@ -324,9 +368,21 @@ export default function ContractPanel(props: ContractPanelProps) {
     )
   }
 
+  // 해지 요청 검토 중(rev.27) — 원래 단계는 그대로 두고 「공구 생성」 다음에 요청한 날과 함께 한 줄
+  if (termination) {
+    steps.push({
+      label: "해지 요청 검토 중",
+      meta: md(termination.requestedAt),
+      state: "current",
+    })
+  }
+
   const fine: ReactNode = (() => {
     if (termination) {
       return "해지되면 공구는 열리지 않고 계약이 종료돼요 · 반려되면 계약이 그대로 이어져요"
+    }
+    if (paymentDue) {
+      return "SHOWROOMZ는 지급 여부를 알 수 없어요 · 기한까지 받지 못하면 브랜드 스레드에서 확인해 주세요"
     }
     switch (view) {
       case "signingNone":
@@ -338,7 +394,16 @@ export default function ContractPanel(props: ContractPanelProps) {
         return "여기서 할 일은 없어요 · 공구가 생성되면 알림을 받고, 그때부터 공구 게시물을 작성할 수 있어요"
       case "concluded":
         return (detail.fixedFee.amount ?? 0) > 0
-          ? `원고료(고정 지급)는 ${triggerLabel ?? "계약서 기재 시점에"} 브랜드가 직접 지급해요 · SHOWROOMZ는 지급 여부를 알 수 없어요`
+          ? `원고료(고정 지급)는 ${[
+              triggerLabel ?? "계약서 기재 시점에",
+              detail.fixedFee.paymentBusinessDays
+                ? `${detail.fixedFee.paymentBusinessDays}영업일 내에`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(
+                " "
+              )} 브랜드가 직접 지급해요 · SHOWROOMZ는 지급 여부를 알 수 없어요`
           : null
       case "declined":
         return "새 계약은 브랜드가 보내요"
@@ -391,6 +456,16 @@ export default function ContractPanel(props: ContractPanelProps) {
 
         <PanelSteps steps={steps} />
 
+        {/* 공구 상태(rev.29 ④) — 공구 관리와 같은 배지 한 줄 */}
+        {view === "concluded" && groupBuy && (
+          <div className="mt-3 flex items-center justify-between border-t border-sz-n-100 pt-3 text-[12px] text-sz-n-700">
+            <span>공구 상태</span>
+            <StatusBadge variant={toneToVariant(groupBuy.statusTone)}>
+              {statusText(groupBuy.statusLabel)}
+            </StatusBadge>
+          </div>
+        )}
+
         <PanelActions>
           {showResend && (
             <SuspendedTooltip active={resendBlocked} className="flex w-full">
@@ -428,10 +503,10 @@ export default function ContractPanel(props: ContractPanelProps) {
               }
               onClick={onOpenGroupBuy}
             >
-              공구 관리 열기
+              공구 관리에서 보기 ↗
             </Button>
           )}
-          {/* S6 — 사전 검수 「있음」인 체결 계약 · 게시 기한까지(Z-4 · Z-5). 해지 검토 중(S6r)에는 없다 */}
+          {/* S6 — 사전 검수 「있음」인 체결 계약 · 공구가 종료될 때까지(12.31). 해지 검토 중(S6r)에는 없다 */}
           {onSendDraft && !termination && (
             <Button
               type="button"
@@ -473,7 +548,10 @@ export default function ContractPanel(props: ContractPanelProps) {
 
       <PanelHistory
         items={toHistoryItems(
-          withRequestsAndDrafts(detail),
+          withRequestsAndDrafts({
+            ...detail,
+            groupBuyOpenedAt: groupBuy?.openedAt,
+          }),
           detail.signature,
           myName === "나" ? undefined : myName,
           { status: detail.status, closure: detail.closure }

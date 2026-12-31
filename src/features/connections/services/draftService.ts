@@ -1,3 +1,4 @@
+import { parseServerDateTime } from "@/common/utils/formatDate"
 import { apiInstance } from "@/common/lib/apiInstance"
 import { creatorContractService } from "@/features/contracts/services/creatorContractService"
 import type {
@@ -43,9 +44,9 @@ export interface DraftContract {
   contractNumber: string
   title: string
   brandName: string
-  /** 게시 완료 기한(LocalDate) — 없으면 null */
-  dueDate: string | null
-  /** 지금 초안을 보낼 수 있는가 — 체결 ~ 게시 기한 · 의무가 살아 있음 */
+  /** 공구 종료 시각(UTC 순간) — 없으면 null. 연장되면 계약의 기간은 그대로다 */
+  endAt: string | null
+  /** 지금 초안을 보낼 수 있는가 — 체결 ~ 공구 종료(12.31) · 의무가 살아 있음 */
   canSend: boolean
   submissions: Array<DraftSubmission>
 }
@@ -58,16 +59,16 @@ type DetailWithDrafts = CreatorContractDetailResponse & {
 }
 
 function toDraftContract(detail: DetailWithDrafts): DraftContract {
-  const dueDate = detail.content.dueDate ?? null
-  const today = dayjs().format("YYYY-MM-DD")
+  const endAt = detail.period.endAt
   return {
     contractId: detail.contractId,
     contractNumber: detail.contractNumber,
     title: detail.title,
     brandName: detail.brand.name,
-    dueDate,
+    endAt,
     canSend:
-      detail.content.obligationAlive && (dueDate === null || today <= dueDate),
+      detail.content.obligationAlive &&
+      (endAt === null || dayjs().isBefore(parseServerDateTime(endAt))),
     submissions: detail.draftSubmissions ?? [],
   }
 }
@@ -75,7 +76,7 @@ function toDraftContract(detail: DetailWithDrafts): DraftContract {
 export const draftService = {
   /**
    * 이 브랜드와의 사전 검수 있는 체결 계약 + 보낸 초안. 계약 목록(브랜드명 검색)에서 체결 뒤 상태만 골라 상세를 읽는다 —
-   * 사전 검수 여부 · 게시 기한 · 보낸 초안은 상세에만 있다. 보통 한두 건이다.
+   * 사전 검수 여부 · 공구 종료 · 보낸 초안은 상세에만 있다. 보통 한두 건이다.
    */
   getBrandDraftContracts: async (
     brandName: string,

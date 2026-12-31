@@ -103,6 +103,8 @@ export type ContractEventType =
   | "TERMINATION_REQUEST_WITHDRAWN"
   | "TERMINATED"
   | "DRAFT_APPROVAL_RECORDED"
+  /** 공구 오픈 = 게시물 공개(시안 06 S6b 이력) — 서버 계약 이력에는 없어 공구의 오픈 시각으로 채운다 */
+  | "GROUP_BUY_OPENED"
   | "DELETED"
 
 /** 거절 사유 5종 — 브랜드의 취소 사유와 별도 enum이다 */
@@ -137,6 +139,10 @@ export interface CreatorContractListItem {
   deadline: CreatorContractDeadline
   /** 정지 보류 보조 배지(시안 13 · 1017 설계서 8-4) — 공구명 옆. 옛 배포 응답에는 없다 */
   sanctionHold?: CreatorSanctionHold | null
+  /** 처리 대기 중인 해지 요청이 있는가(12.31 · AK-129) — 서버 반영 전에는 없다. 이름은 확정 전 */
+  terminationRequested?: boolean
+  /** 원고료(고정 지급) 지급 기한(12.31 · AK-130 · KST 날짜) — 서버 반영 전에는 없다. 이름은 확정 전 */
+  fixedFeePaymentDueDate?: string | null
 }
 
 export interface CreatorContractListParams extends BaseParams {
@@ -269,6 +275,10 @@ export interface CreatorContractFixedFee {
   triggerDescription?: string | null
   /** 지급 시점 뒤 N영업일 내에 지급 — null이면 [정책값 미정] */
   paymentBusinessDays?: number | null
+  /** 지급 기한(12.31 · AK-130 · KST 날짜) — 지급 시점이 지나야 온다. 서버 반영 전에는 없다. 이름은 확정 전 */
+  paymentDueDate?: string | null
+  /** 지급 시점이 된 날(게시물이 공개된 날 등 · KST 날짜) — 서버 반영 전에는 없다. 이름은 확정 전 */
+  paymentBaseDate?: string | null
   paymentState: CreatorFixedFeePaymentState
 }
 

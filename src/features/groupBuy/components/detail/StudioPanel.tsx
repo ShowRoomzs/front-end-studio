@@ -20,6 +20,7 @@ import {
   type EndedSettlement,
   type SellingSituation,
   calendarDaysUntil,
+  localMdw,
   localMonthDay,
   md,
   mdDate,
@@ -145,6 +146,33 @@ function lifecycleSteps(detail: Detail): Array<Step> {
   }
 }
 
+/**
+ * 검토 중인 요청 한 줄(rev.22) — 원래 단계는 그대로 두고 지금 단계 바로 다음에 「해지 요청 검토 중 · 요청한 날」.
+ * 중단 · 조기 마감은 공구의 `activeRequest`, 해지는 원 계약의 요청이다.
+ */
+function withRequestStep(
+  steps: Array<Step>,
+  request: { label: string; requestedAt: string } | null
+): Array<Step> {
+  if (!request) return steps
+  const current = steps.findIndex(step => step.state === "current")
+  const at = current < 0 ? steps.length : current + 1
+  return [
+    // 준비 완료는 이미 끝난 단계라 초록으로 내린다(B4r) · 준비 중 · 판매 중은 계속되고 있다(B10)
+    ...steps
+      .slice(0, at)
+      .map(step =>
+        step.label === "준비 완료" ? { ...step, state: "done" as const } : step
+      ),
+    {
+      label: `${request.label} 요청 검토 중`,
+      meta: mdDate(request.requestedAt),
+      state: "current",
+    },
+    ...steps.slice(at),
+  ]
+}
+
 /** D-N 배지 — 마지막 날(D-0 · D-1)은 위험색 */
 function dDay(days: number | null) {
   if (days === null) {
@@ -222,6 +250,21 @@ export function StudioPanel(props: {
     !!props.termination &&
     (groupBuy.status === "PREPARING" || groupBuy.status === "READY")
 
+  const activeRequest =
+    groupBuy.status === "IN_PROGRESS" ||
+    groupBuy.status === "SUSPENSION_SCHEDULED"
+      ? detail.activeRequest
+      : null
+  const requestStep =
+    terminationReview && props.termination
+      ? { label: "해지", requestedAt: props.termination.requestedAt }
+      : activeRequest
+        ? {
+            label: activeRequest.type === "EARLY_CLOSE" ? "조기 마감" : "중단",
+            requestedAt: activeRequest.requestedAt,
+          }
+        : null
+
   switch (terminationReview ? "TERMINATION_REVIEW" : groupBuy.status) {
     case "TERMINATION_REVIEW": {
       due = startPassed ? undefined : dDay(timeline.daysUntilStart)
@@ -257,7 +300,7 @@ export function StudioPanel(props: {
           : deadline && detail.readiness?.registrationOverdue
             ? `등록 마감일(${localMonthDay(deadline)})이 지났어요 · 지금 등록해도 ${mdwt(timeline.startAt)} 오픈에 늦을 수 있어요`
             : deadline
-              ? `${localMonthDay(deadline)}까지 등록해야 ${mdwt(timeline.startAt)} 오픈에 맞춰 승인돼요`
+              ? `${localMdw(deadline)}까지 등록해야 ${mdwt(timeline.startAt)} 오픈에 맞춰 승인돼요`
               : `등록 후 운영팀 승인을 거쳐 ${mdwt(timeline.startAt)}에 열려요`
       }
       if (permissions.canWritePost) {
@@ -497,7 +540,9 @@ export function StudioPanel(props: {
     <>
       <PanelCard>
         <PanelStatus due={due} title={title} sub={sub} />
-        <PanelSteps steps={lifecycleSteps(detail)} />
+        <PanelSteps
+          steps={withRequestStep(lifecycleSteps(detail), requestStep)}
+        />
         {visibleButtons.length > 0 && (
           <PanelActions>
             {visibleButtons}

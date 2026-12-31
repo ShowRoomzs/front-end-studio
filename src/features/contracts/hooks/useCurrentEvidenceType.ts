@@ -1,4 +1,5 @@
 import { useGetBasicInfoSettlement } from "@/features/basicInfo/hooks/useBasicInfoQueries"
+import type { TaxType } from "@/common/constants/taxType"
 import type { EvidenceType } from "@/features/contracts/types"
 
 /**
@@ -12,4 +13,10 @@ export function useCurrentEvidenceType(): EvidenceType | undefined {
   if (!data) return undefined
   if (data.businessType.value === "INDIVIDUAL") return "WITHHOLDING"
   return data.taxType?.evidenceType ?? undefined
+}
+
+/** 지금 내 과세유형 — 사업자만(비사업자 · 미등록 · 불러오기 전은 null) */
+export function useCurrentTaxType(): TaxType | null {
+  const { data } = useGetBasicInfoSettlement(true)
+  return data?.taxType?.value ?? null
 }

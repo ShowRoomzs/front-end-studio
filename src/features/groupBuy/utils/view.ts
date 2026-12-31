@@ -140,6 +140,14 @@ export function shortProductName(name: string): string {
   return words[words.length - 1]
 }
 
+/** 여러 상품의 짧은 이름 — 줄인 이름이 겹치면(수분 크림 · 영양 크림) 어느 상품인지 모르니 전체 이름을 쓴다 */
+export function shortProductNames(names: ReadonlyArray<string>): string[] {
+  const shorts = names.map(shortProductName)
+  return shorts.map((short, index) =>
+    shorts.indexOf(short) === shorts.lastIndexOf(short) ? short : names[index]
+  )
+}
+
 /** 판매 수량 합계와 상품별 내역 — 「세럼 130 · 크림 88」 */
 export function quantityText(detail: Detail) {
   const quantities = detail.sales?.itemQuantities ?? []
@@ -149,17 +157,12 @@ export function quantityText(detail: Detail) {
       detail.items.find(product => product.productId === item.productId)
         ?.productName ?? "상품"
   )
-  const shortNames = names.map(shortProductName)
+  const shortNames = shortProductNames(names)
   const breakdown = quantities
-    .map((item, index) => {
-      // 줄인 이름이 겹치면(수분 크림 · 영양 크림) 어느 상품인지 모르니 전체 이름을 쓴다
-      const short = shortNames[index]
-      const name =
-        shortNames.indexOf(short) === shortNames.lastIndexOf(short)
-          ? short
-          : names[index]
-      return `${name} ${item.quantity.toLocaleString("ko-KR")}`
-    })
+    .map(
+      (item, index) =>
+        `${shortNames[index]} ${item.quantity.toLocaleString("ko-KR")}`
+    )
     .join(" · ")
   return { total, breakdown }
 }
@@ -288,10 +291,9 @@ export function headerMeta(detail: Detail, settlementHandedOff = false) {
           ? `게시물 노출 중지 ${post.hidden?.hiddenDays ?? "—"}일차`
           : situation === "notice"
             ? `중단 예정 ${md(detail.adminSuspension?.executeScheduledAt)}`
-            : situation === "brandRequest" || situation === "myRequest"
-              ? detail.activeRequest?.type === "EARLY_CLOSE"
-                ? "조기 마감 요청 검토 중"
-                : "중단 요청 검토 중"
+            : // 요청 검토 중은 오른쪽 진행 단계가 말한다(시안 07 rev.22)
+              situation === "brandRequest" || situation === "myRequest"
+              ? null
               : situation === "extensionPending"
                 ? "연장 요청 도착"
                 : timeline.daysUntilEnd !== null
@@ -332,6 +334,13 @@ export function hasPricedOptions(item: Detail["items"][number]): boolean {
   )
 }
 
+/** 옵션마다 1개당 리워드가 다른가 — 다르면 상품 수량만으로 리워드를 셀 수 없다 */
+function hasMixedRewards(item: Detail["items"][number]): boolean {
+  return (item.options ?? []).some(
+    option => option.unitReward != null && option.unitReward !== item.unitReward
+  )
+}
+
 /**
  * 상품별 판매 금액 · 리워드 — 서버는 상품별 수량만 내린다(`sales.itemQuantities`).
  * 상품이 하나면 합계가 곧 그 행이고, 옵션가가 없는 상품은 공구가 · 개당 리워드 × 수량이 서버 계산과 같다.
@@ -340,17 +349,22 @@ export function hasPricedOptions(item: Detail["items"][number]): boolean {
 export function itemSales(detail: Detail, index: number) {
   const item = detail.items[index]
   const sales = detail.sales
-  const quantity =
-    sales?.itemQuantities.find(row => row.productId === item.productId)
-      ?.quantity ?? (sales ? 0 : null)
+  const sold = sales?.itemQuantities.find(
+    row => row.productId === item.productId
+  )
+  const quantity = sold?.quantity ?? (sales ? 0 : null)
   if (!sales || quantity === null) {
     return { quantity: null, amount: null, reward: null }
+  }
+  if (typeof sold?.amount === "number" && typeof sold.myReward === "number") {
+    return { quantity, amount: sold.amount, reward: sold.myReward }
   }
   if (detail.items.length === 1) {
     return { quantity, amount: sales.amount, reward: sales.myReward }
   }
   if (
     hasPricedOptions(item) ||
+    hasMixedRewards(item) ||
     item.groupBuyPrice === null ||
     item.unitReward === null
   ) {

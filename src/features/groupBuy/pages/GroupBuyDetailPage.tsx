@@ -7,7 +7,10 @@ import RecordNav from "@/common/components/RecordNav/RecordNav"
 import { notify } from "@/common/lib/notify"
 import { Button } from "@/components/ui/button"
 import { useGetCreatorContractDetail } from "@/features/contracts/hooks/useCreatorContractQueries"
-import { useCurrentEvidenceType } from "@/features/contracts/hooks/useCurrentEvidenceType"
+import {
+  useCurrentEvidenceType,
+  useCurrentTaxType,
+} from "@/features/contracts/hooks/useCurrentEvidenceType"
 import { operatorChannelPath } from "@/common/utils/operatorRequest"
 import type { CreatorContractNavigationParams } from "@/features/contracts/types"
 import { withDevScenario } from "@/features/contracts/utils/devFill"
@@ -122,6 +125,7 @@ export default function GroupBuyDetailPage() {
     : null
   // 계약 조건 세금 행 — 계약 응답에 증빙 칸이 없어 기본정보의 현재 값으로(현금영수증까지 가른다)
   const currentEvidence = useCurrentEvidenceType()
+  const taxType = useCurrentTaxType()
   const [modal, setModal] = useState<ModalKind>(null)
   // 시안 13 — 연장 수락 · 공구 게시물 등록은 정지 중 막힌다. 서버 permissions가 정지를 보지 않아 계정 상태로 가른다
   const { isSuspended } = useAccountStatus()
@@ -224,7 +228,9 @@ export default function GroupBuyDetailPage() {
   const terms: ContractTerms | null | undefined = contractData
     ? {
         evidence: evidenceOf(contractData.settlement, currentEvidence),
+        taxType,
         content: contractData.content,
+        fixedFeeBusinessDays: contractData.fixedFee.paymentBusinessDays ?? null,
       }
     : contractQuery.isError
       ? null
@@ -306,7 +312,6 @@ export default function GroupBuyDetailPage() {
           </h1>
           <p className="mt-0.5 text-[12px] tabular-nums text-sz-n-600">
             {headerMeta(detail, endedSettlement !== null)}
-            {termination && " · 해지 요청 검토 중"}
           </p>
         </div>
         <RecordNav
