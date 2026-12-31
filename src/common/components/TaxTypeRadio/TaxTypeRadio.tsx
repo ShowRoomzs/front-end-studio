@@ -25,6 +25,8 @@ export default function TaxTypeRadio(props: {
   disabled?: boolean
   /** 고를 수 없는 값(예: 지금 유형 · 변경 모달) */
   disabledValues?: ReadonlyArray<TaxType>
+  /** 아래 회색 한 줄 — 없으면 모양에 맞는 기본 글 */
+  help?: string
   className?: string
 }) {
   const {
@@ -34,6 +36,7 @@ export default function TaxTypeRadio(props: {
     name = "taxType",
     disabled = false,
     disabledValues = [],
+    help,
     className,
   } = props
   const isCard = variant === "card"
@@ -123,7 +126,7 @@ export default function TaxTypeRadio(props: {
           isCard ? "text-[11px]" : "text-[12px] leading-[1.6] break-keep"
         )}
       >
-        {isCard ? TAX_TYPE_HELP : TAX_TYPE_HELP_ONBOARDING}
+        {help ?? (isCard ? TAX_TYPE_HELP : TAX_TYPE_HELP_ONBOARDING)}
       </p>
     </div>
   )

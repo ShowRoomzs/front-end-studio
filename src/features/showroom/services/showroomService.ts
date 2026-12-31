@@ -24,7 +24,8 @@ export const showroomService = {
   updateProfile: async (body: ShowroomProfileUpdateRequest) => {
     const { data } = await apiInstance.put<ShowroomProfile>(
       "/creator/showroom/profile",
-      body
+      body,
+      { suppressErrorToast: true }
     )
     return data
   },

@@ -10,28 +10,54 @@ import { formatRelative } from "@/features/home/utils/date"
 import { notificationDestination } from "@/features/home/utils/navigation"
 import { cn } from "@/lib/utils"
 import { Bell } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useNavigate } from "react-router-dom"
 
-/** 제목 안의 `emphasis`(상대 이름 · 공구명 · 금액)만 굵게 — 시안 `.nt-x b` */
+/** 분류 그림(시안 03 H1a `.nd-ic`) — 서버 분류 태그(계약 · 공구 · 연결 · 정산) */
+const CATEGORY_ICON: Record<string, ReactNode> = {
+  계약: (
+    <>
+      <path d="M7 3h7l4 4v14H7z" />
+      <path d="M14 3v4h4M10 12h5M10 16h5" />
+    </>
+  ),
+  공구: (
+    <>
+      <path d="M5 8h14l-1 12H6z" />
+      <path d="M9 8a3 3 0 0 1 6 0" />
+    </>
+  ),
+  연결: (
+    <>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </>
+  ),
+  정산: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M8.5 9l1.8 6 1.7-4.5 1.7 4.5 1.8-6M8 12h8" />
+    </>
+  ),
+}
+
+/** 제목 안의 `emphasis`(상대 이름 · 공구명 · 금액)만 굵게 — 시안 `.nd-tt b` */
 function Title(props: { item: NotificationItem }) {
-  const { title, body, emphasis } = props.item
+  const { title, emphasis, read } = props.item
   const index = emphasis ? title.indexOf(emphasis) : -1
-  const text =
-    index < 0 || !emphasis ? (
-      title
-    ) : (
-      <>
-        {title.slice(0, index)}
-        <b className="font-bold">{emphasis}</b>
-        {title.slice(index + emphasis.length)}
-      </>
-    )
+  if (index < 0 || !emphasis) return title
   return (
-    <div className="min-w-0">
-      <div className="text-[12px] leading-[1.5] text-sz-n-900">{text}</div>
-      {body && <div className="truncate text-[11px] text-sz-n-500">{body}</div>}
-    </div>
+    <>
+      {title.slice(0, index)}
+      <b
+        className={
+          read ? "font-medium text-sz-n-700" : "font-semibold text-sz-n-900"
+        }
+      >
+        {emphasis}
+      </b>
+      {title.slice(index + emphasis.length)}
+    </>
   )
 }
 
@@ -41,38 +67,62 @@ function Row(props: {
   onSelect: (item: NotificationItem) => void
 }) {
   const { item, now, onSelect } = props
-  const destination = notificationDestination(item.target)
 
   return (
     <button
       type="button"
       onClick={() => onSelect(item)}
-      className={cn(
-        "flex w-full cursor-pointer gap-2.5 border-t border-sz-n-100 px-3.5 py-[11px] text-left first:border-t-0",
-        item.read ? "hover:bg-sz-n-50" : "bg-sz-accent-50"
-      )}
+      className="flex w-full cursor-pointer items-start gap-3 rounded-[8px] p-2.5 text-left hover:bg-sz-n-50"
     >
       <span
+        title={item.category}
         className={cn(
-          "mt-[7px] size-1.5 shrink-0 rounded-full",
-          item.read ? "bg-transparent" : "bg-sz-accent-500"
+          "flex size-8 shrink-0 items-center justify-center rounded-full",
+          item.read
+            ? "bg-sz-n-100 text-sz-n-600"
+            : "bg-sz-accent-50 text-sz-accent-600"
         )}
-        aria-hidden
-      />
-      <div className="min-w-0 flex-1">
-        <Title item={item} />
-        <div className="mt-[3px] flex items-center gap-1.5 text-[10px] text-sz-n-500">
-          <span className="rounded-[3px] bg-sz-n-100 px-[5px] py-px font-semibold text-sz-n-600">
-            {item.category}
-          </span>
-          {item.actorLabel} · {formatRelative(item.createdAt, now)}
-        </div>
-      </div>
-      {destination && (
-        <span className="shrink-0 self-center text-[10px] text-sz-n-400">
-          {destination.label} ›
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="size-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          {CATEGORY_ICON[item.category] ?? CATEGORY_ICON.연결}
+        </svg>
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span
+          className={cn(
+            "text-[12px] leading-[1.45]",
+            item.read ? "text-sz-n-600" : "text-sz-n-700"
+          )}
+        >
+          <Title item={item} />
         </span>
-      )}
+        {item.body && (
+          <span className="mt-px truncate text-[11px] text-sz-n-500">
+            {item.body}
+          </span>
+        )}
+      </span>
+      <span className="flex shrink-0 flex-col items-end gap-2 pt-0.5">
+        <span className="whitespace-nowrap text-[10px] tabular-nums text-sz-n-500">
+          {formatRelative(item.createdAt, now)}
+        </span>
+        {!item.read && (
+          <span
+            role="img"
+            aria-label="안 읽음"
+            className="size-[7px] rounded-full bg-sz-accent-500"
+          />
+        )}
+      </span>
     </button>
   )
 }
@@ -191,21 +241,27 @@ export default function NotificationBell(props: {
         <div
           role="dialog"
           aria-label="알림"
-          className="absolute right-0 top-[calc(100%+10px)] z-40 w-[380px] rounded-[8px] border border-sz-n-200 bg-white text-left shadow-[0_8px_24px_rgba(26,27,31,0.12),0_2px_6px_rgba(26,27,31,0.08)]"
+          className="absolute right-0 top-[calc(100%+10px)] z-40 w-[380px] rounded-[10px] border border-sz-n-200 bg-white text-left shadow-[0_8px_24px_rgba(26,27,31,0.12),0_2px_6px_rgba(26,27,31,0.08)]"
         >
-          <div className="flex items-center border-b border-sz-n-100 px-3.5 py-3 text-[13px] font-semibold text-sz-n-900">
+          <div className="flex items-center gap-2 px-4 pb-2.5 pt-3.5 text-[13px] font-semibold text-sz-n-900">
             알림
+            {!!summary?.unreadCount && (
+              <span className="text-[11px] text-sz-accent-600">
+                안 읽음 {summary.unreadCount}
+              </span>
+            )}
             <button
               type="button"
               onClick={() => markAllRead()}
               disabled={!hasUnread || isMarkingAll}
-              className="ml-auto cursor-pointer text-[11px] font-medium text-sz-accent-600 hover:underline disabled:cursor-default disabled:text-sz-n-400 disabled:no-underline"
+              className="ml-auto cursor-pointer text-[11px] font-normal text-sz-n-500 hover:text-sz-n-900 hover:underline disabled:cursor-default disabled:text-sz-n-400 disabled:no-underline"
             >
               모두 읽음
             </button>
           </div>
 
-          <div className="max-h-[420px] overflow-y-auto">
+          {/* 시안 H1a — 8건이 한눈에 보이는 높이. 낮은 창에서는 화면 안에 맞춘다 */}
+          <div className="max-h-[min(460px,calc(100vh-170px))] overflow-y-auto px-1.5 pb-1.5">
             {list.isPending ? (
               <div className="px-3.5 py-6 text-center text-[12px] text-sz-n-500">
                 불러오는 중…
@@ -230,7 +286,7 @@ export default function NotificationBell(props: {
             )}
           </div>
 
-          <div className="border-t border-sz-n-100 px-3.5 py-[9px] text-center text-[10px] text-sz-n-500">
+          <div className="border-t border-sz-n-100 px-4 py-2.5 text-center text-[10px] text-sz-n-500">
             최근 30일 알림까지 보여요
           </div>
         </div>

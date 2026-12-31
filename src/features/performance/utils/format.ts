@@ -42,6 +42,19 @@ export function formatRate(value: number | null | undefined) {
   return `${value.toFixed(1)}%`
 }
 
+/** 성별 비율(시안 09 「84%」) — 소수가 0이면 떼고 쓴다 */
+export function formatWholeRate(value: number | null | undefined) {
+  return formatRate(value).replace(/\.0%$/, "%")
+}
+
+/** 집계 중 처리를 기다리는 반품 수 — 서버는 안내 문장(「미처리 반품 3건이 남아 있습니다」)으로만 준다. 없으면 null */
+export function pendingReturnCount(detail: {
+  notice: { text: string } | null
+}): number | null {
+  const count = detail.notice?.text.match(/미처리 반품 (\d+)건/)?.[1]
+  return count ? Number(count) : null
+}
+
 /** 서버 비율이 없을 때(옛 서버) 화면이 나누는 비율 — 퍼널 구간 1 · 신규 소비자 비중. 분모 0이면 null */
 export function ratio(numerator: number, denominator: number) {
   if (denominator <= 0) return null

@@ -23,6 +23,7 @@ export default function AccountChangeConfirmModal(props: {
     <ModalShell
       isOpen={isOpen}
       title="정산 계좌를 변경할까요?"
+      titleSize="lg"
       width={440}
       onClose={onClose}
       bodyClassName="max-h-[70vh] overflow-y-auto p-5"

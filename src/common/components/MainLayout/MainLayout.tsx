@@ -1,9 +1,5 @@
 import BackButton from "@/common/components/BackButton/BackButton"
 import Header from "@/common/components/MainLayout/Header"
-import {
-  SIDEBAR_STORAGE_KEY,
-  SIDEBAR_WIDTH,
-} from "@/common/components/MainLayout/config"
 import Sidebar from "@/common/components/Sidebar/Sidebar"
 import { CREATOR_MENU } from "@/common/constants/menu"
 import { useGetShowroomName } from "@/common/hooks/useGetShowroomName"
@@ -17,7 +13,7 @@ import SuspensionBanner from "@/features/home/components/SuspensionBanner/Suspen
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import { useGetSettlementSummary } from "@/features/settlement/hooks/useSettlementQueries"
 import { cn } from "@/lib/utils"
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { Outlet, useLocation, useNavigate } from "react-router-dom"
 
 /**
@@ -71,19 +67,11 @@ export default function MainLayout() {
   const [keepMenuTitle, setKeepMenuTitle] = useState(false)
   // H1이 crumb와 다를 때만(crumb 「수정」 · H1 「게시물 수정」)
   const [pageTitle, setPageTitle] = useState<string | null>(null)
+  const [isCrumbPath, setIsCrumbPath] = useState(false)
   const shellContext = useMemo(
-    () => ({ setSubtitle, setKeepMenuTitle, setPageTitle }),
+    () => ({ setSubtitle, setKeepMenuTitle, setPageTitle, setIsCrumbPath }),
     []
   )
-
-  const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
-    const stored = localStorage.getItem(SIDEBAR_STORAGE_KEY)
-    return stored === null ? true : stored === "true"
-  })
-
-  useEffect(() => {
-    localStorage.setItem(SIDEBAR_STORAGE_KEY, String(isSidebarOpen))
-  }, [isSidebarOpen])
 
   // 계정 이용 정지(ui-studio-13) — 탑바 배지 「정지」 · 모든 페이지 배너
   const { isSuspended } = useAccountStatus()
@@ -131,7 +119,6 @@ export default function MainLayout() {
     <div className="flex h-screen bg-sz-n-50">
       <Sidebar
         menu={CREATOR_MENU}
-        isOpen={isSidebarOpen}
         badgeCounts={{
           connections: threadSummary?.unreadCount ?? 0,
           contracts: contractSummary?.actionRequiredCount ?? 0,
@@ -140,16 +127,12 @@ export default function MainLayout() {
         }}
       />
 
-      <div
-        className="flex min-w-0 flex-1 flex-col transition-[margin] duration-300"
-        style={{ marginLeft: isSidebarOpen ? 0 : `-${SIDEBAR_WIDTH}px` }}
-      >
+      <div className="flex min-w-0 flex-1 flex-col">
         <Header
           title={currentMenu?.label}
           subtitle={subtitle}
+          isCrumbPath={isCrumbPath}
           showroomName={showroom?.showroomName}
-          isSidebarOpen={isSidebarOpen}
-          onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
           isSuspended={isSuspended}
         />
 

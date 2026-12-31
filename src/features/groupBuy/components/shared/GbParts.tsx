@@ -40,12 +40,21 @@ export function GbBadge(props: { tone: GroupBuyTone; children: ReactNode }) {
  */
 export function GbModal(props: {
   title: string
+  /** 제목 크기 — 기본 13px(07) · `lg` 16px(10 C1) */
+  titleSize?: "md" | "lg"
   width?: number
   onClose: () => void
   footer: ReactNode
   children: ReactNode
 }) {
-  const { title, width = 480, onClose, footer, children } = props
+  const {
+    title,
+    titleSize = "md",
+    width = 480,
+    onClose,
+    footer,
+    children,
+  } = props
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
@@ -77,7 +86,14 @@ export function GbModal(props: {
         style={{ width }}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-sz-n-200 px-5 py-3.5">
-          <h2 className="text-[13px] font-semibold text-sz-n-900">{title}</h2>
+          <h2
+            className={cn(
+              "font-semibold text-sz-n-900",
+              titleSize === "lg" ? "text-[16px]" : "text-[13px]"
+            )}
+          >
+            {title}
+          </h2>
           <button
             type="button"
             onClick={onClose}

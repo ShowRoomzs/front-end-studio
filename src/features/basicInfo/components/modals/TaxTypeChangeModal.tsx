@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import { ModalShell } from "@/common/components/ModalShell/ModalShell"
 import TaxTypeRadio from "@/common/components/TaxTypeRadio/TaxTypeRadio"
-import type { TaxType } from "@/common/constants/taxType"
+import { TAX_TYPE_HELP_SHORT, type TaxType } from "@/common/constants/taxType"
 import DocumentUpload from "@/features/basicInfo/components/DocumentUpload"
 import {
   CheckList,
@@ -18,7 +18,7 @@ import type {
 import TaxTypeEffectText from "@/features/basicInfo/components/TaxTypeEffectText"
 import {
   taxTypeLabel,
-  taxTypeWithEvidence,
+  taxTypeWithDocument,
 } from "@/features/basicInfo/utils/taxType"
 
 interface TaxTypeChangeModalProps {
@@ -62,6 +62,7 @@ function TaxTypeChangeForm(props: TaxTypeChangeModalProps) {
     <ModalShell
       isOpen
       title="과세유형을 바꿀까요?"
+      titleSize="lg"
       width={440}
       onClose={onClose}
       bodyClassName="max-h-[70vh] overflow-y-auto p-5"
@@ -95,6 +96,7 @@ function TaxTypeChangeForm(props: TaxTypeChangeModalProps) {
           value={taxType}
           onChange={setTaxType}
           disabledValues={currentTaxType ? [currentTaxType] : []}
+          help={TAX_TYPE_HELP_SHORT}
         />
       </Field>
       <Field label="근거 파일" required>
@@ -110,8 +112,11 @@ function TaxTypeChangeForm(props: TaxTypeChangeModalProps) {
           <b>운영팀이 홈택스에서 확인({TAX_TYPE_REVIEW_TEXT})</b>한 뒤 적용돼요
         </li>
         <li>
-          <b>확인 중에는 지금 과세유형으로 정산이 계속</b>돼요 —{" "}
-          {taxTypeWithEvidence(currentTaxType)}
+          <b>
+            확인 중에는 지금 과세유형({taxTypeWithDocument(currentTaxType)})으로
+            정산이 계속
+          </b>
+          돼요
         </li>
         <li>
           승인되면 <b>다음 정산부터</b>{" "}

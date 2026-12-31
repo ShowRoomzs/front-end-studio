@@ -2,7 +2,6 @@ import { statusText } from "@/common/utils/statusText"
 import { formatDateTimeShort } from "@/common/utils/formatDate"
 import type { HistoryItem } from "@/common/components/HistoryList/HistoryList"
 import {
-  ACTOR_LABEL,
   EVENT_LABEL,
   HISTORY_TONE,
 } from "@/features/contracts/constants/labels"
@@ -17,14 +16,17 @@ import type {
 /**
  * 서버 이력 → 처리 이력 목록(최신순). 서버 정렬에 기대지 않고 시각으로 다시 정렬한다.
  * `eventType`이 null인 행은 서버가 합성한 「연결 성립」이다(계약 이벤트가 아니다).
- * 브랜드는 표시명 스냅샷, 운영자는 「운영팀」(익명), 기한 만료는 「시스템」, 내 서명은 내 쇼룸명을 쓴다.
+ * 처리한 사람 이름은 붙이지 않는다(시안 06 `.ck-hist`) — 누가 했는지는 문구가 말한다.
  */
 export function toHistoryItems(
   history: Array<CreatorContractHistoryEntry>,
   signature: { brandSignedAt: string | null; creatorSignedAt: string | null },
-  myShowroomName: string | undefined,
   termination?: { status: ContractStatus; closure: CreatorContractClosure }
 ): Array<HistoryItem> {
+  // 종료된 계약(S7 ~ S9)은 첫 줄을 「서명 요청 도착」으로 짧게 쓴다
+  const closed =
+    !!termination &&
+    ["DECLINED", "EXPIRED", "CANCELED"].includes(termination.status)
   return newestFirst(
     withTermination(withCurrentSignatures(history, signature), termination)
   ).map(entry => {
@@ -36,12 +38,9 @@ export function toHistoryItems(
           ? entry.actorType === "SELLER"
             ? "브랜드 철회 · 취소"
             : "운영팀 취소"
-          : (EVENT_LABEL[entry.eventType] ?? entry.eventType)
-    const processorName =
-      entry.actorDisplayName ??
-      (entry.actorType === "CREATOR"
-        ? (myShowroomName ?? ACTOR_LABEL.CREATOR)
-        : ACTOR_LABEL[entry.actorType])
+          : closed && entry.eventType === "SIGNATURE_SENT"
+            ? "서명 요청 도착"
+            : (EVENT_LABEL[entry.eventType] ?? entry.eventType)
     return {
       label: entry.detail
         ? `${label} · ${humanizeHistoryDetail(entry.detail)}`
@@ -51,7 +50,6 @@ export function toHistoryItems(
         entry.eventType === null
           ? "muted"
           : (HISTORY_TONE[entry.eventType] ?? "muted"),
-      processorName,
     }
   })
 }
@@ -79,6 +77,10 @@ function withCurrentSignatures<T extends { eventType: string | null }>(
       entry.eventType === "CREATOR_SIGNED"
     ) {
       return keep[entry.eventType] === index
+    }
+    // 같은 일이 두 번 보이지 않게 — 「양측 서명 완료 확인」이 있으면 「양측 서명 완료 · 계약 성립」은 뺀다
+    if (entry.eventType === "ESTABLISHED") {
+      return !(bothSigned && lastIndex("BOTH_SIGNED_CONFIRMED") >= 0)
     }
     // 「양측 서명 완료 확인」도 지금 양측이 서명돼 있을 때 마지막 한 번만 남긴다
     if (entry.eventType === "BOTH_SIGNED_CONFIRMED") {
@@ -170,6 +172,8 @@ const ISO_IN_TEXT =
 export function humanizeHistoryDetail(detail: string | null) {
   return detail
     ? statusText(detail)
+        // 이력에서는 구분(「당사자 요청」)을 빼고 사유만 쓴다(시안 S9)
+        .replace(/^당사자 요청 · /, "")
         .replace(ISO_IN_TEXT, match => formatDateTimeShort(match))
         // 「브랜드 서명: null → …」처럼 빈 값이 서버 표기 그대로 온다
         .replace(/\bnull\b/g, "없음")

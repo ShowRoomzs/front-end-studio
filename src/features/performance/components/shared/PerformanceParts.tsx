@@ -72,13 +72,13 @@ export function KpiTile(props: {
   return (
     <div
       className={cn(
-        "min-w-0 rounded-[8px] border px-4 py-3",
+        "min-w-0 rounded-[6px] border px-3.5 py-3",
         hi ? "border-sz-accent-100 bg-sz-accent-50" : "border-sz-n-200 bg-white"
       )}
     >
       <div
         className={cn(
-          "text-[12px]",
+          "text-[11px]",
           hi ? "text-sz-accent-600" : "text-sz-n-600"
         )}
       >
@@ -86,7 +86,7 @@ export function KpiTile(props: {
       </div>
       <div
         className={cn(
-          "mt-0.5 text-[17px] font-semibold leading-[1.3] tabular-nums",
+          "mt-1.5 text-[19px] font-semibold leading-[1.2] tabular-nums",
           dim ? "text-sz-n-500" : hi ? "text-sz-accent-600" : "text-sz-n-900"
         )}
       >

@@ -21,6 +21,9 @@ const buttonVariants = cva(
         destructive: "bg-sz-danger-text text-white hover:bg-[#8f2828]",
         outline:
           "border border-sz-n-300 bg-white text-sz-n-900 hover:bg-sz-n-100",
+        // 시안 08 `.btn-quiet` — 흰 바탕 + 빨간 글자(카드 안 [삭제]). 확인 창의 마지막 버튼만 destructive
+        quiet:
+          "border border-sz-n-300 bg-white text-sz-danger-text hover:bg-sz-danger-bg",
         ghost: "bg-transparent text-sz-n-600 hover:bg-sz-n-100",
         link: "text-sz-accent-600 underline-offset-4 hover:underline",
       },

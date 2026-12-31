@@ -82,7 +82,7 @@ function Section(props: {
   children: React.ReactNode
 }) {
   return (
-    <div className="border-b border-sz-n-200 px-4 py-3 last:border-b-0">
+    <div className="border-b border-sz-n-200 p-[18px] last:border-b-0">
       <div className="mb-2 flex items-center justify-between gap-2 text-[12px] font-semibold text-sz-n-900">
         {props.title}
         {props.hint && (
@@ -112,7 +112,7 @@ export default function InsightPanel(props: {
 
   return (
     <div className="rounded-[8px] border border-sz-n-200 bg-white">
-      <div className="flex items-center justify-between gap-2 border-b border-sz-n-200 px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-sz-n-200 px-[18px] py-[13px]">
         <span className="text-[13px] font-semibold text-sz-n-900">
           인사이트
         </span>
@@ -132,7 +132,7 @@ export default function InsightPanel(props: {
       </div>
 
       {isLoading || !data ? (
-        <div className="px-4 py-3">
+        <div className="p-[18px]">
           <div className="h-20 animate-pulse rounded-[6px] bg-sz-n-100" />
         </div>
       ) : (
@@ -167,8 +167,8 @@ export default function InsightPanel(props: {
             </div>
             {data.reaction.likeRate === null && (
               <Note>
-                아직 노출이 없어 좋아요율을 계산할 수 없어요 — 0%가 아니라
-                <b className="text-sz-n-900"> 아직 값이 없는 상태</b>예요.
+                아직 노출이 없어 좋아요율을 계산할 수 없어요 — 0%가 아니라{" "}
+                <b className="text-sz-n-900">아직 값이 없는 상태</b>예요.
               </Note>
             )}
           </Section>
@@ -189,17 +189,10 @@ export default function InsightPanel(props: {
               />
             </div>
             <Note>
-              게시물을 본 뒤 <b className="text-sz-n-900">24시간 안에</b>
-              일어난 행동만 이 게시물의 몫으로 세요. 여러 게시물을 보고
-              팔로우했다면 <b className="text-sz-n-900">마지막에 본 게시물</b>의
-              몫이에요.
+              게시물을 본 뒤 <b className="text-sz-n-900">24시간 안에</b> 일어난
+              행동만 이 게시물의 몫으로 세요. 여러 게시물을 보고 팔로우했다면{" "}
+              <b className="text-sz-n-900">마지막에 본 게시물</b>의 몫이에요.
             </Note>
-            {data.behavior.followCountMayDecrease && (
-              <Note>
-                팔로우를 취소하면 그 기록도 함께 빠져서 지난 기간의 수치가
-                줄어들 수 있어요.
-              </Note>
-            )}
           </Section>
 
           <Section title="본 사람" hint="집계값만 · 개인 식별 정보 없음">

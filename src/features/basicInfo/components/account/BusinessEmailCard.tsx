@@ -41,7 +41,7 @@ export default function BusinessEmailCard(props: {
   const save = () => {
     if (!canSave || isPending) return
     mutate(trimmed, {
-      onSuccess: () => toast.success("업무 이메일을 저장했어요."),
+      onSuccess: () => toast.success("업무 이메일을 저장했어요"),
       onError: failure => {
         const message = axios.isAxiosError<{ message?: string }>(failure)
           ? failure.response?.data?.message
@@ -85,7 +85,7 @@ export default function BusinessEmailCard(props: {
           type="button"
           disabled={!canSave || isPending}
           onClick={save}
-          className={buttonClass("primary")}
+          className={buttonClass("primary", undefined, "sm")}
         >
           저장
         </button>

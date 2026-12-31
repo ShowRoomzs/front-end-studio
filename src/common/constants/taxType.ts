@@ -40,6 +40,9 @@ export const TAX_TYPE_HELP_ONBOARDING =
 export const TAX_TYPE_HELP =
   "홈택스 사업자 정보에서 확인할 수 있어요 · 고른 유형은 운영팀이 홈택스에서 확인해요"
 
+/** 과세유형 변경 모달(시안 12 T11)의 짧은 한 줄 — 홈택스 확인은 아래 고지 목록이 말한다 */
+export const TAX_TYPE_HELP_SHORT = "홈택스 사업자 정보에서 확인할 수 있어요"
+
 /** 세금계산서 대신 현금영수증을 내는 유형(간이 · 발급 불가) */
 export function issuesCashReceipt(taxType: TaxType | null | undefined) {
   return taxType === "SIMPLIFIED_RECEIPT"

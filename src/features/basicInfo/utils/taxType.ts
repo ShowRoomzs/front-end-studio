@@ -17,6 +17,19 @@ export function taxTypeLabel(taxType: TaxType | null) {
   return taxType ? TAX_TYPE_LABEL[taxType] : "과세유형 미등록"
 }
 
+/** 「간이과세자(세금계산서 발급 불가)」 — 앞뒤에 「·」가 있는 문장 안에서(T12) 섞여 읽히지 않게 */
+export function taxTypeInSentence(taxType: TaxType | null | undefined) {
+  if (!taxType) return "—"
+  const [name, detail] = TAX_TYPE_LABEL[taxType].split(" · ")
+  return detail ? `${name}(${detail})` : name
+}
+
+/** 「일반과세자 · 세금계산서」 — 변경 모달(T11)에서 지금 유형을 말할 때 */
+export function taxTypeWithDocument(taxType: TaxType | null) {
+  const name = taxTypeLabel(taxType).split(" · ")[0]
+  return `${name} · ${issuesCashReceipt(taxType) ? "현금영수증" : "세금계산서"}`
+}
+
 /** 「일반과세자(세금계산서 발행)」 — 확인 중 · 반려 문장에서 지금 유형을 말할 때 */
 export function taxTypeWithEvidence(taxType: TaxType | null) {
   const evidence = TAX_TYPE_EVIDENCE_SHORT[taxType ?? UNSET_TAX_TYPE_FALLBACK]

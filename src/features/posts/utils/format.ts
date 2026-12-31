@@ -18,12 +18,24 @@ export function formatDateTime(value: string) {
   return parseServerDateTime(value).format("YYYY.MM.DD HH:mm")
 }
 
-/** 목록 카드의 날짜 — 같은 해면 월·일만 써서 카드 폭을 아낀다 */
+/** 작성 중 · 노출 중지 카드의 날짜 — 같은 해면 월·일만(시안 08 S1 「임시저장 08.12」 · 「08.02 게시」) */
 export function formatCardDate(value: string) {
   const date = parseServerDateTime(value)
   return date.year() === dayjs().year()
     ? date.format("MM.DD")
     : date.format("YYYY.MM.DD")
+}
+
+/**
+ * 근거 규정 「서비스 운영정책 — 커뮤니티 장 3조 4항 — 의약품 · 의료기기 오인 표현」을 조항과 설명으로 나눈다.
+ * 화면은 「서비스 운영정책 커뮤니티 장 3조 4항(의약품 · …)」로 쓴다(시안 08 S8). 모양이 다르면 그대로 둔다.
+ */
+export function splitPolicyRef(policyRef: string | null | undefined) {
+  if (!policyRef) return null
+  const parts = policyRef.split(" — ")
+  if (parts.length !== 3) return { text: policyRef, detail: null }
+  const [document, clause, detail] = parts
+  return { text: `${document} ${clause}(${detail})`, detail }
 }
 
 /** 미리보기 카드의 시각 — 소비자 쇼룸이 쓰는 표기를 그대로 재현한다 */

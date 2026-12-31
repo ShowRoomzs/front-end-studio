@@ -38,6 +38,7 @@ function WithdrawalRequestForm(props: {
     <ModalShell
       isOpen
       title="탈퇴를 요청할까요?"
+      titleSize="lg"
       width={440}
       onClose={onClose}
       bodyClassName="max-h-[70vh] overflow-y-auto p-5"

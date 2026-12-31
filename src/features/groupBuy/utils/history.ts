@@ -57,6 +57,44 @@ function labelOf(entry: GroupBuyHistoryEntry): string {
   return EVENT_LABEL[entry.eventType] ?? entry.eventType
 }
 
+/**
+ * 이력 한 줄(시안 07 `.ck-hist`) — 위 카드에 이미 있는 긴 사유는 줄이고, 끝난 공구는 짧게 쓴다.
+ * 정산 완료(B8)의 「공구 종료」 · 중단(B9)의 「공구 시작」 · 준비 완료(B4)의 「운영팀 오픈 승인 · 준비 완료」.
+ */
+function historyLabel(
+  entry: GroupBuyHistoryEntry,
+  detail: CreatorGroupBuyDetailResponse
+): string {
+  const { status } = detail.groupBuy
+  const label = labelOf(entry)
+  switch (entry.eventType) {
+    // 반려 사유는 게시물 카드가 말한다
+    case "OPEN_REJECTED":
+      return label
+    // 서버 detail 「7일 · 사유」 — 사유는 연장 요청 카드에 있다
+    case "EXTENSION_REQUESTED": {
+      const days = entry.detail?.match(/^\+?(\d+)일/)?.[1]
+      return days ? `${label} · +${days}일` : label
+    }
+    case "OPEN_APPROVED":
+      if (
+        status === "READY" &&
+        !entry.detail &&
+        !detail.history.some(item => item.eventType === "READY")
+      ) {
+        return `${label} · 준비 완료`
+      }
+      break
+    case "OPENED":
+      if (status === "SUSPENDED" && !entry.detail) return "공구 시작"
+      break
+    case "ENDED":
+      if (status === "SETTLED" && !entry.detail) return "공구 종료"
+      break
+  }
+  return entry.detail ? `${label} · ${entry.detail}` : label
+}
+
 const md = (value: string) => parseServerDateTime(value).format("MM.DD HH:mm")
 
 /**
@@ -70,9 +108,7 @@ export function toPanelHistory(
 ): Array<{ label: string; at: string }> {
   const entries: Array<{ label: string; occurredAt: string }> =
     detail.history.map(entry => ({
-      label: entry.detail
-        ? `${labelOf(entry)} · ${entry.detail}`
-        : labelOf(entry),
+      label: historyLabel(entry, detail),
       occurredAt: entry.occurredAt,
     }))
   if (termination) {

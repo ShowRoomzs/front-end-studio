@@ -158,6 +158,8 @@ export function quantityText(detail: Detail) {
         ?.productName ?? "상품"
   )
   const shortNames = shortProductNames(names)
+  // 상품이 하나면 수량이 위 숫자와 같다 — 이름만 쓴다(시안 B8 · B9)
+  if (quantities.length === 1) return { total, breakdown: names[0] }
   const breakdown = quantities
     .map(
       (item, index) =>

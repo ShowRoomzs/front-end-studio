@@ -172,11 +172,8 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
   const isConnected = activeTab === "connected"
   const operatorThreads = threads.filter(thread => thread.operatorChannel)
   const brandThreads = threads.filter(thread => !thread.operatorChannel)
-  const brandCount = new Set(
-    brandThreads
-      .filter(thread => thread.kind === "CONNECTION")
-      .map(thread => thread.counterpartName)
-  ).size
+  // 아래에 보이는 줄 수 그대로 — 이슈도 한 줄로 센다(시안 05 T1)
+  const brandCount = brandThreads.length
   const hasRequests = pendingRequests.length + resolvedRequests.length > 0
 
   const renderThread = (thread: ThreadListItem) => {
@@ -239,6 +236,7 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
           value={keyword}
           onChange={event => onKeywordChange(event.target.value)}
           placeholder="브랜드명 검색"
+          className="h-9 px-3"
         />
 
         {/* 세그먼트 탭(시안 04 A1 ② `.cs-tabs`) — 요청함 옆은 파란 숫자만(③) */}

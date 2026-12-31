@@ -1,6 +1,6 @@
 import DefaultAvatar from "@/common/components/DefaultAvatar/DefaultAvatar"
 import { QUERY_KEYS } from "@/common/constants/queryKeys"
-import { copyText } from "@/common/utils/copyText"
+import { copyShowroomLink } from "@/common/utils/copyText"
 import { logout } from "@/common/utils/logout"
 import { showroomService } from "@/features/showroom/services/showroomService"
 import { cn } from "@/lib/utils"
@@ -187,9 +187,7 @@ export default function ProfileMenu(props: {
               type="button"
               role="menuitem"
               disabled={!profile?.showroomUrl}
-              onClick={run(() =>
-                copyText(profile!.showroomUrl, "쇼룸 링크를 복사했어요")
-              )}
+              onClick={run(() => void copyShowroomLink(profile!.showroomUrl))}
               className={itemClass}
             >
               쇼룸 링크 복사

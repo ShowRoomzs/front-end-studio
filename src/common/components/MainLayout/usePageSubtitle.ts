@@ -10,6 +10,8 @@ export interface ShellOutletContext {
   setKeepMenuTitle: (keep: boolean) => void
   /** H1이 crumb의 하위 이름과 다를 때만 — null이면 하위 이름을 그대로 쓴다 */
   setPageTitle: (title: string | null) => void
+  /** true면 crumb를 「메뉴 › 이름」 한 굵기로 쓴다(성과 상세) */
+  setIsCrumbPath: (isPath: boolean) => void
 }
 
 /**
@@ -24,33 +26,40 @@ export interface ShellOutletContext {
  * `keepMenuTitle` — crumb만 「게시물 › 노출 중지」로 바꾸고 H1은 「게시물」 + [사용 가이드] 그대로
  * (시안 08 rev.4 S8 · S10 · S11).
  *
+ * `asPath` — crumb를 「/ 이름」 대신 「성과 관리 › 여름 수분 세럼 공구」처럼 같은 굵기로 잇는다(시안 09).
+ *
  * `null`을 넘기면 메뉴 라벨로 되돌아간다.
  */
 export function usePageSubtitle(
   subtitle: string | null,
-  options?: { keepMenuTitle?: boolean; title?: string }
+  options?: { keepMenuTitle?: boolean; title?: string; asPath?: boolean }
 ) {
-  const { setSubtitle, setKeepMenuTitle, setPageTitle } =
+  const { setSubtitle, setKeepMenuTitle, setPageTitle, setIsCrumbPath } =
     useOutletContext<ShellOutletContext>()
   const keepMenuTitle = options?.keepMenuTitle ?? false
   const title = options?.title ?? null
+  const asPath = options?.asPath ?? false
 
   useEffect(() => {
     setSubtitle(subtitle)
     setKeepMenuTitle(keepMenuTitle)
     setPageTitle(title)
+    setIsCrumbPath(asPath)
     // 화면을 떠날 때 되돌리지 않으면 목록으로 돌아가서도 `수정`이 남는다
     return () => {
       setSubtitle(null)
       setKeepMenuTitle(false)
       setPageTitle(null)
+      setIsCrumbPath(false)
     }
   }, [
     setSubtitle,
     setKeepMenuTitle,
     setPageTitle,
+    setIsCrumbPath,
     subtitle,
     keepMenuTitle,
     title,
+    asPath,
   ])
 }

@@ -1,3 +1,4 @@
+import { notifySaveFailure } from "@/common/utils/saveFailure"
 import { usePageSubtitle } from "@/common/components/MainLayout/usePageSubtitle"
 import SuspendedBlockedState from "@/common/components/Suspension/SuspendedBlockedState"
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
@@ -16,6 +17,7 @@ import {
   POST_IMAGE_MAX,
 } from "@/features/posts/constants/params"
 import { usePhotoCells } from "@/features/posts/hooks/usePhotoCells"
+import { usePhotoFailureToast } from "@/features/posts/hooks/usePhotoFailureToast"
 import {
   useCreatePost,
   useDeletePost,
@@ -31,11 +33,11 @@ import { formatDateTime } from "@/features/posts/utils/format"
 import {
   countPhotos,
   hasBusyPhoto,
-  hasFailure,
+  isFailure,
   isPhoto,
   toImageRequests,
 } from "@/features/posts/utils/photoDraft"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 
 /**
@@ -81,6 +83,15 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
     initialRatio: post?.aspectRatio ? Number(post.aspectRatio) : null,
   })
 
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  usePhotoFailureToast({
+    cells,
+    onReupload: () => {
+      cells.filter(isFailure).forEach(cell => removeCell(cell.id))
+      fileInputRef.current?.click()
+    },
+  })
+
   const createPost = useCreatePost()
   const updatePost = useUpdatePost(post?.postId ?? 0)
   const deletePost = useDeletePost()
@@ -96,7 +107,8 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
    * 임시저장은 사진 1장 **또는** 본문 1자, 게시하기는 사진 최소 1장. 여기에 더해
    * 실패 칸이 남아 있으면 둘 다 잠긴다(§24-4) — 문구를 못 보고 그대로 게시하는 일을 막는다.
    */
-  const isLockedByFailure = hasFailure(cells)
+  const failureCount = cells.filter(isFailure).length
+  const isLockedByFailure = failureCount > 0
   const isUploading = hasBusyPhoto(cells)
   const canDraft =
     !isLockedByFailure &&
@@ -111,14 +123,20 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
       action,
     }
 
-    if (post) {
-      await updatePost.mutateAsync(request)
+    try {
+      await (post ? updatePost : createPost).mutateAsync(request)
       navigate("/posts")
-      return
+    } catch (error) {
+      // 쓴 내용은 그대로 둔다(시안 14) — [다시 시도]는 같은 요청을 한 번 더 보낸다
+      notifySaveFailure({
+        what:
+          action === "PUBLISH" && !isPublished
+            ? "게시물을 올리지"
+            : "게시물을 저장하지",
+        error,
+        onRetry: () => void save(action),
+      })
     }
-
-    await createPost.mutateAsync(request)
-    navigate("/posts")
   }
 
   const handleDelete = async () => {
@@ -149,12 +167,12 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
     <div className="flex items-start gap-4">
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div className="rounded-[8px] border border-sz-n-200 bg-white">
-          <div className="flex items-center justify-between gap-2 border-b border-sz-n-200 px-4 py-3 text-[13px] font-semibold text-sz-n-900">
+          <div className="flex items-center justify-between gap-2 border-b border-sz-n-200 px-[18px] py-[13px] text-[13px] font-semibold text-sz-n-900">
             {post ? "게시물 수정" : "게시물 작성"}
             <StatusBadge status={post?.status ?? "DRAFT"} />
           </div>
 
-          <div className="border-b border-sz-n-200 px-4 py-3">
+          <div className="border-b border-sz-n-200 p-[18px]">
             <div className="mb-2 flex items-center justify-between gap-2 text-[12px] font-semibold text-sz-n-900">
               사진
               <div className="flex items-center gap-[9px]">
@@ -168,6 +186,7 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
             <PhotoGrid
               cells={cells}
               targetRatio={targetRatio}
+              inputRef={fileInputRef}
               onAddFiles={files => void addFiles(files)}
               onRemove={removeCell}
               onMove={movePhoto}
@@ -180,21 +199,20 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
             */}
             {isLockedByFailure && (
               <p className="mt-[5px] text-[11px] font-medium text-sz-danger-text">
-                일부 파일을 추가하지 못했어요. 위 <b>빨간 칸의 ✕</b>를 눌러 빼
-                주세요 — 20MB 이하 JPG · PNG만 올릴 수 있어요.
+                {failureCount}장을 추가하지 못했어요. 위 <b>빨간 칸의 [✕]</b>를
+                눌러 빼 주세요 — 20MB 이하 JPG · PNG만 올릴 수 있어요.
               </p>
             )}
 
             <p className="mt-[5px] text-[11px] leading-[1.7] text-sz-n-500">
-              <b className="text-sz-n-900">JPG · PNG 최대 20장</b> · 장당 20MB
+              <b>JPG · PNG 최대 20장</b> · 장당 20MB
               <br />
-              비율은 <b className="text-sz-n-900">첫 번째 사진의 원본 비율</b>을
-              따라가요 · 세로가 <b className="text-sz-n-900">4:5</b>보다 길거나
-              가로가 <b className="text-sz-n-900">1.91:1</b>보다 넓으면 잘려요
+              비율은 <b>첫 번째 사진의 원본 비율</b>을 따라가요 · 세로가{" "}
+              <b>4:5</b>보다 길거나 가로가 <b>1.91:1</b>보다 넓으면 잘려요
             </p>
           </div>
 
-          <div className="px-4 py-3">
+          <div className="p-[18px]">
             <div className="mb-2 text-[12px] font-semibold text-sz-n-900">
               본문
             </div>
@@ -202,7 +220,7 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
               value={content}
               maxLength={POST_CONTENT_MAX}
               onChange={event => setContent(event.target.value)}
-              placeholder="사진과 함께 하고 싶은 이야기를 자유롭게 적어주세요."
+              placeholder="사진과 함께 하고 싶은 이야기를 자유롭게 적어 주세요."
               className="h-[150px] w-full resize-none rounded-[6px] border border-sz-n-300 bg-white px-2.5 py-1.5 text-[13px] leading-[1.6] text-sz-n-900 outline-none placeholder:text-sz-n-400 focus:border-sz-accent-500 focus:ring-[3px] focus:ring-sz-accent-50"
             />
             <div className="mt-1 text-right text-[11px] text-sz-n-400 tabular-nums">
@@ -211,12 +229,12 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-sz-n-200 px-4 py-3">
+          <div className="flex justify-end gap-2 border-t border-sz-n-200 px-[18px] py-3.5">
             {post && (
               <Button
                 type="button"
                 size="sm"
-                variant="destructive"
+                variant="quiet"
                 className="mr-auto"
                 onClick={() => setIsDeleteOpen(true)}
               >
@@ -298,10 +316,10 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
         */}
         {post && (
           <div className="rounded-[8px] border border-sz-n-200 bg-white">
-            <div className="border-b border-sz-n-200 px-4 py-3 text-[13px] font-semibold text-sz-n-900">
+            <div className="border-b border-sz-n-200 px-[18px] py-[13px] text-[13px] font-semibold text-sz-n-900">
               공개 상태
             </div>
-            <div className="px-4 py-3">
+            <div className="p-[18px]">
               <div className="flex gap-3 border-b border-sz-n-100 py-2 text-[12px]">
                 <span className="w-[88px] shrink-0 text-sz-n-500">현재</span>
                 <span className="flex-1">
@@ -334,13 +352,13 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
         )}
 
         <div className="rounded-[8px] border border-sz-n-200 bg-white">
-          <div className="flex items-center justify-between gap-2 border-b border-sz-n-200 px-4 py-3 text-[13px] font-semibold text-sz-n-900">
+          <div className="flex items-center justify-between gap-2 border-b border-sz-n-200 px-[18px] py-[13px] text-[13px] font-semibold text-sz-n-900">
             미리보기
             <span className="text-[11px] font-normal text-sz-n-500">
               소비자 쇼룸 기준
             </span>
           </div>
-          <div className="px-4 py-3">
+          <div className="p-[18px]">
             <PreviewCard
               showroomName={showroom?.showroomName}
               imageUrls={previewUrls}

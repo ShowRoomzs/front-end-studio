@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react"
 
-import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
 import { issuesCashReceipt } from "@/common/constants/taxType"
 import { RequestBox } from "@/features/basicInfo/components/parts"
 import type {
@@ -45,7 +44,6 @@ export default function ResultBanner(props: {
       <RequestBox
         tone="accent"
         className="mb-3.5"
-        badge={<StatusBadge variant="success">승인</StatusBadge>}
         title={
           cashReceipt
             ? "개인사업자로 변경됐어요 · 지출증빙용 현금영수증은 공구를 진행한 브랜드 사업자등록번호로 발급해요"
@@ -76,12 +74,7 @@ export default function ResultBanner(props: {
     settlement.account.verification.status === "CHANGE_REQUIRED"
 
   return (
-    <RequestBox
-      tone="success"
-      className="mb-3.5"
-      badge={<StatusBadge variant="success">승인</StatusBadge>}
-      title="비사업자로 변경됐어요"
-    >
+    <RequestBox tone="success" className="mb-3.5" title="비사업자로 변경됐어요">
       <b>다음 정산부터</b> SHOWROOMZ가 브랜드의 위임을 받아 2.2%를 원천징수한 뒤
       입금해요
       {needsAccountChange ? (
@@ -121,7 +114,6 @@ export function TaxTypeResultBanner(props: {
     <RequestBox
       tone="accent"
       className="mb-3.5"
-      badge={<StatusBadge variant="success">승인</StatusBadge>}
       title={
         toReceipt
           ? "과세유형이 바뀌었어요 · 앞으로는 세금계산서 대신 지출증빙용 현금영수증을 발급해요"

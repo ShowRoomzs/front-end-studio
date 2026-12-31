@@ -22,9 +22,15 @@ const GRID_CLASSES = {
 export default function ImageGrid(props: ImageGridProps) {
   const { images, onClickImage, timestamp, isMine } = props
 
+  // 시안 `.msg-row` — 시각은 사진 옆 아래쪽(내 메시지는 왼쪽 · 상대는 오른쪽)
+  const rowClass = cn(
+    "mt-1.5 flex w-fit items-end gap-1.5",
+    isMine && "ml-auto flex-row-reverse"
+  )
+
   if (images.length === 1) {
     return (
-      <div className={cn("mt-1.5 w-fit", isMine && "ml-auto")}>
+      <div className={rowClass}>
         <button
           type="button"
           onClick={() => onClickImage(0)}
@@ -38,7 +44,9 @@ export default function ImageGrid(props: ImageGridProps) {
           />
         </button>
         {timestamp && (
-          <div className="mt-1 text-[11px] text-sz-n-400">{timestamp}</div>
+          <span className="shrink-0 text-[11px] text-sz-n-400">
+            {timestamp}
+          </span>
         )}
       </div>
     )
@@ -49,7 +57,7 @@ export default function ImageGrid(props: ImageGridProps) {
   )
 
   return (
-    <div className={cn("mt-1.5 w-fit", isMine && "ml-auto")}>
+    <div className={rowClass}>
       <div
         className={cn(
           "grid gap-[3px] overflow-hidden rounded-[6px]",
@@ -78,7 +86,7 @@ export default function ImageGrid(props: ImageGridProps) {
         ))}
       </div>
       {timestamp && (
-        <div className="mt-1 text-[11px] text-sz-n-400">{timestamp}</div>
+        <span className="shrink-0 text-[11px] text-sz-n-400">{timestamp}</span>
       )}
     </div>
   )

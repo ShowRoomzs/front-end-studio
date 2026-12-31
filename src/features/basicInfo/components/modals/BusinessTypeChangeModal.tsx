@@ -107,6 +107,7 @@ function ToBusinessForm(props: BusinessTypeChangeModalProps) {
     <ModalShell
       isOpen
       title="개인사업자로 변경할까요?"
+      titleSize="lg"
       width={440}
       onClose={onClose}
       bodyClassName={BODY_CLASS}
@@ -221,6 +222,7 @@ function ToIndividualForm(props: BusinessTypeChangeModalProps) {
     <ModalShell
       isOpen
       title="비사업자로 변경할까요?"
+      titleSize="lg"
       width={440}
       onClose={onClose}
       bodyClassName={BODY_CLASS}

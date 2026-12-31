@@ -79,7 +79,8 @@ export const basicInfoService = {
   changeSettlementAccount: async (body: ChangeSettlementAccountRequest) => {
     const { data } = await apiInstance.put<SettlementInfoResponse>(
       `${BASE}/settlement-account`,
-      body
+      body,
+      { suppressErrorToast: true }
     )
     return data
   },

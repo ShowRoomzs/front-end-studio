@@ -18,13 +18,10 @@ export const STATS_PERIOD_OPTIONS: Array<{
 export const DEFAULT_STATS_PERIOD: StatsPeriod = "DAYS_30"
 
 /** 최신순은 없다 — 순위표의 목적이 성과 비교라 시간순 나열은 순위로서 의미가 없다 */
-export const TOP_CONTENT_SORT_OPTIONS: Array<{
-  value: TopContentSort
-  label: string
-}> = [
-  { value: "LIKES", label: "좋아요 많은 순" },
-  { value: "VIEWS", label: "노출 많은 순" },
-]
+export const TOP_CONTENT_SORT_LABEL: Record<TopContentSort, string> = {
+  LIKES: "좋아요 많은 순",
+  VIEWS: "노출 많은 순",
+}
 
 export const DEFAULT_TOP_CONTENT_SORT: TopContentSort = "LIKES"
 

@@ -619,7 +619,7 @@ export default function OnboardingPage() {
         >
           <div className={authReadonlyBoxClass()}>
             <span className="truncate">
-              {registrationInfo?.realName ?? (
+              {registrationInfo?.maskedRealName ?? (
                 <span className="text-sz-n-400">본인 인증값</span>
               )}
             </span>

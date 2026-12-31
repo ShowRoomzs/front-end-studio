@@ -12,10 +12,10 @@ import type { ReactNode } from "react"
 
 export type WfKind = "base" | "minus" | "sub" | "tot"
 
-/** 시안 `.wf` — 13px · 행 9px 0 · 아래 선 n-100 */
+/** 시안 `.wf` — 12px · 행 9px 0 · 아래 선 n-100 */
 export function WfTable(props: { children: ReactNode }) {
   return (
-    <table className="w-full border-collapse text-[13px]">
+    <table className="w-full border-collapse text-[12px]">
       <tbody>{props.children}</tbody>
     </table>
   )
@@ -79,11 +79,11 @@ export const TB_CELL =
   "border-b border-sz-n-100 py-2.5 text-sz-n-900 [tr:last-child>&]:border-b-0"
 export const TB_NUM = "text-right tabular-nums"
 
-/** 시안 `.tb` — 13px */
+/** 시안 `.tb` — 12px */
 export function TbTable(props: { children: ReactNode; className?: string }) {
   return (
     <table
-      className={cn("w-full border-collapse text-[13px]", props.className)}
+      className={cn("w-full border-collapse text-[12px]", props.className)}
     >
       {props.children}
     </table>
@@ -242,7 +242,7 @@ export function FootLink(props: {
       type="button"
       onClick={props.onClick}
       disabled={props.disabled}
-      className="cursor-pointer text-sz-accent-600 hover:underline disabled:cursor-default disabled:text-sz-n-400 disabled:no-underline"
+      className="cursor-pointer text-sz-accent-600 underline disabled:cursor-default disabled:text-sz-n-400 disabled:no-underline"
     >
       {props.children}
     </button>

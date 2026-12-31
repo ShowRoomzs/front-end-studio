@@ -1,4 +1,3 @@
-import { DS_SELECT_CLASS } from "@/common/styles/formControls"
 import InfoTip from "@/features/showroom/components/stats/InfoTip"
 import {
   HorizontalBars,
@@ -8,12 +7,9 @@ import {
   StatsSubTitle,
 } from "@/features/showroom/components/stats/StatsCard"
 import VisitHeatmap from "@/features/showroom/components/stats/VisitHeatmap"
-import {
-  SELECT_CHEVRON_STYLE,
-  TOP_CONTENT_SORT_OPTIONS,
-} from "@/features/showroom/constants/params"
+import { TOP_CONTENT_SORT_LABEL } from "@/features/showroom/constants/params"
 import { toVisitHeatmap } from "@/features/showroom/utils/visitHeatmap"
-import type { ShowroomStats, TopContentSort } from "@/features/showroom/types"
+import type { ShowroomStats } from "@/features/showroom/types"
 import {
   EMPTY_VALUE,
   formatChangeRate,
@@ -35,7 +31,6 @@ import { useNavigate } from "react-router-dom"
 
 interface StatsPanelProps {
   stats: ShowroomStats
-  onSortChange: (sort: TopContentSort) => void
 }
 
 /** 결론 문장 조각 → 강조 조각만 <b>(인디고) */
@@ -99,7 +94,7 @@ function ratioNumber(value: number | null) {
  * 공구 매출 · 정산 수치는 성과 관리 소관 · 팔로워는 집계값만. 데이터가 없어도 카드는 숨기지 않는다.
  */
 export default function StatsPanel(props: StatsPanelProps) {
-  const { stats, onSortChange } = props
+  const { stats } = props
   const navigate = useNavigate()
   const { follower, reach, composition, region, behavior } = stats
   const purchase = stats.purchaseExperience
@@ -138,8 +133,8 @@ export default function StatsPanel(props: StatsPanelProps) {
                 <>
                   <span
                     className={cn(
-                      "font-semibold",
-                      follower.newFollowers > 0 && "text-sz-success-text"
+                      "font-medium",
+                      follower.newFollowers > 0 && "text-sz-n-700"
                     )}
                   >
                     {follower.newFollowers > 0 ? "+" : ""}
@@ -307,26 +302,7 @@ export default function StatsPanel(props: StatsPanelProps) {
 
         <StatsCard
           title="인기 콘텐츠 TOP 5"
-          meta={
-            <span className="inline-flex items-center gap-2">
-              <select
-                aria-label="인기 콘텐츠 정렬"
-                value={stats.topContentSort}
-                onChange={event =>
-                  onSortChange(event.target.value as TopContentSort)
-                }
-                style={SELECT_CHEVRON_STYLE}
-                className={cn(DS_SELECT_CLASS, "shrink-0")}
-              >
-                {TOP_CONTENT_SORT_OPTIONS.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              {stats.periodLabel}
-            </span>
-          }
+          meta={`${TOP_CONTENT_SORT_LABEL[stats.topContentSort]} · ${stats.periodLabel}`}
           fill
         >
           {stats.topContents.length > 0 ? (
@@ -335,8 +311,8 @@ export default function StatsPanel(props: StatsPanelProps) {
                 <tr className="text-[12px] text-sz-n-500 [&>th]:border-b [&>th]:border-sz-n-200 [&>th]:py-2 [&>th]:font-medium">
                   <th className="w-8 text-left">순위</th>
                   <th className="text-left">게시물</th>
-                  <th className="text-right">노출</th>
-                  <th className="text-right">좋아요</th>
+                  <th className="w-[66px] text-right">노출</th>
+                  <th className="w-[60px] text-right">좋아요</th>
                 </tr>
               </thead>
               <tbody>
