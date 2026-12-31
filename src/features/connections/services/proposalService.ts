@@ -1,4 +1,5 @@
 import { apiInstance } from "@/common/lib/apiInstance"
+import { seenSnapshot } from "@/common/utils/proposalUpdate"
 import type { ConnectionRequestAttachment } from "@/features/connections/services/connectionService"
 import {
   buildProposalDocument,
@@ -53,6 +54,9 @@ export interface ProposalSendDetail {
   /** 연결 요청 첨부(연결 요청으로 보낸 건만) */
   attachments: Array<ConnectionRequestAttachment>
   content: ProposalSnapshotContent
+  /** 지금 사본 번호 · 마지막 수정 시각(12.31 서버 · 이름 확정 전 — `proposalUpdate.ts`) */
+  snapshotId?: number | null
+  modifiedAt?: string | null
   actions: {
     /** [거절] [수락] — 기다리는 중 · 기한 안 · 연결됨(요청함 건은 요청함에서) */
     canRespond: boolean
@@ -102,6 +106,12 @@ export interface ProposalPriceRow {
   discountRate: number | null
   rewardRate: string | null
   rewardPerUnit: number | null
+  /** 옵션마다 한 줄(1개당 리워드로 정한 제안서 · 옵션이 둘 이상) — 첫 줄이 기본 옵션. 아니면 null */
+  optionRows: Array<{
+    name: string
+    groupBuyPrice: number | null
+    rewardPerUnit: number | null
+  }> | null
 }
 
 export interface ProposalKv {
@@ -142,6 +152,10 @@ export interface ReceivedProposal {
   brandName: string
   source: ProposalSource
   receivedAt: string
+  /** 보고 있는 사본 번호 — 수락할 때 함께 보낸다. 서버가 주지 않으면 null */
+  snapshotId: number | null
+  /** 브랜드가 마지막으로 수정한 시각 — 수정한 적 없으면 null */
+  modifiedAt: string | null
   /** 회신 기한(그날 23:59) — 지나면 자동 마감. 서버가 주지 않으면 null */
   replyDueAt: string | null
   status: ProposalStatus
@@ -214,6 +228,8 @@ export function toReceivedProposal(
     brandName: detail.brand?.name ?? content.brand?.name ?? "",
     source: detail.channel === "CONNECTION_REQUEST" ? "REQUEST" : "THREAD",
     receivedAt: detail.sentAt,
+    snapshotId: detail.snapshotId ?? null,
+    modifiedAt: detail.modifiedAt ?? null,
     replyDueAt: detail.replyDeadlineAt,
     status,
     respondedAt: status === "PENDING" ? null : detail.statusAt,
@@ -247,9 +263,14 @@ export const proposalService = {
   },
 
   /** 받은 제안서 수락 · 거절(S16 · S17) — 되돌릴 수 없다. 요청함에 붙은 건은 요청함에서 답한다(서버 409) */
-  respond: async (sendId: number, action: "accept" | "reject") => {
+  respond: async (
+    sendId: number,
+    action: "accept" | "reject",
+    snapshotId: number | null
+  ) => {
     const { data } = await apiInstance.post<ProposalSendDetail>(
-      `/creator/proposal-sends/${sendId}/${action}`
+      `/creator/proposal-sends/${sendId}/${action}`,
+      action === "accept" ? seenSnapshot(snapshotId) : undefined
     )
     return data
   },

@@ -78,6 +78,8 @@ interface DocSection {
 function buildSections(proposal: ReceivedProposal): Array<DocSection> {
   const doc = proposal.document
   const sections: Array<DocSection> = []
+  // 리워드율로 보낸 옛 제안서는 받은 그대로 %를 보여 준다(AK-115)
+  const hasRate = doc.prices.some(row => row.rewardRate != null)
 
   if (doc.brandIntro.length > 0) {
     sections.push({
@@ -138,7 +140,7 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
                   "정가",
                   "공구가",
                   "할인",
-                  "리워드율",
+                  ...(hasRate ? ["리워드율"] : []),
                   "1개당 리워드",
                 ].map((head, index) => (
                   <th
@@ -154,10 +156,18 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
               </tr>
             </thead>
             <tbody className="text-[12px]">
-              {doc.prices.map(row => (
-                <tr key={row.name}>
+              {doc.prices.flatMap((row, index) => [
+                <tr
+                  key={`${index}-${row.name}`}
+                  className={cn(row.optionRows && "[&>td]:border-b-0")}
+                >
                   <td className="border-b border-sz-n-200 px-2.5 py-[5px] text-left">
                     <b className="font-semibold">{row.name}</b>
+                    {row.optionRows && (
+                      <span className="ml-1.5 text-[11px] text-[#4A4E57]">
+                        {row.optionRows[0].name}
+                      </span>
+                    )}
                     {row.options && (
                       <span className="mt-px block truncate text-[11px] text-[#4A4E57]">
                         {row.options}
@@ -174,14 +184,48 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
                   <td className="border-b border-sz-n-200 px-2.5 py-[5px]">
                     {row.discountRate == null ? "" : `${row.discountRate}%`}
                   </td>
-                  <td className="border-b border-sz-n-200 px-2.5 py-[5px]">
-                    {row.rewardRate == null ? "" : `${row.rewardRate}%`}
+                  {hasRate && (
+                    <td className="border-b border-sz-n-200 px-2.5 py-[5px]">
+                      {row.rewardRate == null ? "" : `${row.rewardRate}%`}
+                    </td>
+                  )}
+                  <td
+                    className={cn(
+                      "border-b border-sz-n-200 px-2.5 py-[5px]",
+                      !hasRate && "font-bold text-[#2E48B0]"
+                    )}
+                  >
+                    {num(
+                      row.optionRows?.[0].rewardPerUnit ?? row.rewardPerUnit
+                    )}
                   </td>
-                  <td className="border-b border-sz-n-200 px-2.5 py-[5px]">
-                    {num(row.rewardPerUnit)}
-                  </td>
-                </tr>
-              ))}
+                </tr>,
+                ...(row.optionRows ?? [])
+                  .slice(1)
+                  .map((option, optionIndex, rest) => (
+                    <tr
+                      key={`${index}-${optionIndex}-${option.name}`}
+                      className={cn(
+                        optionIndex < rest.length - 1 && "[&>td]:border-b-0"
+                      )}
+                    >
+                      <td className="border-b border-sz-n-200 px-2.5 py-[5px] text-left text-[11px] text-[#4A4E57]">
+                        {option.name}
+                      </td>
+                      <td className="border-b border-sz-n-200" />
+                      <td className="border-b border-sz-n-200 px-2.5 py-[5px]">
+                        {num(option.groupBuyPrice)}
+                      </td>
+                      <td
+                        className="border-b border-sz-n-200"
+                        colSpan={hasRate ? 2 : 1}
+                      />
+                      <td className="border-b border-sz-n-200 px-2.5 py-[5px] font-bold text-[#2E48B0]">
+                        {num(option.rewardPerUnit)}
+                      </td>
+                    </tr>
+                  )),
+              ])}
             </tbody>
           </table>
           {doc.priceNote && (
@@ -280,7 +324,7 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
 
 /**
  * S19 · S19a — 받은 제안서 전체 보기(920 창). 왼쪽 목차(문서 섹션 + 첨부, 누르면 그 자리로 · 지금 보는 섹션 회색 바탕) ·
- * 오른쪽 = 브랜드가 만든 제안서 그대로(받은 때 사본 · 비운 섹션은 줄째 빠짐 · PDF의 「회신 방법」은 빠짐).
+ * 오른쪽 = 브랜드가 만든 제안서 그대로(비운 섹션은 줄째 빠짐 · PDF의 「회신 방법」은 빠짐).
  * 아래 줄 = 상태 + 답하기 전이면 [거절] [수락] — 대화방에서 열면 S16 · S17, 요청함에서 열면 S12b · S12d 창으로 이어진다.
  * ✕ · 바깥 누르기 · Esc로 닫힌다.
  */
@@ -367,7 +411,7 @@ export default function ProposalDocModal(props: {
             </b>
             <span className="mt-0.5 text-[11px] text-sz-n-500">
               {proposal.brandName} · {formatDateOnly(proposal.receivedAt)}{" "}
-              {sourceText(proposal)} · 받은 때 그대로예요
+              {sourceText(proposal)}
             </span>
           </div>
           <Btn

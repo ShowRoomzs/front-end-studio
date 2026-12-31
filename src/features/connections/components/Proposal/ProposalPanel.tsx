@@ -48,7 +48,7 @@ function Kv(props: { label: string; children: string; tone?: string }) {
 /**
  * S15 · S15a — 대화방 오른쪽 400px 「받은 제안서」 패널. 위 = 이 브랜드에게 받은 제안서 목록(최신이 맨 위 · 오른쪽 상태 글자),
  * 아래 = 고른 제안서 요약 · [문서로 보기] · [PDF 내려받기] · 첨부 파일 · 답하기 전이면 [거절] [수락].
- * 내용은 받은 때 사본이다. 헤더 [제안서]를 다시 누르거나 ✕로 닫힌다.
+ * 답하기 전에 브랜드가 수정하면 새 내용으로 바뀌고, 답한 뒤에는 그대로 남는다(AK-121). 헤더 [제안서]를 다시 누르거나 ✕로 닫힌다.
  */
 export default function ProposalPanel(props: {
   proposals: Array<ReceivedProposal>
@@ -215,9 +215,6 @@ export default function ProposalPanel(props: {
             </SuspendedTooltip>
           </div>
         )}
-        <p className="mt-3.5 text-[11px] leading-normal text-sz-n-500">
-          받은 때 그대로예요. 브랜드가 제안서를 고쳐도 바뀌지 않아요.
-        </p>
       </div>
     </aside>
   )

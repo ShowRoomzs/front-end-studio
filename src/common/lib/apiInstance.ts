@@ -5,6 +5,7 @@ import { SUSPENDED_TOOLTIP } from "@/common/constants/suspension"
 import { cookie } from "@/common/lib/cookie"
 import { notify } from "@/common/lib/notify"
 import { queryClient } from "@/common/lib/queryClient"
+import { PROPOSAL_CHANGED_CODE } from "@/common/utils/proposalUpdate"
 import { errorInquiryAction } from "@/common/utils/operatorRequest"
 import { HOME_QUERY_KEYS } from "@/features/home/constants/params"
 
@@ -129,7 +130,11 @@ apiInstance.interceptors.response.use(
     // error.response는 네트워크 단절·CORS·타임아웃에서 undefined다.
     // 여기서 옵셔널 체이닝 없이 접근하면 원래 에러가 TypeError로 덮여
     // 호출부가 실제 원인을 알 수 없게 된다.
-    if (error.config?.suppressErrorToast !== true) {
+    // 「제안 내용이 바뀌었어요」는 화면이 창으로 알린다(시안 04 S16b · 01m I1e)
+    if (
+      error.config?.suppressErrorToast !== true &&
+      error.response?.data?.code !== PROPOSAL_CHANGED_CODE
+    ) {
       // 위험 토스트는 자동으로 닫히지 않는다(시안 14) — 같은 문구는 id로 묶어 쌓지 않는다(폴링 실패 반복)
       const message = error.response?.data?.message ?? SERVER_ERROR_MESSAGE
       // 저장 · 제출 실패(조회가 아닌 요청)에는 [문의하기] — 정지로 막힌 행위는 배너의 [이의 신청하기]가 맡는다

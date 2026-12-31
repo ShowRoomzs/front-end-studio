@@ -1,6 +1,7 @@
 import dayjs, { type Dayjs } from "dayjs"
 
 import { parseServerDateTime } from "@/common/utils/formatDate"
+import { totalUnitRewardText, unitRewardText } from "@/common/utils/reward"
 import type {
   InviteDetail,
   InviteRow,
@@ -104,20 +105,13 @@ const keyRow = (
   rest = ""
 ): InviteRow[] => (value ? [{ label, value, rest, isKey: true }] : [])
 
-/** 공용 링크는 기한 대신 「받은 날부터 N일」 */
-function replyText(
-  replyDeadline: string | null,
-  replyDays: number | null
-): string | null {
-  if (replyDeadline) return `${mmdd(replyDeadline)}까지`
-  if (replyDays) return `받은 날부터 ${replyDays}일`
-  return null
-}
+/** 회신 기한 「12.29까지」 — 서버가 준 날짜만 쓴다(기한이 없으면 null) */
+const replyText = (replyDeadline: string | null): string | null =>
+  replyDeadline ? `${mmdd(replyDeadline)}까지` : null
 
 function buildRows(
   snapshot: ProposalSnapshotDto,
-  replyDeadline: string | null,
-  replyDays: number | null
+  replyDeadline: string | null
 ) {
   const conditions = snapshot.conditions ?? {}
   const period = conditions.period ?? {}
@@ -143,10 +137,12 @@ function buildRows(
       : period.type === "DAYS" && days
         ? `${days}일 · 날짜는 협의해요`
         : null
+  // 리워드율로 보낸 옛 제안서는 보낸 그대로 % · 새 제안서는 옵션별 1개당 리워드의 범위(AK-114 · AK-115)
+  const unitReward = totalUnitRewardText(snapshot.items ?? [])
   const conditionRows: InviteRow[] = [
     ...keyRow(
-      "리워드율",
-      range && `공구가의 ${range}`,
+      range ? "리워드율" : "판매 리워드",
+      range ? `공구가의 ${range}` : unitReward && `1개당 ${unitReward}`,
       snapshot.priceNegotiable ? " · 협의 가능" : ""
     ),
     ...keyRow(
@@ -195,7 +191,7 @@ function buildRows(
         : `예고 스토리 ${TEASER_LABEL[guide.teaserStory]}`
       : null
   const scheduleRows: InviteRow[] = [
-    ...row("회신", replyText(replyDeadline, replyDays)),
+    ...row("회신", replyText(replyDeadline)),
     ...row(
       "샘플 발송",
       sample?.type && sample.type !== "NONE"
@@ -283,6 +279,20 @@ function buildRows(
   return { conditionRows, scheduleRows, contentGuideRows, shippingRows }
 }
 
+/** 상품 줄 리워드 — 「1개당 3,360원 ~ 11,010원」 · 옛 제안서는 「15% · 1개당 3,360원」 */
+function itemReward(
+  item: NonNullable<ProposalSnapshotDto["items"]>[number]
+): string | null {
+  if (item.rewardRate == null) {
+    const text = unitRewardText({ ...item, myRewardRate: null })
+    return text && `1개당 ${text}`
+  }
+  const rate = `${Number(item.rewardRate)}%`
+  return item.unitReward == null
+    ? rate
+    : `${rate} · 1개당 ${won(item.unitReward)}`
+}
+
 /** 조회 응답 → 화면 값. 닫힌 링크(CLOSED)는 null — I7 */
 export function inviteFromDto(
   code: string,
@@ -295,7 +305,6 @@ export function inviteFromDto(
   const replyDeadline = dto.replyDeadlineAt
     ? parseServerDateTime(dto.replyDeadlineAt).format("YYYY-MM-DD")
     : null
-  const replyDays = dto.replyDays ?? snapshot.replyDays ?? null
   const items = snapshot.items ?? []
 
   return {
@@ -304,8 +313,8 @@ export function inviteFromDto(
     status: dto.state === "CLAIMED_BY_OTHER" ? "TAKEN" : "OPEN",
     canDecline: dto.canDecline,
     canApply: dto.canApply,
+    snapshotId: dto.snapshotId ?? null,
     replyDeadline,
-    replyDays,
     title: snapshot.title ?? "",
     brand: { name: dto.brand.name, profileImageUrl: dto.brand.logoUrl },
     brandIntro: snapshot.brand?.intro ?? "",
@@ -333,31 +342,34 @@ export function inviteFromDto(
         listPrice: item.regularPrice ?? null,
         groupBuyPrice: item.groupBuyPrice ?? null,
         variesByOption: item.optionPricesDiffer === true,
-        rewardRate:
-          item.rewardRate === undefined ? null : Number(item.rewardRate),
-        unitReward: item.unitReward ?? null,
+        reward: itemReward(item),
       }
     }),
     priceRows: [
       { label: "가격 조건", value: "공구 기간 최저가" },
       ...row("소비자 혜택", snapshot.consumerBenefit),
     ],
-    ...buildRows(snapshot, replyDeadline, replyDays),
+    ...buildRows(snapshot, replyDeadline),
     note: snapshot.note ?? null,
   }
 }
 
-/** 머리 · 요약 카드 「12.29까지 회신」 · 공용 링크 「받은 날부터 14일 안에 회신」 */
+/** 머리 「12.29까지 회신」 — 기한이 없으면 null */
 export function inviteReplyHeadline(invite: InviteDetail): string | null {
   if (invite.replyDeadline) return `${mmdd(invite.replyDeadline)}까지 회신`
-  if (invite.replyDays) return `받은 날부터 ${invite.replyDays}일 안에 회신`
   return null
 }
 
 /** 회신 기한 날짜(KST · YYYY-MM-DD) → 「12.29」 */
 export const mmddOf = (date: string) => mmdd(date)
 
-/** 요약 카드 「회신 기한」 값 */
-export function inviteReplyValue(invite: InviteDetail): string {
-  return replyText(invite.replyDeadline, invite.replyDays) ?? "—"
+/** 요약 카드 두 줄 — 회신 기한이 없는 링크면 제안서 줄만 */
+export function inviteSummaryRows(
+  invite: InviteDetail
+): Array<{ label: string; value: string }> {
+  const reply = replyText(invite.replyDeadline)
+  return [
+    { label: "제안서", value: invite.title },
+    ...(reply ? [{ label: "회신 기한", value: reply }] : []),
+  ]
 }

@@ -44,7 +44,12 @@ export interface ProposalSnapshotDto {
     rewardRate?: number
     unitReward?: number
     features?: Array<string>
-    options?: Array<{ name?: string; representative?: boolean }>
+    options?: Array<{
+      variantId?: number
+      name?: string
+      representative?: boolean
+      unitReward?: number
+    }>
     optionPricesDiffer?: boolean
   }>
   priceNegotiable?: boolean
@@ -105,9 +110,14 @@ export interface ProposalInviteViewDto {
   proposal: ProposalSnapshotDto | null
   /** 브랜드가 보내기 창에 쓴 메시지 — 시안 01m에 자리가 없어 그리지 않는다 */
   message: string | null
-  /** 전용 링크의 회신 기한(UTC · Z) — 공용이면 null(`replyDays`로 「받은 날부터 N일」) */
+  /**
+   * 회신 기한(UTC · Z). 공용 링크도 12.31 서버부터 브랜드가 마지막으로 복사한 날부터 센 날짜가 온다(AK-124) ·
+   * 「링크를 닫을 때까지」면 null.
+   */
   replyDeadlineAt: string | null
   replyDays: number | null
+  /** 지금 사본 번호(12.31 서버 · 이름 확정 전 — `proposalUpdate.ts`) */
+  snapshotId?: number | null
   /** [관심 없어요] — 전용 · OPEN만 */
   canDecline: boolean
   /** [신청하고 답하기] · 「로그인하고 답하기」 — OPEN만 */
@@ -168,10 +178,8 @@ export interface InviteProductPrice {
   groupBuyPrice: number | null
   /** 옵션마다 공구가가 다르면 true — 공구가 뒤에 「*」 */
   variesByOption: boolean
-  /** 리워드율(%) */
-  rewardRate: number | null
-  /** 1개당 리워드(원) — 서버 사본 값 */
-  unitReward: number | null
+  /** 「1개당 3,360원 ~ 11,010원」 · 리워드율로 보낸 옛 제안서는 「15% · 1개당 3,360원」 */
+  reward: string | null
 }
 
 export interface InviteDetail {
@@ -181,10 +189,10 @@ export interface InviteDetail {
   status: "OPEN" | "TAKEN"
   canDecline: boolean
   canApply: boolean
-  /** 전용 링크 회신 기한 — KST 날짜(YYYY-MM-DD) · 공용 링크면 null */
+  /** 보고 있는 사본 번호 — 이어받을 때 함께 보낸다. 서버가 주지 않으면 null */
+  snapshotId: number | null
+  /** 회신 기한 — KST 날짜(YYYY-MM-DD) · 기한이 없으면 null */
   replyDeadline: string | null
-  /** 공용 링크 — 받은 날부터 N일 */
-  replyDays: number | null
   title: string
   brand: { name: string; profileImageUrl: string | null }
   /** 1 브랜드 소개 */

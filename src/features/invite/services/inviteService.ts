@@ -1,4 +1,5 @@
 import { apiInstance } from "@/common/lib/apiInstance"
+import { seenSnapshot } from "@/common/utils/proposalUpdate"
 import type {
   InviteDetail,
   ProposalInviteClaimDto,
@@ -34,11 +35,14 @@ export const inviteService = {
     })
   },
 
-  /** 로그인 뒤 이어받기 — 멱등. 다른 사람이 이어받은 전용 링크면 409 PROPOSAL_INVITE_CLAIMED */
-  claim: async (code: string): Promise<ProposalInviteClaimDto> => {
+  /** 로그인 뒤 이어받기 — 멱등. 다른 사람이 이어받은 전용 링크면 409 PROPOSAL_INVITE_CLAIMED · 보던 사본이 바뀌었으면 I1e */
+  claim: async (
+    code: string,
+    snapshotId: number | null
+  ): Promise<ProposalInviteClaimDto> => {
     const { data } = await apiInstance.post<ProposalInviteClaimDto>(
       `${path(USER, code)}/claim`,
-      undefined,
+      seenSnapshot(snapshotId),
       { suppressErrorToast: true }
     )
     return data

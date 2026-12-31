@@ -65,11 +65,9 @@ export function ProposalView({ invite }: { invite: InviteDetail }) {
               {won(product.groupBuyPrice)}
               {product.variesByOption && "*"}
             </Line>
-            {product.rewardRate !== null && (
+            {product.reward && (
               <em className="mt-1 block text-[13px] leading-[1.6] font-semibold text-sz-accent-500 not-italic tabular-nums">
-                리워드 {product.rewardRate}%
-                {product.unitReward !== null &&
-                  ` · 1개당 ${won(product.unitReward)}`}
+                리워드 {product.reward}
               </em>
             )}
           </ProductRow>

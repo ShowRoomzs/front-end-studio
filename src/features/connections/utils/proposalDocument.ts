@@ -7,6 +7,7 @@ import type {
   ReceivedProposal,
 } from "@/features/connections/services/proposalService"
 import { parseServerDateTime } from "@/common/utils/formatDate"
+import { totalUnitRewardText } from "@/common/utils/reward"
 
 /*
   제안서 사본(`ProposalSnapshotContent` · 61 설계서 3-6) → 화면 문서.
@@ -156,6 +157,23 @@ function kv(
   return value == null || value.trim() === ""
     ? null
     : { label, value: value.trim() }
+}
+
+/** 옵션마다 한 줄 — 1개당 리워드로 정한 제안서에 옵션이 둘 이상일 때(기본 옵션이 첫 줄) */
+function optionRows(
+  item: NonNullable<ProposalSnapshotContent["items"]>[number]
+): ProposalPriceRow["optionRows"] {
+  const options = item.options ?? []
+  if (item.rewardRate != null || options.length < 2) return null
+  return [...options]
+    .sort(
+      (a, b) => Number(b.representative ?? 0) - Number(a.representative ?? 0)
+    )
+    .map(option => ({
+      name: option.name ?? "",
+      groupBuyPrice: option.groupBuyPrice ?? null,
+      rewardPerUnit: option.unitReward ?? null,
+    }))
 }
 
 function optionsText(
@@ -401,16 +419,21 @@ export function buildProposalDocument(
   const brand = content.brand
   const items = content.items ?? []
   const conditions = content.conditions
-  const prices: Array<ProposalPriceRow> = items.map(item => ({
-    name: item.name ?? "",
-    options: optionsText(item.options),
-    listPrice: item.regularPrice ?? null,
-    groupBuyPrice: item.groupBuyPrice ?? null,
-    optionPriced: Boolean(item.optionPricesDiffer),
-    discountRate: item.discountRate ?? null,
-    rewardRate: item.rewardRate == null ? null : `${item.rewardRate}`,
-    rewardPerUnit: item.unitReward ?? null,
-  }))
+  const prices: Array<ProposalPriceRow> = items.map(item => {
+    const rows = optionRows(item)
+    return {
+      name: item.name ?? "",
+      options: rows ? null : optionsText(item.options),
+      listPrice: item.regularPrice ?? null,
+      groupBuyPrice: item.groupBuyPrice ?? null,
+      optionPriced: !rows && Boolean(item.optionPricesDiffer),
+      discountRate: item.discountRate ?? null,
+      rewardRate: item.rewardRate == null ? null : `${item.rewardRate}`,
+      rewardPerUnit: item.unitReward ?? item.options?.[0]?.unitReward ?? null,
+      optionRows: rows,
+    }
+  })
+  const unitReward = totalUnitRewardText(items)
   const contact = content.contact
   return {
     recipientName: null,
@@ -432,7 +455,7 @@ export function buildProposalDocument(
       ),
     })),
     prices,
-    priceNote: items.some(item => item.optionPricesDiffer)
+    priceNote: prices.some(price => price.optionPriced)
       ? "옵션마다 가격이 달라요. 표의 공구가는 기본 옵션 기준이에요."
       : null,
     priceExtras:
@@ -442,14 +465,22 @@ export function buildProposalDocument(
             kv(
               "가격 조건",
               content.priceNegotiable
-                ? "공구가 · 리워드율은 협의할 수 있어요"
+                ? conditions?.rewardRateMin == null
+                  ? "공구가 · 리워드는 협의할 수 있어요"
+                  : "공구가 · 리워드율은 협의할 수 있어요"
                 : null
             ),
             kv("소비자 혜택", content.consumerBenefit)
           ),
     conditions: kvs(
       conditions?.rewardRateMin == null
-        ? null
+        ? unitReward
+          ? {
+              label: "판매 리워드",
+              value: `1개당 ${unitReward}`,
+              sub: "상품별 금액은 위 표",
+            }
+          : null
         : {
             label: "리워드율",
             value: `공구가의 ${range(conditions.rewardRateMin, conditions.rewardRateMax)}%`,
@@ -501,9 +532,10 @@ export function buildProposalSummary(
         : `${won(minPrice)}원${maxDiscount ? ` · 정가 대비 ${maxDiscount}% 할인` : ""}`
 
   const conditions = content.conditions
+  const unitReward = totalUnitRewardText(items)
   const reward = [
     conditions?.rewardRateMin == null
-      ? null
+      ? unitReward && `1개당 ${unitReward}`
       : `판매 금액의 ${range(conditions.rewardRateMin, conditions.rewardRateMax)}%`,
     conditions?.fixedFeeAmount && conditions.fixedFeeAmount > 0
       ? `원고료(고정 지급) ${won(conditions.fixedFeeAmount)}원`

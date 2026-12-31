@@ -15,7 +15,7 @@ import {
 } from "@/features/invite/styles"
 import type { InviteDetail } from "@/features/invite/types/invite"
 import { withSubjectParticle } from "@/features/invite/utils/formatInvite"
-import { inviteReplyValue, mmddOf } from "@/features/invite/utils/inviteView"
+import { inviteSummaryRows, mmddOf } from "@/features/invite/utils/inviteView"
 import { cn } from "@/lib/utils"
 
 /** 시안 `.steps` 한 줄 — 끝남(d) · 지금(c) · 앞으로 */
@@ -169,13 +169,7 @@ export function InviteJoinedScreen({
             </div>
           </div>
         }
-        rows={[
-          { label: "제안서", value: invite.title },
-          {
-            label: "회신 기한",
-            value: inviteReplyValue(invite),
-          },
-        ]}
+        rows={inviteSummaryRows(invite)}
       />
       <p className={inviteFineClass}>
         쇼룸 스튜디오는 PC에서 쓰기 편해요. {isThread ? "스레드는" : "요청함은"}{" "}
@@ -233,17 +227,7 @@ function InfoScreen({
         <h1 className={cn(inviteTitleClass, "mt-[18px]")}>{title}</h1>
         <p className={inviteLeadClass}>{lead}</p>
       </div>
-      {invite && (
-        <InviteSummaryCard
-          rows={[
-            { label: "제안서", value: invite.title },
-            {
-              label: "회신 기한",
-              value: inviteReplyValue(invite),
-            },
-          ]}
-        />
-      )}
+      {invite && <InviteSummaryCard rows={inviteSummaryRows(invite)} />}
       <p className={cn(inviteFineClass, "text-center")}>
         쇼룸 스튜디오에 들어오면 다른 브랜드 제안도 받을 수 있어요.
       </p>

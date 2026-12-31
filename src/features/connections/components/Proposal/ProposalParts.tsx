@@ -11,7 +11,10 @@ import type {
 } from "@/features/connections/services/proposalService"
 import { getAttachmentIcon } from "@/features/connections/utils/attachmentIcon"
 import { downloadRequestAttachment } from "@/features/connections/utils/download"
-import { formatBytes } from "@/features/connections/utils/format"
+import {
+  formatBytes,
+  formatMonthDay,
+} from "@/features/connections/utils/format"
 import { Button } from "@/components/ui/button"
 import Btn from "@/features/contracts/components/shared/Btn"
 import { cn } from "@/lib/utils"
@@ -78,7 +81,14 @@ export function ProposalBox(props: {
       )}
     >
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] text-sz-n-500">제안서</div>
+        <div className="flex justify-between gap-2 text-[11px] text-sz-n-500">
+          <span>제안서</span>
+          {proposal.modifiedAt && (
+            <span className="tabular-nums">
+              {formatMonthDay(proposal.modifiedAt)} 수정
+            </span>
+          )}
+        </div>
         <div className="mt-0.5 truncate text-[12px] font-semibold text-sz-n-900">
           {proposal.title}
         </div>

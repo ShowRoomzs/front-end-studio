@@ -55,8 +55,12 @@ export function useThreadProposals(threadId: number, enabled: boolean) {
 export function useRespondProposal() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (params: { sendId: number; action: "accept" | "reject" }) =>
-      proposalService.respond(params.sendId, params.action),
+    mutationFn: (params: {
+      sendId: number
+      action: "accept" | "reject"
+      snapshotId: number | null
+    }) =>
+      proposalService.respond(params.sendId, params.action, params.snapshotId),
     onSuccess: () =>
       Promise.all(
         [
@@ -67,6 +71,20 @@ export function useRespondProposal() {
         ].map(key => queryClient.invalidateQueries({ queryKey: [key] }))
       ),
   })
+}
+
+/** 「제안 내용이 바뀌었어요」 뒤 새 내용 불러오기(S16b) */
+export function useReloadProposals() {
+  const queryClient = useQueryClient()
+  return () =>
+    Promise.all(
+      [
+        THREAD_QUERY_KEYS.THREAD_PROPOSALS,
+        THREAD_QUERY_KEYS.THREAD_MESSAGES,
+        CONNECTION_QUERY_KEYS.PROPOSAL_DETAIL,
+        CONNECTION_QUERY_KEYS.REQUEST_DETAIL,
+      ].map(key => queryClient.invalidateQueries({ queryKey: [key] }))
+    )
 }
 
 /** 제안서 PDF 내려받기(S15 · S19) */

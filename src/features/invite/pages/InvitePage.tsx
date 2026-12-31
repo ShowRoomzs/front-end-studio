@@ -10,7 +10,9 @@ import { cookie } from "@/common/lib/cookie"
 import { RejectedApplicationModal } from "@/features/auth/components/RejectedApplicationModal"
 import SignupPage from "@/features/auth/pages/SignupPage"
 import type { JoinRouteState } from "@/features/auth/types/join"
+import { isProposalChanged } from "@/common/utils/proposalUpdate"
 import type { LoginResult } from "@/features/auth/utils/resolveLoginResult"
+import { ChangedSheet } from "@/features/invite/components/ChangedSheet"
 import { DeclineSheet } from "@/features/invite/components/DeclineSheet"
 import { InviteLoginStep } from "@/features/invite/components/InviteLoginStep"
 import {
@@ -42,6 +44,7 @@ import { cn } from "@/lib/utils"
  *   I1 제안서(proposal) → I2 로그인(login) → 이어받기(claim) → I3 신청(apply · 스튜디오 신청서 그대로) → I4 신청 완료(applied)
  *                              ↳ 회원이 아니면 가입(join · I2b 본인 인증 → I2c 회원가입) → 이어받기 → I3(4단계 중 3단계)
  *                                                          ↘ I5 · I5a 이미 입점(joined) / 심사 중 신청에 묶임 → I4
+ *   I1e 이어받으려는 사이 제안 내용이 바뀜 → [새 내용 보기] → I1
  *   I6 [관심 없어요] 시트(전용 링크만) → I7 마감(closed)
  *
  * 서버: 조회 · [관심 없어요]는 `/v1/common/proposal-invites/{code}`(로그인 없음), 이어받기는 로그인 뒤
@@ -85,6 +88,8 @@ function InviteFlow() {
   const [takenByOther, setTakenByOther] = useState(false)
   const [declineOpen, setDeclineOpen] = useState(false)
   const [declineError, setDeclineError] = useState<string | null>(null)
+  /** 이어받으려는 사이 브랜드가 제안서를 수정함(I1e) */
+  const [changedOpen, setChangedOpen] = useState(false)
   const [rejected, setRejected] = useState<RejectedResult | null>(null)
 
   const inviteQuery = useQuery({
@@ -125,12 +130,17 @@ function InviteFlow() {
   }
 
   const claimMutation = useMutation({
-    mutationFn: () => inviteService.claim(code),
+    mutationFn: () =>
+      inviteService.claim(code, inviteQuery.data?.snapshotId ?? null),
     onSuccess: applyClaim,
     onError: error => {
       setStep("proposal")
       if (errorCode(error) === INVITE_CLAIMED_CODE) {
         setTakenByOther(true)
+        return
+      }
+      if (isProposalChanged(error)) {
+        setChangedOpen(true)
         return
       }
       toast.error("제안을 넣지 못했어요. 잠시 후 다시 시도해 주세요.")
@@ -161,6 +171,13 @@ function InviteFlow() {
       return
     }
     setStep("login")
+  }
+
+  /** I1e [새 내용 보기] → 새 내용으로 바뀐 제안서 맨 위 */
+  const viewChanged = async () => {
+    await inviteQuery.refetch()
+    setChangedOpen(false)
+    window.scrollTo(0, 0)
   }
 
   const setJoinState = (state: JoinRouteState | null) =>
@@ -341,7 +358,12 @@ function InviteFlow() {
             />
           }
           overlay={
-            declineOpen && (
+            changedOpen ? (
+              <ChangedSheet
+                loading={inviteQuery.isFetching}
+                onView={() => void viewChanged()}
+              />
+            ) : declineOpen ? (
               <DeclineSheet
                 brandName={invite.brand.name}
                 sending={declineMutation.isPending}
@@ -349,7 +371,7 @@ function InviteFlow() {
                 onCancel={() => setDeclineOpen(false)}
                 onConfirm={() => declineMutation.mutate()}
               />
-            )
+            ) : null
           }
         >
           <ProposalView invite={invite} />

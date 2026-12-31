@@ -1,4 +1,8 @@
 import { ModalShell } from "@/common/components/ModalShell/ModalShell"
+import {
+  PROPOSAL_CHANGED_TEXT,
+  PROPOSAL_CHANGED_TITLE,
+} from "@/common/utils/proposalUpdate"
 import { periodText } from "@/features/connections/components/Proposal/proposalView"
 import type { ReceivedProposal } from "@/features/connections/services/proposalService"
 import { formatMonthDay } from "@/features/connections/utils/format"
@@ -223,6 +227,36 @@ export function AcceptProposalModal(props: {
         <KeyTerms proposal={proposal} />
         {NOT_A_CONTRACT}
       </Body>
+    </ModalShell>
+  )
+}
+
+/** S16b — 수락하려는 사이 제안 내용이 바뀌었을 때. 수락하지 않았고, 새 내용을 보고 다시 답한다 */
+export function ProposalChangedModal(props: {
+  isLoading: boolean
+  onClose: () => void
+  onView: () => void
+}) {
+  const { isLoading, onClose, onView } = props
+  return (
+    <ModalShell
+      isOpen
+      title={PROPOSAL_CHANGED_TITLE}
+      width={440}
+      onClose={onClose}
+      bodyClassName="p-5"
+      footer={
+        <>
+          <Btn variant="secondary" onClick={onClose}>
+            닫기
+          </Btn>
+          <Btn variant="primary" isLoading={isLoading} onClick={onView}>
+            새 내용 보기
+          </Btn>
+        </>
+      }
+    >
+      <Body>{PROPOSAL_CHANGED_TEXT}</Body>
     </ModalShell>
   )
 }
