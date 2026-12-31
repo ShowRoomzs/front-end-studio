@@ -74,7 +74,7 @@ export default function ContractConditions(props: {
     <>
       <K3Group title="금액">
         <K3Row
-          label="고정 지급비"
+          label="원고료(고정 지급)"
           sub={
             (fixedFee.amount ?? 0) > 0
               ? `브랜드가 ${triggerLabel ?? "계약서 기재 시점에"} 직접 지급 · SHOWROOMZ는 지급을 보증하지 않아요`
@@ -149,7 +149,7 @@ export default function ContractConditions(props: {
               sample.provided
                 ? [
                     sample.composition,
-                    "계약이 성립한 날부터 3영업일 안에 브랜드가 보내요",
+                    "계약이 성립한 날부터 3영업일 내에 브랜드가 보내요",
                   ]
                     .filter(Boolean)
                     .join(" · ")

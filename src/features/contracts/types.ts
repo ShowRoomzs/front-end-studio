@@ -39,7 +39,7 @@ export type CreatorDeadlineDisplayType =
   "DEADLINE" | "MY_SIGNED" | "BOTH_SIGNED" | "SIGNED" | "PASSED" | "NONE"
 
 /**
- * 고정 지급비 지급 상태 — RECORDED_BY_BRAND는 브랜드가 버튼을 누른 사실이지 입금 사실이 아니다.
+ * 원고료(고정 지급) 지급 상태 — RECORDED_BY_BRAND는 브랜드가 버튼을 누른 사실이지 입금 사실이 아니다.
  * 플랫폼은 지급을 확인하지 않는다.
  */
 export type CreatorFixedFeePaymentState =
@@ -49,7 +49,7 @@ export type CreatorFixedFeePaymentState =
 export type CreatorSettlementTiming = "GROUP_BUY_ENDED"
 
 /**
- * 고정 지급비 지급 시점 4택(요청서 J · 12.10 · 서버 `FixedFeeTrigger` · back-end main 5fe54620) — 「계약 체결 후」
+ * 원고료(고정 지급) 지급 시점 4택(요청서 J · 12.10 · 서버 `FixedFeeTrigger` · back-end main 5fe54620) — 「계약 체결 후」
  * (CONTRACT_SIGNED)는 양측 서명이 끝나 계약이 성립한 때. 라벨은 서버 `triggerLabel`을 먼저 쓴다
  */
 export type FixedFeeTrigger =
@@ -267,7 +267,7 @@ export interface CreatorContractFixedFee {
   triggerLabel: string | null
   /** 지급 시점 정의(기-28) — 옛 배포에는 없다 */
   triggerDescription?: string | null
-  /** 지급 시점 뒤 N영업일 안에 지급 — null이면 [정책값 미정] */
+  /** 지급 시점 뒤 N영업일 내에 지급 — null이면 [정책값 미정] */
   paymentBusinessDays?: number | null
   paymentState: CreatorFixedFeePaymentState
 }

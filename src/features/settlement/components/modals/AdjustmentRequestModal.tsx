@@ -241,7 +241,7 @@ export default function AdjustmentRequestModal(props: {
       <MHint className="mt-[14px]">
         근거 자료는 요청 후 이슈에 올려 주세요 · 요청하면 정산이{" "}
         <B>전액 보류</B>되고, 차액을 먼저 지급하지 않아요 · 브랜드가 동의하면
-        바로 반영되고 <B>{policy.adjustmentDeadlineBusinessDays}영업일</B> 안에
+        바로 반영되고 <B>{policy.adjustmentDeadlineBusinessDays}영업일</B> 내에
         합의가 없으면 원래 금액으로 확정돼요
       </MHint>
     </GbModal>

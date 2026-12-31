@@ -569,7 +569,7 @@ const SETTLED: MockDetail = {
       stage: "CONFIRMED",
       amount: 948000,
       originalAmount: null,
-      note: "판매 리워드 + 고정 지급비",
+      note: "판매 리워드 + 원고료(고정 지급)",
     },
   },
   kpi: {
@@ -577,7 +577,7 @@ const SETTLED: MockDetail = {
       stage: "CONFIRMED",
       amount: 948000,
       originalAmount: null,
-      note: "판매 리워드 + 고정 지급비",
+      note: "판매 리워드 + 원고료(고정 지급)",
     },
     confirmedSales: {
       value: 5480000,
@@ -802,7 +802,7 @@ const ADJUSTING: MockDetail = {
       stage: "AFTER_AGREEMENT",
       amount: null,
       originalAmount: null,
-      note: "판매 리워드 + 고정 지급비",
+      note: "판매 리워드 + 원고료(고정 지급)",
     },
   },
   kpi: {
@@ -810,7 +810,7 @@ const ADJUSTING: MockDetail = {
       stage: "AFTER_AGREEMENT",
       amount: null,
       originalAmount: null,
-      note: "판매 리워드 + 고정 지급비",
+      note: "판매 리워드 + 원고료(고정 지급)",
     },
     confirmedSales: {
       value: 11266000,
@@ -1026,7 +1026,7 @@ const AGREED: MockDetail = {
       stage: "CONFIRMED",
       amount: 2791512,
       originalAmount: null,
-      note: "판매 리워드 + 고정 지급비 · 조정 합의 반영",
+      note: "판매 리워드 + 원고료(고정 지급) · 조정 합의 반영",
     },
   },
   kpi: {
@@ -1035,7 +1035,7 @@ const AGREED: MockDetail = {
       stage: "CONFIRMED",
       amount: 2791512,
       originalAmount: null,
-      note: "판매 리워드 + 고정 지급비 · 조정 합의 반영",
+      note: "판매 리워드 + 원고료(고정 지급) · 조정 합의 반영",
     },
   },
   sales: {
@@ -1110,7 +1110,7 @@ const COLLECTING: MockDetail = {
       stage: "AFTER_SETTLEMENT",
       amount: null,
       originalAmount: null,
-      note: "판매 리워드 + 고정 지급비",
+      note: "판매 리워드 + 원고료(고정 지급)",
     },
   },
   kpi: {
@@ -1118,7 +1118,7 @@ const COLLECTING: MockDetail = {
       stage: "AFTER_SETTLEMENT",
       amount: null,
       originalAmount: null,
-      note: "판매 리워드 + 고정 지급비",
+      note: "판매 리워드 + 원고료(고정 지급)",
     },
     confirmedSales: {
       value: 6120000,
@@ -1334,7 +1334,7 @@ const REVIEWING: MockDetail = {
       stage: "AFTER_SETTLEMENT",
       amount: null,
       originalAmount: null,
-      note: "판매 리워드 + 고정 지급비",
+      note: "판매 리워드 + 원고료(고정 지급)",
     },
   },
   kpi: {
@@ -1343,7 +1343,7 @@ const REVIEWING: MockDetail = {
       stage: "AFTER_SETTLEMENT",
       amount: null,
       originalAmount: null,
-      note: "판매 리워드 + 고정 지급비",
+      note: "판매 리워드 + 원고료(고정 지급)",
     },
   },
   reward: {
@@ -1357,7 +1357,7 @@ const REVIEWING: MockDetail = {
   recollaboration: { marketId: 5, threadId: 90 },
 }
 
-/** D1 변형 — 게시물 없음 · 분포 비공개(표본 30명 미만) · 사업자 · 고정 지급비 없음 · 1:1 스레드 없음 */
+/** D1 변형 — 게시물 없음 · 분포 비공개(표본 30명 미만) · 사업자 · 원고료(고정 지급) 없음 · 1:1 스레드 없음 */
 const SPARSE: MockDetail = {
   ...SETTLED,
   rewardBar: {

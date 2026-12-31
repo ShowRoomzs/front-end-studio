@@ -565,7 +565,7 @@ export default function SignupPage({
               title="쇼룸 스튜디오 신청을 마쳤어요"
               lead={
                 <>
-                  심사 결과는 3영업일 안에 업무 이메일로 보내 드려요.
+                  심사 결과는 3영업일 내에 업무 이메일로 보내 드려요.
                   {joinState && (
                     <>
                       <br />

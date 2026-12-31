@@ -90,8 +90,8 @@ export function AcceptExtensionModal(
           되고 그동안의 판매도{" "}
           <B className="text-sz-n-900">예상 리워드에 포함</B>돼요
           <br />· 계약의{" "}
-          <B className="text-sz-n-900">고정 지급비와 리워드율은 그대로</B>예요 —
-          연장으로 늘어나지 않아요
+          <B className="text-sz-n-900">원고료(고정 지급)와 리워드율은 그대로</B>
+          예요 — 연장으로 늘어나지 않아요
           <br />· 콘텐츠 의무를{" "}
           <B className="text-sz-n-900">이미 이행했다면 추가 의무는 없어요</B>
         </div>
@@ -473,7 +473,7 @@ export function SuspensionModal(
           {/* 지급비가 없으면(0원) 회수 문장 자체가 의미 없다 */}
           {fee !== null && fee > 0 && (
             <>
-              · 이미 받은 고정 지급비{" "}
+              · 이미 받은 원고료(고정 지급){" "}
               <B className="text-sz-n-900">
                 {won(fee)}은 SHOWROOMZ가 회수하지 않아요
               </B>{" "}

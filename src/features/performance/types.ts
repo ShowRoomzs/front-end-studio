@@ -145,7 +145,7 @@ export interface CreatorPerformanceNotice {
 export interface CreatorPerformanceMoney {
   stage: RewardStage
   amount: number | null
-  /** 판매 리워드의 원래 금액(정산 전이면 예정액) — 고정 지급비 · 합계 칸은 null */
+  /** 판매 리워드의 원래 금액(정산 전이면 예정액) — 원고료(고정 지급) · 합계 칸은 null */
   originalAmount: number | null
   note: string | null
 }

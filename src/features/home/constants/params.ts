@@ -77,7 +77,7 @@ export const GUIDE_STEPS: Array<{
   {
     title: "정산 · 지급",
     description: policy =>
-      `주문이 완료되면 ${policy.settlementReviewBusinessDays}영업일 확인 → 자동 확정 → ${policy.settlementPayoutBusinessDays}영업일 후 SHOWROOMZ가 대신 지급해요`,
+      `모든 주문 구매확정 또는 취소 · 환불 → 금액 확인 ${policy.settlementReviewBusinessDays}영업일 → 자동 확정 → ${policy.settlementPayoutBusinessDays}영업일 내 SHOWROOMZ가 대신 지급해요`,
     who: "SHOWROOMZ",
   },
 ]

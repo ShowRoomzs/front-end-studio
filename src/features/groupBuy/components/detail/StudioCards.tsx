@@ -620,7 +620,7 @@ export function TermsCard(props: {
     <K3Card title="계약 조건" aside="계약에서 상속 · 바꿀 수 없음" body="flush">
       <K3Group>
         <K3Row
-          label="고정 지급비"
+          label="원고료(고정 지급)"
           tip={
             fixedFee.amount === null
               ? undefined
@@ -809,7 +809,7 @@ export function ExtensionCard(props: { detail: Detail }) {
         </K3Row>
       </K3Group>
       <RowsFoot>
-        답하지 않으면 원래 종료일에 닫혀요 · 고정 지급비 · 리워드율은 늘지
+        답하지 않으면 원래 종료일에 닫혀요 · 원고료(고정 지급) · 리워드율은 늘지
         않아요
       </RowsFoot>
     </K3Card>
@@ -907,7 +907,7 @@ export function SettledCard(props: { detail: Detail }) {
     detail.settlement?.confirmedReward ?? detail.sales?.myReward ?? null
   /*
     서버 `settlement.totalBeforeDeduction` · `fixedFeeAmount`는 폐기(항상 null · §41-1 #14).
-    시안 rev.6은 「고정 지급비 + 판매 리워드」 합계를 그리므로 계약 고정 지급비와 확정 리워드를 더한다
+    시안 rev.6은 「원고료(고정 지급) + 판매 리워드」 합계를 그리므로 계약 원고료(고정 지급)와 확정 리워드를 더한다
   */
   const total =
     detail.settlement?.totalBeforeDeduction ??
@@ -919,7 +919,7 @@ export function SettledCard(props: { detail: Detail }) {
           label="합계"
           sub={
             fee
-              ? "공제 전 · 고정 지급비 + 판매 리워드"
+              ? "공제 전 · 원고료(고정 지급) + 판매 리워드"
               : "공제 전 · 판매 리워드"
           }
         >
@@ -927,7 +927,7 @@ export function SettledCard(props: { detail: Detail }) {
         </K3Row>
         {fee !== null && (
           <K3Row
-            label="고정 지급비"
+            label="원고료(고정 지급)"
             tip="브랜드가 직접 지급 · SHOWROOMZ를 거치지 않아요"
           >
             {won(fee)}
@@ -973,7 +973,7 @@ export function SuspendedCard(props: { detail: Detail }) {
         </K3Row>
         {fixedFee.amount !== null && fixedFee.amount > 0 && (
           <K3Row
-            label="고정 지급비"
+            label="원고료(고정 지급)"
             tip="브랜드가 직접 지급한 돈이라 SHOWROOMZ가 되돌릴 대상이 없어요"
           >
             회수 없음

@@ -25,7 +25,7 @@ import { Download } from "lucide-react"
 import { type ReactNode } from "react"
 
 /*
-  09 성과 관리 상세 오른쪽 고정 패널(K3) — 상태 문장 → 내 리워드(판매 리워드 + 고정 지급비 합산 · 세전 · 계약 기준)
+  09 성과 관리 상세 오른쪽 고정 패널(K3) — 상태 문장 → 내 리워드(판매 리워드 + 원고료(고정 지급) 합산 · 세전 · 계약 기준)
   → 진행 3단계(집계 중 → 정산 확인 → 정산 완료) → 버튼 → 이력.
   사업자 판매 리워드는 부가세 포함 금액이다(12.10 · 리워드 = 부가세 포함 2026-11-10~ · 서버 `Payout.businessType`).
   돈은 정산 행 그대로다(서버) — 확정 전에는 합계 대신 「정산 후 확정」 · 「합의 후 확정」을 그린다.
@@ -186,7 +186,7 @@ export function PerformancePanel(props: {
     )
   const fixedFeeRow = (
     <AmountRow
-      label="고정 지급비 · 브랜드 직접 지급"
+      label="원고료(고정 지급) · 브랜드 직접 지급"
       value={formatWon(reward.fixedFeeAmount)}
     />
   )
@@ -345,7 +345,7 @@ export function PerformancePanel(props: {
     fine = "수치가 확정되기 전이라 성과 보고서는 정산 완료 후 열려요"
   else
     fine =
-      "고정 지급비는 브랜드가 직접 지급해 실지급에 포함되지 않아요 · 성과 보고서 = 확정 수치를 PDF 문서로"
+      "원고료(고정 지급)는 브랜드가 직접 지급해 실지급에 포함되지 않아요 · 성과 보고서 = 확정 수치를 PDF 문서로"
 
   // ---------------------------------------------------------------- 이력(최신이 위)
 

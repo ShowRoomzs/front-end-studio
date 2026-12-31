@@ -30,7 +30,7 @@ import type { ReactNode } from "react"
   >
     <K3Card title="계약 조건" conclusion={<>판매 리워드 <Em>15%</Em></>}>
       <K3Group title="금액">
-        <K3Row label="고정 지급비" sub="브랜드가 직접 지급">1,200,000원</K3Row>
+        <K3Row label="원고료(고정 지급)" sub="브랜드가 직접 지급">1,200,000원</K3Row>
       </K3Group>
       <K3Foot>조건은 브랜드가 작성해 이 화면에서 고칠 수 없어요</K3Foot>
     </K3Card>

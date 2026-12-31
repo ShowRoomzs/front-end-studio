@@ -107,7 +107,7 @@ export function ClosureCard(props: {
             ? {
                 label: "해지 사유 · 운영팀 처리",
                 head: "성립된 계약이 공구 오픈 전에 해지됐어요",
-                sub: "공구는 생성되지 않아요 · 고정 지급비 등 당사자 간 청구는 계약서에 따라요",
+                sub: "공구는 생성되지 않아요 · 원고료(고정 지급) 등 당사자 간 청구는 계약서에 따라요",
                 rows: [
                   { label: "사유 구분", value: reason },
                   ...(closure.memo

@@ -458,7 +458,7 @@ export function buildProposalDocument(
       conditions?.fixedFeeAmount == null || conditions.fixedFeeAmount <= 0
         ? null
         : {
-            label: "고정 지급비",
+            label: "원고료(고정 지급)",
             value: `${won(conditions.fixedFeeAmount)}원`,
             sub: "판매 리워드와 별도로 드려요",
           },
@@ -506,7 +506,7 @@ export function buildProposalSummary(
       ? null
       : `판매 금액의 ${range(conditions.rewardRateMin, conditions.rewardRateMax)}%`,
     conditions?.fixedFeeAmount && conditions.fixedFeeAmount > 0
-      ? `고정 지급비 ${won(conditions.fixedFeeAmount)}원`
+      ? `원고료(고정 지급) ${won(conditions.fixedFeeAmount)}원`
       : null,
   ]
     .filter(Boolean)

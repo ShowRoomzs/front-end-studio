@@ -56,7 +56,7 @@ export function InviteAppliedScreen({
         신청을 마쳤어요
       </h1>
       <p className={inviteLeadClass}>
-        심사 결과는 영업일 3일 안에 업무 이메일로 알려 드려요.
+        심사 결과는 3영업일 내에 업무 이메일로 알려 드려요.
       </p>
 
       <ol className="border-t border-sz-n-100">

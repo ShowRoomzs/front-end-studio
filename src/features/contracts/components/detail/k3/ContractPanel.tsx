@@ -338,7 +338,7 @@ export default function ContractPanel(props: ContractPanelProps) {
         return "여기서 할 일은 없어요 · 공구가 생성되면 알림을 받고, 그때부터 공구 게시물을 작성할 수 있어요"
       case "concluded":
         return (detail.fixedFee.amount ?? 0) > 0
-          ? `고정 지급비는 ${triggerLabel ?? "계약서 기재 시점에"} 브랜드가 직접 지급해요 · SHOWROOMZ는 지급 여부를 알 수 없어요`
+          ? `원고료(고정 지급)는 ${triggerLabel ?? "계약서 기재 시점에"} 브랜드가 직접 지급해요 · SHOWROOMZ는 지급 여부를 알 수 없어요`
           : null
       case "declined":
         return "새 계약은 브랜드가 보내요"
