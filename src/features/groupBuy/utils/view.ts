@@ -140,6 +140,14 @@ export function shortProductName(name: string): string {
   return words[words.length - 1]
 }
 
+/** 여러 상품의 짧은 이름 — 줄인 이름이 겹치면(수분 크림 · 영양 크림) 어느 상품인지 모르니 전체 이름을 쓴다 */
+export function shortProductNames(names: ReadonlyArray<string>): string[] {
+  const shorts = names.map(shortProductName)
+  return shorts.map((short, index) =>
+    shorts.indexOf(short) === shorts.lastIndexOf(short) ? short : names[index]
+  )
+}
+
 /** 판매 수량 합계와 상품별 내역 — 「세럼 130 · 크림 88」 */
 export function quantityText(detail: Detail) {
   const quantities = detail.sales?.itemQuantities ?? []
@@ -149,17 +157,12 @@ export function quantityText(detail: Detail) {
       detail.items.find(product => product.productId === item.productId)
         ?.productName ?? "상품"
   )
-  const shortNames = names.map(shortProductName)
+  const shortNames = shortProductNames(names)
   const breakdown = quantities
-    .map((item, index) => {
-      // 줄인 이름이 겹치면(수분 크림 · 영양 크림) 어느 상품인지 모르니 전체 이름을 쓴다
-      const short = shortNames[index]
-      const name =
-        shortNames.indexOf(short) === shortNames.lastIndexOf(short)
-          ? short
-          : names[index]
-      return `${name} ${item.quantity.toLocaleString("ko-KR")}`
-    })
+    .map(
+      (item, index) =>
+        `${shortNames[index]} ${item.quantity.toLocaleString("ko-KR")}`
+    )
     .join(" · ")
   return { total, breakdown }
 }

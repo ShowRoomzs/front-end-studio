@@ -87,7 +87,7 @@ export default function DraftCard(props: {
           <Foot
             tone="note"
             action={
-              // 게시 기한이 지났거나 의무가 끝난 계약은 다시 보낼 수 없다(서버도 409)
+              // 공구가 종료됐거나 의무가 끝난 계약은 다시 보낼 수 없다(서버도 409)
               contract.canSend && (
                 <Btn
                   variant="secondary"

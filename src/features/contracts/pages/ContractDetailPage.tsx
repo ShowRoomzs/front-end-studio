@@ -40,6 +40,8 @@ import {
 import { withDevScenario } from "@/features/contracts/utils/devFill"
 import { formatMonthDay } from "@/features/contracts/utils/format"
 import { toneToVariant } from "@/features/contracts/utils/statusBadge"
+import { parseServerDateTime } from "@/common/utils/formatDate"
+import { useGetCreatorGroupBuyDetail } from "@/features/groupBuy/hooks/useCreatorGroupBuy"
 import dayjs from "dayjs"
 import { useCallback, useMemo, useState } from "react"
 import {
@@ -48,6 +50,9 @@ import {
   useParams as useRouteParams,
   useSearchParams,
 } from "react-router-dom"
+
+/** 공구 상태만 읽으므로 목록 조건은 넘기지 않는다(고정 객체 — 조회 키가 바뀌지 않게) */
+const GROUP_BUY_NAV = {}
 
 /**
  * 받은 계약 상세(시안 06 rev.12 · K3) — 왼쪽 카드(브랜드 해지 요청 · 종결 사유 · 계약 문서 · 계약 조건 · 초안 승인 기록)
@@ -152,8 +157,13 @@ export default function ContractDetailPage() {
     [navigate]
   )
 
-  // [공구 관리 열기] — 체결 시 자동 생성된 공구 상세로 간다(GNB #4 공구 관리)
+  // [공구 관리에서 보기 ↗] — 체결 시 자동 생성된 공구 상세로 간다(GNB #4 공구 관리)
   const groupBuyId = detail?.groupBuy.groupBuyId ?? null
+  // 「공구 상태」 한 줄(rev.29) — 계약 응답에는 공구 상태가 없어 공구 상세에서 읽는다. 실패하면 줄을 숨긴다
+  const { data: groupBuyData } = useGetCreatorGroupBuyDetail(
+    groupBuyId ?? 0,
+    GROUP_BUY_NAV
+  )
   const openGroupBuy = useCallback(() => {
     if (groupBuyId !== null) {
       navigate(`/group-buy/${groupBuyId}`)
@@ -261,12 +271,12 @@ export default function ContractDetailPage() {
       : null
   // 초안 승인 기록 · [초안 보내기](S6 · Z-5) — 사전 검수 「있음」인 체결 계약
   const showDrafts = view === "concluded" && detail.content.preReview === true
-  // [초안 보내기]는 게시 기한까지(Z-4 「체결 ~ 게시 기한」) · 해지 검토 중에는 없다(S6r)
+  // [초안 보내기]는 공구가 종료될 때까지(12.31) · 해지 검토 중에는 없다(S6r)
   const draftOpen =
     showDrafts &&
     !termination &&
-    (!detail.content.dueDate ||
-      dayjs().format("YYYY-MM-DD") <= detail.content.dueDate)
+    (!detail.period.endAt ||
+      dayjs().isBefore(parseServerDateTime(detail.period.endAt)))
 
   return (
     <>
@@ -282,7 +292,6 @@ export default function ContractDetailPage() {
           </h1>
           <p className="mt-0.5 text-[12px] tabular-nums text-sz-n-600">
             {detail.brand.name} · {detail.contractNumber} · {headerEvent}
-            {termination && " · 해지 요청 검토 중"}
           </p>
         </div>
         <RecordNav
@@ -305,6 +314,7 @@ export default function ContractDetailPage() {
             detail={detail}
             view={view}
             myName={myName}
+            groupBuy={groupBuyData?.groupBuy}
             isResending={isResending}
             resendBlocked={resendBlocked}
             onRequestResend={handleResend}
@@ -323,7 +333,7 @@ export default function ContractDetailPage() {
         {isClosed ? (
           <>
             <ClosureCard detail={detail} view={view} />
-            <ClosedConditions detail={detail} />
+            <ClosedConditions detail={detail} view={view} />
           </>
         ) : (
           <>

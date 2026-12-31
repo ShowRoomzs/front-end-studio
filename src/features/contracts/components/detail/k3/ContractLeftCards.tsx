@@ -23,7 +23,7 @@ import {
   monthDayWeekTime,
 } from "@/features/contracts/utils/format"
 import { useQuery } from "@tanstack/react-query"
-import { ChevronDown, Download } from "lucide-react"
+import { Download } from "lucide-react"
 import type { ReactNode } from "react"
 
 /** 카드 머리 회색 소제목(시안 `.ck-gt`) */
@@ -37,7 +37,7 @@ function CardLabel(props: { children: ReactNode }) {
 
 /**
  * 종결 사유(시안 06 S7 · S8 · S9 · S10 `.ck-reason`) — 결론 문장(16/600) · 보조 한 줄 · 사유 행.
- * 만료는 누구 탓이 아님을 먼저 말한다. 사유를 맨 위에 두고 조건은 아래에서 접는다.
+ * 만료는 누구 탓이 아님을 먼저 말한다. 사유를 맨 위에 두고 조건은 아래에 펼쳐 둔다(rev.30).
  */
 export function ClosureCard(props: {
   detail: CreatorContractDetailResponse
@@ -69,7 +69,7 @@ export function ClosureCard(props: {
       : view === "expired"
         ? {
             label: "만료 정보",
-            head: "서명 기한이 지나 자동으로 끝났어요",
+            head: "서명 기한이 지나 자동으로 종료됐어요",
             sub: "누가 거절한 건 아니에요 · 브랜드가 같은 조건으로 다시 보낼 수 있어요",
             rows: [
               {
@@ -90,7 +90,7 @@ export function ClosureCard(props: {
               head: bySeller
                 ? "브랜드가 계약을 철회했어요"
                 : "운영팀이 계약을 취소했어요",
-              sub: "내 서명 전에 끝났어요 · 내가 할 조치는 없어요",
+              sub: "내 서명 전에 종료됐어요 · 내가 할 조치는 없어요",
               rows: [
                 { label: "사유 구분", value: reason },
                 ...(closure.memo
@@ -107,7 +107,7 @@ export function ClosureCard(props: {
             ? {
                 label: "해지 사유 · 운영팀 처리",
                 head: "성립된 계약이 공구 오픈 전에 해지됐어요",
-                sub: "공구는 생성되지 않아요 · 원고료(고정 지급) 등 당사자 간 청구는 계약서에 따라요",
+                sub: "공구는 열리지 않아요",
                 rows: [
                   { label: "사유 구분", value: reason },
                   ...(closure.memo
@@ -140,34 +140,25 @@ export function ClosureCard(props: {
   )
 }
 
-/**
- * 종결된 계약의 조건(시안 `.ck-acc`) — 읽기 전용 · 기본 접힘. 펼치면 진행 중 계약과 같은 행.
- */
+/** 종료된 계약의 조건 카드 아래 회색 한 줄(시안 06 S7 ~ S10) */
+const CLOSED_FOOT: Partial<Record<CreatorViewState, string>> = {
+  declined: "거절된 계약 · 읽기 전용",
+  expired: "만료된 계약 · 읽기 전용",
+  canceled: "취소된 계약 · 읽기 전용",
+  terminated: "해지된 계약 · 읽기 전용",
+}
+
+/** 종료된 계약의 조건 — 진행 중 계약과 같은 행을 접지 않고 읽기 전용으로 펼친다(rev.30). */
 export function ClosedConditions(props: {
   detail: CreatorContractDetailResponse
+  view: CreatorViewState
 }) {
-  const { detail } = props
+  const { detail, view } = props
   return (
-    <details className="group overflow-hidden rounded-[8px] border border-sz-n-200 bg-white">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-[18px] py-3.5 hover:bg-sz-n-50 [&::-webkit-details-marker]:hidden">
-        <span className="text-[13px] font-semibold text-sz-n-900">
-          계약 조건
-        </span>
-        <span className="text-[12px] text-sz-n-500">
-          종료된 계약 · 읽기 전용
-        </span>
-        <ChevronDown
-          aria-hidden="true"
-          className="ml-auto size-4 text-sz-n-400 transition-transform group-open:rotate-180"
-        />
-      </summary>
-      <div className="border-t border-sz-n-100 pb-2">
-        <div className="px-[18px] pt-3 text-[12px] text-sz-n-500">
-          {detail.brand.name}가 보낸 조건 그대로 · 지급된 금액 없음
-        </div>
-        <ContractConditions detail={detail} />
-      </div>
-    </details>
+    <section className="rounded-[8px] border border-sz-n-200 bg-white">
+      <ContractConditions detail={detail} closed />
+      <K3Foot>{CLOSED_FOOT[view] ?? "종료된 계약 · 읽기 전용"}</K3Foot>
+    </section>
   )
 }
 

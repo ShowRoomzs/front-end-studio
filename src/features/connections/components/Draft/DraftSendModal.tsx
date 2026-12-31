@@ -19,7 +19,6 @@ import {
 } from "@/features/connections/utils/attachmentIcon"
 import {
   formatBytes,
-  formatDeadline,
   formatMonthDayWeekday,
 } from "@/features/connections/utils/format"
 import Btn from "@/features/contracts/components/shared/Btn"
@@ -68,13 +67,13 @@ function Label(props: {
   )
 }
 
-/** 「○○ 브랜드 · CTR-… · 사전 검수 있음 · 게시 기한 08.31 (월)」 */
+/** 「○○ 브랜드 · CTR-… · 사전 검수 있음 · 공동구매 종료 08.31 (월)」 */
 function contractSub(contract: DraftContract) {
   return [
     contract.brandName,
     contract.contractNumber,
     "사전 검수 있음",
-    contract.dueDate && `게시 기한 ${formatMonthDayWeekday(contract.dueDate)}`,
+    contract.endAt && `공동구매 종료 ${formatMonthDayWeekday(contract.endAt)}`,
   ]
     .filter(Boolean)
     .join(" · ")
@@ -412,9 +411,6 @@ export default function DraftSendModal(props: {
           {contract?.brandName ?? "브랜드"}에게 알림이 가요. 브랜드는{" "}
           <b>받은 날 다음 영업일부터 3영업일</b> 내에 승인하거나 수정을
           요청해요. 그때까지 회신이 없으면 승인된 것으로 처리돼요.
-          {contract?.dueDate && (
-            <> 게시 기한은 {formatDeadline(contract.dueDate)}이에요.</>
-          )}
         </p>
       </ModalShell>
 

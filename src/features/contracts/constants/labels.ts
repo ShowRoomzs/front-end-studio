@@ -49,6 +49,7 @@ export const EVENT_LABEL: Record<ContractEventType, string> = {
   TERMINATION_REQUEST_WITHDRAWN: "해지 요청 철회",
   TERMINATED: "계약 해지 · 양측 동의 확인",
   DRAFT_APPROVAL_RECORDED: "초안 승인",
+  GROUP_BUY_OPENED: "공구 시작 · 게시물 공개",
   DELETED: "삭제",
 }
 
@@ -68,29 +69,19 @@ export const HISTORY_TONE: Partial<Record<ContractEventType, HistoryDotTone>> =
     DECLINED: "danger",
   }
 
-/** 「내 서명 기한」 열 — 서버는 표시 종류만 내리고 문구는 여기서 고른다(§27 설계서 2-2) */
-export const DEADLINE_TEXT: Record<
+/**
+ * 목록 「다음 할 일」 열(시안 06 S1 rev.30 · AK-133) — 서버는 표시 종류만 내리고 문구는 여기서 고른다.
+ * 해지 요청 · 원고료 지급 기한은 `utils/nextTodo.ts`가 먼저 본다. 「서명 완료」(SIGNED)는 할 일이 없어 「—」.
+ */
+export const NEXT_TODO_TEXT: Record<
   Exclude<CreatorDeadlineDisplayType, "DEADLINE">,
   string
 > = {
-  MY_SIGNED: "내 서명 완료",
+  MY_SIGNED: "브랜드 서명 대기",
   BOTH_SIGNED: "양측 서명 완료",
-  SIGNED: "서명 완료",
+  SIGNED: "—",
   PASSED: "기한 지남",
   NONE: "—",
-}
-
-/**
- * 원고료(고정 지급) 지급 시점의 정의(기-28 · 시안 rev.5 머리 규칙) — 「(= …)」 괄호로 붙인다.
- * 시안이 정의 문구를 정한 값만 둔다. 나머지는 서버 `fixedFee.triggerDescription`을 쓴다.
- * 「계약 체결 후」 정의는 파트너센터 08 rev.14 · 요청서 J-3과 같은 말.
- */
-export const FIXED_FEE_TRIGGER_DEFINITION: Partial<
-  Record<FixedFeeTrigger, string>
-> = {
-  CONTRACT_SIGNED: "양측 서명이 완료돼 계약이 성립한 날",
-  POST_REGISTERED: "운영팀 오픈 승인 후 게시물이 노출된 시점",
-  GROUP_BUY_ENDED: "공구 종료(중단 포함)",
 }
 
 /**
@@ -104,6 +95,14 @@ export const FIXED_FEE_TRIGGER_LABEL: Record<FixedFeeTrigger, string> = {
   SETTLEMENT_COMPLETED: "정산 완료 후",
 }
 
+/** 원고료 받을 날(시안 06 S6b) 보조 문장 — 「게시물이 공개된 08.24부터 7영업일이에요」 */
+export const FIXED_FEE_BASE_TEXT: Record<FixedFeeTrigger, string> = {
+  CONTRACT_SIGNED: "계약이 성립한",
+  POST_REGISTERED: "게시물이 공개된",
+  GROUP_BUY_ENDED: "공구가 종료된",
+  SETTLEMENT_COMPLETED: "정산이 완료된",
+}
+
 /** 지급 시점 라벨 — 서버 라벨 → 4택 라벨 → null */
 export function fixedFeeTriggerLabel(fee: {
   trigger: FixedFeeTrigger | null
@@ -113,4 +112,12 @@ export function fixedFeeTriggerLabel(fee: {
     fee.triggerLabel ??
     (fee.trigger ? (FIXED_FEE_TRIGGER_LABEL[fee.trigger] ?? null) : null)
   )
+}
+
+/** 「정산」 줄 ⓘ — 계약 상세 · 공구 상세가 같은 글을 쓴다(12.31 · AK-127) */
+export function settlementFlowText(policy: {
+  settlementReviewBusinessDays: number
+  settlementPayoutBusinessDays: number
+}): string {
+  return `모든 주문 구매확정 또는 취소 · 환불 → 금액 확인 ${policy.settlementReviewBusinessDays}영업일 → 자동 확정 → ${policy.settlementPayoutBusinessDays}영업일 내 지급`
 }
