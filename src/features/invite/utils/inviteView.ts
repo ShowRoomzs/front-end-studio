@@ -150,7 +150,7 @@ function buildRows(
       snapshot.priceNegotiable ? " · 협의 가능" : ""
     ),
     ...keyRow(
-      "고정 지급비",
+      "원고료(고정 지급)",
       conditions.fixedFeeAmount ? won(conditions.fixedFeeAmount) : null,
       " · 판매 리워드와 별도"
     ),

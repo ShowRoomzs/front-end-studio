@@ -9,7 +9,7 @@ const won = (n: number | null) =>
 
 /**
  * I1 · I6 뒤 — 제안서 전체(머리 · 1 ~ 8). 내용은 파트너센터 03a 제안 P3a와 같다(서버 보낸 때 사본).
- * 시안 `.pl` 값을 그대로 쓴다(섹션 사이 8px 회색 띠 · 왼쪽 84px 이름 칸).
+ * 시안 `.pl` 값을 그대로 쓴다(섹션 사이 8px 회색 띠 · 왼쪽 102px 이름 칸).
  * 특장점을 쓴 상품이 없으면 「2 상품 소개」는 빠진다(파트너센터 문서와 같음).
  */
 export function ProposalView({ invite }: { invite: InviteDetail }) {
@@ -122,11 +122,11 @@ function Paragraph({ children }: { children: ReactNode }) {
   )
 }
 
-/** 시안 `.ph-kv` — 이름 84px + 값 */
+/** 시안 `.ph-kv` — 이름 102px + 값 */
 function Rows({ rows, className }: { rows: InviteRow[]; className?: string }) {
   return (
     <dl
-      className={`grid grid-cols-[84px_1fr] gap-3 text-[12.5px] leading-[1.6] ${className ?? ""}`}
+      className={`grid grid-cols-[102px_1fr] gap-3 text-[12.5px] leading-[1.6] ${className ?? ""}`}
     >
       {rows.map(row => (
         <div key={row.label} className="contents">

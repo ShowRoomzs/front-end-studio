@@ -34,7 +34,7 @@ function Kv(props: { rows: Array<ProposalKv> }) {
       <tbody>
         {props.rows.map(row => (
           <tr key={row.label}>
-            <th className="w-[104px] border-b border-[#DCE2F8] bg-[#EEF1FC] px-3 py-[4.5px] text-left align-middle text-[11.5px] font-semibold text-[#2E48B0]">
+            <th className="w-[122px] border-b border-[#DCE2F8] bg-[#EEF1FC] px-3 py-[4.5px] text-left align-middle text-[11.5px] font-semibold text-[#2E48B0]">
               {row.label}
             </th>
             <td className="border-b border-sz-n-200 px-3 py-[4.5px] align-middle text-[12px] leading-[1.55] font-medium">

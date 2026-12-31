@@ -10,7 +10,7 @@ import type { CreatorBusinessType } from "@/features/basicInfo/types"
 
 /**
  * 오른쪽 「정산은 이렇게 진행됩니다」 — 절차 설명만, 금액은 없다(정산 관리가 단일 소스 · 50 설계서 5-1).
- * 세금 줄만 사업자 구분(+ 12.10 과세유형)으로 갈린다. 확인 기간 · 지급 영업일(기-10 「자동 확정일 + N영업일」)은 공용 정책값 API(BE 58 6-1).
+ * 세금 줄만 사업자 구분(+ 12.10 과세유형)으로 갈린다. 확인 기간 · 지급 영업일(기-10 「자동 확정 후 N영업일 내」 · 12.31 AK-127)은 공용 정책값 API(BE 58 6-1).
  * 12.10 — 원천징수의무자는 브랜드(SHOWROOMZ는 위임받아 계산 · 입금) · 신고 · 납부는 브랜드가 한다(12.28 · AK-40).
  */
 export default function SettlementGuideCard(props: {
@@ -26,8 +26,8 @@ export default function SettlementGuideCard(props: {
           label="확정 시점"
           sub="확인 기간에 금액이 맞지 않으면 정산 조정을 요청할 수 있어요."
         >
-          주문 완료 후 {policy.settlementReviewBusinessDays}영업일 확인 → 자동
-          확정
+          모든 주문 구매확정 또는 취소 · 환불 → 금액 확인{" "}
+          {policy.settlementReviewBusinessDays}영업일 → 자동 확정
         </KvRow>
         <KvRow
           label="지급"
@@ -38,7 +38,7 @@ export default function SettlementGuideCard(props: {
             </>
           }
         >
-          자동 확정일 + {policy.settlementPayoutBusinessDays}영업일
+          자동 확정 후 {policy.settlementPayoutBusinessDays}영업일 내
         </KvRow>
         {props.businessType === "INDIVIDUAL" ? (
           <KvRow
@@ -53,7 +53,7 @@ export default function SettlementGuideCard(props: {
             sub={
               <>
                 리워드가 <b>입금된 날</b> 발급하고, 파일은 <b>5일 안에</b> 올려
-                주세요 — 브랜드가 2영업일 안에 확인하고, 지나면 자동으로
+                주세요 — 브랜드가 2영업일 내에 확인하고, 지나면 자동으로
                 확인돼요.
               </>
             }
@@ -69,7 +69,7 @@ export default function SettlementGuideCard(props: {
           </KvRow>
         )}
         <KvRow
-          label="고정 지급비"
+          label="원고료(고정 지급)"
           sub={
             <>
               계약서 기준이고 <b>정산에 포함되지 않아요</b>.

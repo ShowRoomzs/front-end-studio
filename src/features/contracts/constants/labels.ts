@@ -41,7 +41,7 @@ export const EVENT_LABEL: Record<ContractEventType, string> = {
   DECLINED: "내가 거절",
   EXPIRED: "서명 기한이 지나 만료",
   CANCELED: "계약 취소",
-  FIXED_FEE_PAID: "고정 지급비 지급 완료 기록 · 브랜드",
+  FIXED_FEE_PAID: "원고료(고정 지급) 지급 완료 기록 · 브랜드",
   GROUP_BUY_CREATED: "공구 생성",
   // 1021 신설 — 시안 S10 이력 문구
   ESTABLISHED: "양측 서명 완료 · 계약 성립",
@@ -81,7 +81,7 @@ export const DEADLINE_TEXT: Record<
 }
 
 /**
- * 고정 지급비 지급 시점의 정의(기-28 · 시안 rev.5 머리 규칙) — 「(= …)」 괄호로 붙인다.
+ * 원고료(고정 지급) 지급 시점의 정의(기-28 · 시안 rev.5 머리 규칙) — 「(= …)」 괄호로 붙인다.
  * 시안이 정의 문구를 정한 값만 둔다. 나머지는 서버 `fixedFee.triggerDescription`을 쓴다.
  * 「계약 체결 후」 정의는 파트너센터 08 rev.14 · 요청서 J-3과 같은 말.
  */
@@ -94,7 +94,7 @@ export const FIXED_FEE_TRIGGER_DEFINITION: Partial<
 }
 
 /**
- * 고정 지급비 지급 시점 4택 라벨(요청서 J · 계약서 제7조②) — 서버 `triggerLabel`이 없을 때만 쓴다.
+ * 원고료(고정 지급) 지급 시점 4택 라벨(요청서 J · 계약서 제7조②) — 서버 `triggerLabel`이 없을 때만 쓴다.
  * 「브랜드가 {라벨} 직접 지급」 보조 문구에 그대로 들어간다(J-5).
  */
 export const FIXED_FEE_TRIGGER_LABEL: Record<FixedFeeTrigger, string> = {

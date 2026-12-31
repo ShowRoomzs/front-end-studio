@@ -69,7 +69,7 @@ export default function DeclineModal(props: DeclineModalProps) {
           {detail.brand.name}
         </TermRow>
         <TermRow
-          label="고정 지급비"
+          label="원고료(고정 지급)"
           labelWidth={96}
           className="py-2 tabular-nums"
         >

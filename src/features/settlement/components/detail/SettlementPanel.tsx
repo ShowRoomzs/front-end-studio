@@ -560,7 +560,7 @@ export default function SettlementPanel(props: {
     if (paid) {
       return detail.withholding && !detail.withholding.receiptAvailable
         ? "원천징수영수증을 만드는 중이에요 · 잠시 후 다운로드할 수 있어요"
-        : "고정 지급비는 브랜드가 직접 지급해 여기 포함되지 않아요"
+        : "원고료(고정 지급)는 브랜드가 직접 지급해 여기 포함되지 않아요"
     }
     return "원천징수영수증은 지급이 완료되면 발급돼요"
   })()

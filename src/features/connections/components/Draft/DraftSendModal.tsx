@@ -410,7 +410,7 @@ export default function DraftSendModal(props: {
         <p className="mt-3 text-[11px] leading-[1.6] text-sz-n-500 [&_b]:font-semibold [&_b]:text-sz-n-700">
           보내면 이 스레드에 초안 카드가 올라가고{" "}
           {contract?.brandName ?? "브랜드"}에게 알림이 가요. 브랜드는{" "}
-          <b>받은 날 다음 영업일부터 3영업일</b> 안에 승인하거나 수정을
+          <b>받은 날 다음 영업일부터 3영업일</b> 내에 승인하거나 수정을
           요청해요. 그때까지 회신이 없으면 승인된 것으로 처리돼요.
           {contract?.dueDate && (
             <> 게시 기한은 {formatDeadline(contract.dueDate)}이에요.</>

@@ -236,7 +236,8 @@ export function AmountCard({ detail }: Props) {
     )
   ) : reviewing ? (
     <>
-      주문이 모두 완료돼 <Em>{formatWon(b.rewardAmount)}</Em>으로 확정됐어요 ·{" "}
+      모든 주문이 구매확정되거나 취소 · 환불돼{" "}
+      <Em>{formatWon(b.rewardAmount)}</Em>으로 확정됐어요 ·{" "}
       {business ? "원천징수 없이 받아요" : "원천징수만 빠져요"}
     </>
   ) : adjusting ? (
