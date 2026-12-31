@@ -1,3 +1,4 @@
+import type { TaxType } from "@/common/constants/taxType"
 import { statusText } from "@/common/utils/statusText"
 import {
   InfoTip,
@@ -8,13 +9,23 @@ import {
 } from "@/common/components/DetailLayout/DetailLayout"
 import WarnBox from "@/common/components/WarnBox/WarnBox"
 import { usePolicyValues } from "@/common/hooks/usePolicyValues"
+import {
+  isRateReward,
+  rewardLabel,
+  rewardText,
+  unitRewardText,
+} from "@/common/utils/reward"
+import { settlementFlowText } from "@/features/contracts/constants/labels"
 import { formatPercent } from "@/features/contracts/utils/format"
 import type {
   CreatorContractContent,
   CreatorContractTerminationRequested,
   EvidenceType,
 } from "@/features/contracts/types"
-import { EVIDENCE_ROW } from "@/features/contracts/utils/evidence"
+import {
+  EVIDENCE_ROW,
+  evidenceValue,
+} from "@/features/contracts/utils/evidence"
 import { GbBadge } from "@/features/groupBuy/components/shared/GbParts"
 import {
   EMERGENCY_REASON_LABEL,
@@ -310,9 +321,10 @@ function NotReady() {
   return <span className="text-sz-n-400">준비 중</span>
 }
 
-/** 상품 — 오픈 전(B1~B4). 공구가 · 리워드율 · 개당 리워드는 계약 확정값 */
+/** 상품 — 오픈 전(B1~B4). 공구가 · 1개당 리워드는 계약 확정값. 리워드율로 서명한 계약만 율 칸이 있다(rev.19) */
 export function ItemsCard(props: { detail: Detail }) {
   const { items, timeline } = props.detail
+  const byRate = items.some(isRateReward)
   return (
     <K3Card title="상품">
       <table className="w-full border-collapse text-[13px]">
@@ -320,13 +332,17 @@ export function ItemsCard(props: { detail: Detail }) {
           <tr>
             <th className={cn(TH, "text-left")}>상품</th>
             <th className={cn(TH, R)}>공구가</th>
-            <th className={cn(TH, R)}>리워드율</th>
-            <th className={cn(TH, R)}>개당 리워드</th>
+            {byRate && <th className={cn(TH, R)}>리워드율</th>}
+            <th className={cn(TH, R)}>1개당 리워드</th>
           </tr>
         </thead>
         <tbody>
           {items.map((item, index) => (
-            <ItemRows key={`${item.productId ?? "x"}-${index}`} item={item} />
+            <ItemRows
+              key={`${item.productId ?? "x"}-${index}`}
+              item={item}
+              byRate={byRate}
+            />
           ))}
         </tbody>
       </table>
@@ -335,9 +351,9 @@ export function ItemsCard(props: { detail: Detail }) {
   )
 }
 
-/** 상품 행 + 옵션 행 — 옵션 리워드는 옵션 판매가(공구가 + 옵션가) 기준이라 옵션마다 다를 수 있다(BE 11-15) */
-function ItemRows(props: { item: Detail["items"][number] }) {
-  const { item } = props
+/** 상품 행 + 옵션 행 — 1개당 리워드는 옵션마다 다를 수 있다 */
+function ItemRows(props: { item: Detail["items"][number]; byRate: boolean }) {
+  const { item, byRate } = props
   const options = (item.options ?? []).filter(
     option => option.variantName !== null
   )
@@ -351,9 +367,15 @@ function ItemRows(props: { item: Detail["items"][number] }) {
           )}
         </td>
         <td className={cn(TD, R)}>{won(item.groupBuyPrice)}</td>
-        <td className={cn(TD, R)}>{formatPercent(item.myRewardRate)}</td>
+        {byRate && (
+          <td className={cn(TD, R)}>{formatPercent(item.myRewardRate)}</td>
+        )}
         <td className={cn(TD, R)}>
-          <b className="font-semibold text-sz-n-900">{won(item.unitReward)}</b>
+          <b className="font-semibold text-sz-n-900">
+            {item.unitReward !== null
+              ? won(item.unitReward)
+              : (unitRewardText(item) ?? "—")}
+          </b>
         </td>
       </tr>
       {options.map((option, index) => (
@@ -364,9 +386,11 @@ function ItemRows(props: { item: Detail["items"][number] }) {
           <td className={cn(TD, R, "text-[12px] text-sz-n-500")}>
             {won(option.salePrice)}
           </td>
-          <td className={cn(TD, R, "text-[12px] text-sz-n-500")}>
-            {formatPercent(item.myRewardRate)}
-          </td>
+          {byRate && (
+            <td className={cn(TD, R, "text-[12px] text-sz-n-500")}>
+              {formatPercent(item.myRewardRate)}
+            </td>
+          )}
           <td className={cn(TD, R, "text-[12px] text-sz-n-600")}>
             {won(option.unitReward ?? item.unitReward)}
           </td>
@@ -403,7 +427,7 @@ export function ItemSalesCard(props: { detail: Detail; basis: SalesBasis }) {
           <tr>
             <th className={cn(TH, "text-left")}>상품</th>
             <th className={cn(TH, R)}>공구가</th>
-            <th className={cn(TH, R)}>리워드율</th>
+            <th className={cn(TH, R)}>{rewardLabel(items)}</th>
             <th className={cn(TH, R)}>판매 수량</th>
             <th className={cn(TH, R)}>판매 금액</th>
             <th className={cn(TH, R)}>{REWARD_HEAD[basis]}</th>
@@ -424,9 +448,7 @@ export function ItemSalesCard(props: { detail: Detail; basis: SalesBasis }) {
                   )}
                 </td>
                 <td className={cn(TD, R)}>{won(item.groupBuyPrice)}</td>
-                <td className={cn(TD, R)}>
-                  {formatPercent(item.myRewardRate)}
-                </td>
+                <td className={cn(TD, R)}>{rewardText(item) ?? "—"}</td>
                 <td className={cn(TD, R)}>
                   {row.quantity === null ? "—" : `${num(row.quantity)}개`}
                 </td>
@@ -591,8 +613,11 @@ export function SalesSummaryCard(props: { detail: Detail; basis: SalesBasis }) {
 
 /** 계약 상세에서 가져온 값 — 공구 응답에는 세금 · 콘텐츠 의무가 없다 */
 export interface ContractTerms {
-  /** 증빙 유형 — 06 세금 행과 같은 말(비사업자 2.2% / 세금계산서 발행 / 현금영수증 발급) */
+  /** 증빙 유형 — 06 리워드 세금 행과 같은 말(비사업자 · 원천징수 2.2% 등) */
   evidence: EvidenceType | null
+  taxType: TaxType | null
+  /** 원고료 지급 시점 뒤 N영업일 — 모르면 null */
+  fixedFeeBusinessDays: number | null
   content: CreatorContractContent
 }
 
@@ -624,26 +649,23 @@ export function TermsCard(props: {
           tip={
             fixedFee.amount === null
               ? undefined
-              : `${fixedFee.triggerLabel ? `${fixedFee.triggerLabel} ` : ""}브랜드가 직접 지급 · SHOWROOMZ는 지급을 보증하지 않아요`
+              : `${fixedFee.triggerLabel ? `${fixedFee.triggerLabel} ` : ""}${terms?.fixedFeeBusinessDays ? `${terms.fixedFeeBusinessDays}영업일 내에 ` : ""}브랜드가 직접 지급 · SHOWROOMZ는 지급을 보증하지 않아요`
           }
         >
           {fixedFee.amount === null ? "없음" : won(fixedFee.amount)}
         </K3Row>
         <K3Row
-          label="세금"
+          label="리워드 세금"
           tip={terms?.evidence ? EVIDENCE_ROW[terms.evidence].tip : undefined}
         >
           {terms
             ? terms.evidence
-              ? EVIDENCE_ROW[terms.evidence].value
+              ? evidenceValue(terms.evidence, terms.taxType)
               : "—"
             : pending}
         </K3Row>
-        <K3Row
-          label="정산"
-          tip={`주문 완료 → ${policy.settlementReviewBusinessDays}영업일 확인 → 자동 확정 → ${policy.settlementPayoutBusinessDays}영업일 후 지급`}
-        >
-          확정 후 {policy.settlementPayoutBusinessDays}영업일
+        <K3Row label="정산" tip={settlementFlowText(policy)}>
+          확정 후 {policy.settlementPayoutBusinessDays}영업일 내 지급
         </K3Row>
         {/* rev.6 ④ — 콘텐츠 의무는 플랫폼이 세지 않는다. 계약서 값만 참고로 */}
         <K3Row
@@ -785,7 +807,7 @@ export function TerminationRequestCard(props: {
 }
 
 export function ExtensionCard(props: { detail: Detail }) {
-  const { extension, brand } = props.detail
+  const { extension, brand, items } = props.detail
   if (!extension) {
     return null
   }
@@ -809,8 +831,9 @@ export function ExtensionCard(props: { detail: Detail }) {
         </K3Row>
       </K3Group>
       <RowsFoot>
-        답하지 않으면 원래 종료일에 닫혀요 · 원고료(고정 지급) · 리워드율은 늘지
-        않아요
+        답하지 않으면 원래 종료일에 닫혀요 · 원고료(고정 지급) ·{" "}
+        {rewardLabel(items)}
+        {items.some(isRateReward) ? "은" : "는"} 늘지 않아요
       </RowsFoot>
     </K3Card>
   )

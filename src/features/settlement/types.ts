@@ -261,8 +261,16 @@ export interface AmountCount {
 
 export interface ProductRate {
   productName: string
-  /** 퍼센트(12.0) */
-  rate: number
+  /** 퍼센트(12.0) — 12.31 뒤 1개당 금액으로 서명한 계약은 null일 수 있다 */
+  rate: number | null
+}
+
+/** 1개당 리워드 × 확정 수량 한 줄(12.31 · AK-115) — 서버 확정 전 가정 이름 */
+export interface SettlementUnitReward {
+  /** 상품명(옵션마다 다르면 옵션명까지) */
+  productName: string
+  unitReward: number
+  quantity: number
 }
 
 /** 분해 — 브랜드 축 상단(확정 거래액까지) + 인플루언서 축 */
@@ -275,6 +283,8 @@ export interface SettlementBreakdown {
   rewardRateLabel: string | null
   /** 「상품별」일 때 주석 */
   rewardRates: Array<ProductRate>
+  /** 1개당 금액으로 서명한 계약의 정산만 — 지금 서버에는 없다(이름은 확정 전) */
+  unitRewards?: Array<SettlementUnitReward>
   /** 합의로 바뀌면 rewardAmount와 다르다 */
   originalRewardAmount: number
   rewardAmount: number

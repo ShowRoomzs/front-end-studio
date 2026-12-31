@@ -281,6 +281,8 @@ export interface OptionRow {
   confirmedAmount: number
   /** 계약 기준 */
   rewardAmount: number
+  /** 옵션 1개당 리워드(원) — 지금 서버에는 없다(이름은 확정 전) */
+  unitReward?: number | null
   /** 상품 안 비중(%) = 확정 수량 ÷ 그 상품 확정 수량 */
   ratioInProduct: number | null
 }
@@ -316,8 +318,10 @@ export interface ProductRow {
   orders: number
   confirmedQuantity: number
   confirmedAmount: number
-  /** % (BigDecimal — 12.0) */
-  rewardRate: number
+  /** % (BigDecimal — 12.0) · 12.31 뒤 1개당 금액으로 서명한 계약은 null일 수 있다 */
+  rewardRate: number | null
+  /** 1개당 리워드(원) — 옵션마다 다르면 null이고 옵션 줄에 온다. 지금 서버에는 없다(이름은 확정 전) */
+  unitReward?: number | null
   rewardAmount: number
   /** 정가(원) — 계약 때 값 */
   regularPrice: number | null

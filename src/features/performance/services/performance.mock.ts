@@ -469,7 +469,7 @@ function mockOptions(product: MockProduct, index: number): Array<OptionRow> {
       orders,
       confirmedQuantity: quantity,
       confirmedAmount: amount,
-      rewardAmount: Math.floor((amount * product.rewardRate) / 100),
+      rewardAmount: Math.floor((amount * (product.rewardRate ?? 0)) / 100),
       ratioInProduct:
         Math.round((quantity / product.confirmedQuantity) * 1000) / 10,
     }
