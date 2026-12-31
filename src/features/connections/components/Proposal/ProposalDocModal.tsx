@@ -1,3 +1,4 @@
+import BrandAvatar from "@/common/components/BrandAvatar/BrandAvatar"
 import { useGetShowroomName } from "@/common/hooks/useGetShowroomName"
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import { formatDateOnly } from "@/common/utils/formatDate"
@@ -15,6 +16,7 @@ import {
 import { useDownloadProposalPdf } from "@/features/connections/hooks/useProposals"
 import type {
   ProposalKv,
+  ProposalPriceRow,
   ReceivedProposal,
 } from "@/features/connections/services/proposalService"
 import Btn from "@/features/contracts/components/shared/Btn"
@@ -75,11 +77,154 @@ interface DocSection {
   body: ReactNode
 }
 
+/** 상품 이미지 54px — 사진이 없으면 연한 상자에 「상품 이미지」 */
+function ProductImage(props: { url: string | null }) {
+  return props.url ? (
+    <img
+      src={props.url}
+      alt=""
+      className="size-[54px] rounded-[8px] object-cover"
+    />
+  ) : (
+    <i className="flex size-[54px] items-center justify-center rounded-[8px] bg-[#F0F2F6] text-center text-[9px] leading-[1.3] text-[#6B6F78] not-italic">
+      상품
+      <br />
+      이미지
+    </i>
+  )
+}
+
+/**
+ * 2 상품 · 공구가(시안 `.pt.pm`) — 상품마다 이미지 · 가격 · 옵션 · 상품 소개를 한 묶음으로.
+ * 리워드율로 보낸 옛 제안서는 받은 그대로 %를 보여 준다(AK-115).
+ */
+function PriceTable(props: { rows: Array<ProposalPriceRow> }) {
+  const { rows } = props
+  const hasRate = rows.some(row => row.rewardRate != null)
+  const heads = [
+    { label: "정가", width: "11%" },
+    { label: "공구가", width: "12%" },
+    { label: "할인", width: "10%" },
+    ...(hasRate ? [{ label: "리워드율", width: "12%" }] : []),
+    { label: "1개당 리워드", width: "17%" },
+  ]
+  return (
+    <table
+      className="w-full table-fixed border-collapse border-t-[1.5px] text-right"
+      style={{ borderTopColor: DOC_BLUE }}
+    >
+      <colgroup>
+        <col className="w-[66px]" />
+        <col />
+        {heads.map(head => (
+          <col key={head.label} style={{ width: head.width }} />
+        ))}
+      </colgroup>
+      <thead>
+        <tr className="bg-[#EEF1FC] text-[11px] font-semibold text-[#2E48B0] [&>th]:border-b [&>th]:border-[#DCE2F8] [&>th]:py-1.5 [&>th]:pr-2.5">
+          <th className="text-left" colSpan={2}>
+            상품
+          </th>
+          {heads.map(head => (
+            <th key={head.label} className="whitespace-nowrap">
+              {head.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      {rows.map((row, index) => {
+        const options = (row.optionRows ?? []).slice(1)
+        const hasFoot = Boolean(row.options || row.intro)
+        return (
+          <tbody
+            key={`${index}-${row.name}`}
+            className="border-b border-sz-n-200 text-[12px] [&_td]:pr-2.5"
+          >
+            <tr
+              className={cn(
+                "[&>td]:pt-[9px]",
+                !hasFoot && options.length === 0 && "[&>td]:pb-[9px]"
+              )}
+            >
+              <td
+                className="pb-[9px] text-left align-top"
+                rowSpan={1 + options.length + (hasFoot ? 1 : 0)}
+              >
+                <ProductImage url={row.imageUrl} />
+              </td>
+              <td className="text-left">
+                <b className="font-semibold">{row.name}</b>
+                {row.optionRows && (
+                  <span className="ml-1 text-[11px] text-[#4A4E57]">
+                    {row.optionRows[0].name}
+                  </span>
+                )}
+              </td>
+              <td className="text-[#4A4E57] line-through decoration-[#9A9DA5]">
+                {num(row.listPrice)}
+              </td>
+              <td className="font-bold text-[#2E48B0]">
+                {num(row.groupBuyPrice)}
+                {row.optionPriced && " *"}
+              </td>
+              <td>{row.discountRate == null ? "" : `${row.discountRate}%`}</td>
+              {hasRate && (
+                <td>{row.rewardRate == null ? "" : `${row.rewardRate}%`}</td>
+              )}
+              <td className={cn(!hasRate && "font-bold text-[#2E48B0]")}>
+                {num(row.optionRows?.[0].rewardPerUnit ?? row.rewardPerUnit)}
+              </td>
+            </tr>
+            {options.map((option, optionIndex) => (
+              <tr
+                key={`${optionIndex}-${option.name}`}
+                className={cn(
+                  "text-[11.5px] [&>td]:py-0.5",
+                  !hasFoot &&
+                    optionIndex === options.length - 1 &&
+                    "[&>td]:pb-[9px]"
+                )}
+              >
+                <td className="text-left text-[#4A4E57]">{option.name}</td>
+                <td />
+                <td>{num(option.groupBuyPrice)}</td>
+                <td colSpan={hasRate ? 2 : 1} />
+                <td className="font-bold text-[#2E48B0]">
+                  {num(option.rewardPerUnit)}
+                </td>
+              </tr>
+            ))}
+            {hasFoot && (
+              <tr>
+                <td
+                  className="pt-0.5 pb-[9px] text-left"
+                  colSpan={1 + heads.length}
+                >
+                  {row.options && (
+                    <span className="block text-[11px] text-[#4A4E57]">
+                      {row.options}
+                    </span>
+                  )}
+                  {row.intro && (
+                    <p className="mt-[3px] text-[11.5px] leading-[1.6] whitespace-pre-line text-[#2A2C31]">
+                      {row.intro}
+                    </p>
+                  )}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        )
+      })}
+    </table>
+  )
+}
+
 function buildSections(proposal: ReceivedProposal): Array<DocSection> {
   const doc = proposal.document
   const sections: Array<DocSection> = []
-  // 리워드율로 보낸 옛 제안서는 받은 그대로 %를 보여 준다(AK-115)
-  const hasRate = doc.prices.some(row => row.rewardRate != null)
+  // 공구 전용 링크 제안은 SHOWROOMZ에서 계약하지 않는다 — 계약서로 확정된다는 말을 뺀다
+  const isContracted = proposal.salesMethod === "SHOWROOM"
 
   if (doc.brandIntro.length > 0) {
     sections.push({
@@ -88,146 +233,13 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
       body: <Kv rows={doc.brandIntro} />,
     })
   }
-  if (doc.products.length > 0) {
-    sections.push({
-      key: "products",
-      label: "상품 소개",
-      body: (
-        <div className="border-t-[1.5px]" style={{ borderTopColor: DOC_BLUE }}>
-          {doc.products.map(product => (
-            <div
-              key={product.name}
-              className="flex items-center gap-3.5 border-b border-sz-n-200 py-2"
-            >
-              <i className="flex size-[66px] shrink-0 items-center justify-center rounded-[8px] bg-[#EEF1FC] text-[9px] text-[#6B6F78] not-italic">
-                상품 이미지
-              </i>
-              <div>
-                <b className="block text-[12px] font-bold">{product.name}</b>
-                {product.tagline && (
-                  <span className="text-[11.5px] text-[#4A4E57]">
-                    {product.tagline}
-                  </span>
-                )}
-                {product.points.length > 0 && (
-                  <ul className="mt-[3px] mb-1 list-disc pl-4 text-[11.5px] leading-[1.6] text-[#2A2C31]">
-                    {product.points.map(point => (
-                      <li key={point}>{point}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      ),
-    })
-  }
   if (doc.prices.length > 0) {
     sections.push({
       key: "prices",
       label: "상품 · 공구가",
       body: (
         <>
-          <table
-            className="w-full table-fixed border-collapse border-t-[1.5px] text-right"
-            style={{ borderTopColor: DOC_BLUE }}
-          >
-            <thead>
-              <tr className="bg-[#EEF1FC] text-[11px] font-semibold text-[#2E48B0]">
-                {[
-                  "상품",
-                  "정가",
-                  "공구가",
-                  "할인",
-                  ...(hasRate ? ["리워드율"] : []),
-                  "1개당 리워드",
-                ].map((head, index) => (
-                  <th
-                    key={head}
-                    className={cn(
-                      "border-b border-[#DCE2F8] px-2.5 py-1.5",
-                      index === 0 && "w-[34%] text-left"
-                    )}
-                  >
-                    {head}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="text-[12px]">
-              {doc.prices.flatMap((row, index) => [
-                <tr
-                  key={`${index}-${row.name}`}
-                  className={cn(row.optionRows && "[&>td]:border-b-0")}
-                >
-                  <td className="border-b border-sz-n-200 px-2.5 py-[5px] text-left">
-                    <b className="font-semibold">{row.name}</b>
-                    {row.optionRows && (
-                      <span className="ml-1.5 text-[11px] text-[#4A4E57]">
-                        {row.optionRows[0].name}
-                      </span>
-                    )}
-                    {row.options && (
-                      <span className="mt-px block truncate text-[11px] text-[#4A4E57]">
-                        {row.options}
-                      </span>
-                    )}
-                  </td>
-                  <td className="border-b border-sz-n-200 px-2.5 py-[5px] text-[#4A4E57] line-through decoration-[#9A9DA5]">
-                    {num(row.listPrice)}
-                  </td>
-                  <td className="border-b border-sz-n-200 px-2.5 py-[5px] font-bold text-[#2E48B0]">
-                    {num(row.groupBuyPrice)}
-                    {row.optionPriced && " *"}
-                  </td>
-                  <td className="border-b border-sz-n-200 px-2.5 py-[5px]">
-                    {row.discountRate == null ? "" : `${row.discountRate}%`}
-                  </td>
-                  {hasRate && (
-                    <td className="border-b border-sz-n-200 px-2.5 py-[5px]">
-                      {row.rewardRate == null ? "" : `${row.rewardRate}%`}
-                    </td>
-                  )}
-                  <td
-                    className={cn(
-                      "border-b border-sz-n-200 px-2.5 py-[5px]",
-                      !hasRate && "font-bold text-[#2E48B0]"
-                    )}
-                  >
-                    {num(
-                      row.optionRows?.[0].rewardPerUnit ?? row.rewardPerUnit
-                    )}
-                  </td>
-                </tr>,
-                ...(row.optionRows ?? [])
-                  .slice(1)
-                  .map((option, optionIndex, rest) => (
-                    <tr
-                      key={`${index}-${optionIndex}-${option.name}`}
-                      className={cn(
-                        optionIndex < rest.length - 1 && "[&>td]:border-b-0"
-                      )}
-                    >
-                      <td className="border-b border-sz-n-200 px-2.5 py-[5px] text-left text-[11px] text-[#4A4E57]">
-                        {option.name}
-                      </td>
-                      <td className="border-b border-sz-n-200" />
-                      <td className="border-b border-sz-n-200 px-2.5 py-[5px]">
-                        {num(option.groupBuyPrice)}
-                      </td>
-                      <td
-                        className="border-b border-sz-n-200"
-                        colSpan={hasRate ? 2 : 1}
-                      />
-                      <td className="border-b border-sz-n-200 px-2.5 py-[5px] font-bold text-[#2E48B0]">
-                        {num(option.rewardPerUnit)}
-                      </td>
-                    </tr>
-                  )),
-              ])}
-            </tbody>
-          </table>
+          <PriceTable rows={doc.prices} />
           {doc.priceNote && (
             <p className="my-[3px] text-[10.5px] text-[#4A4E57]">
               * {doc.priceNote}
@@ -249,53 +261,6 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
       body: <Kv rows={doc.conditions} />,
     })
   }
-  if (doc.schedule.length > 0) {
-    sections.push({
-      key: "schedule",
-      label: "진행 일정(예정)",
-      body: (
-        <table
-          className="w-full table-fixed border-collapse border-t-[1.5px]"
-          style={{ borderTopColor: DOC_BLUE }}
-        >
-          <thead>
-            <tr className="bg-[#EEF1FC] text-left text-[11.5px] font-semibold text-[#2E48B0]">
-              {["구분", "일정", "비고"].map(head => (
-                <th
-                  key={head}
-                  className="border-b border-[#DCE2F8] px-3 py-[5px]"
-                >
-                  {head}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="text-[12px]">
-            {doc.schedule.map(row => (
-              <tr key={row.label}>
-                <td className="border-b border-sz-n-200 px-3 py-1 font-semibold">
-                  {row.label}
-                </td>
-                <td className="border-b border-sz-n-200 px-3 py-1 font-bold text-[#2E48B0]">
-                  {row.date}
-                </td>
-                <td className="border-b border-sz-n-200 px-3 py-1 text-[11.5px] text-[#4A4E57]">
-                  {row.note}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ),
-    })
-  }
-  if (doc.contentGuide.length > 0) {
-    sections.push({
-      key: "content",
-      label: "콘텐츠 가이드",
-      body: <Kv rows={doc.contentGuide} />,
-    })
-  }
   if (doc.shipping.length > 0) {
     sections.push({
       key: "shipping",
@@ -303,22 +268,31 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
       body: <Kv rows={doc.shipping} />,
     })
   }
-  if (doc.remarks) {
-    sections.push({
-      key: "remarks",
-      label: "비고",
-      body: (
-        <div
-          className="border-t-[1.5px] border-b border-b-sz-n-200 px-3 py-[7px] text-[12px] leading-[1.6] font-medium whitespace-pre-line"
-          style={{ borderTopColor: DOC_BLUE }}
-        >
-          {doc.remarks}
-          {"\n"}조건은 협의 과정에서 바뀔 수 있으며, 최종 조건은 계약서로
-          확정돼요.
-        </div>
-      ),
-    })
-  }
+  sections.push({
+    key: "remarks",
+    label: "비고",
+    body: (
+      <>
+        {doc.remarks && (
+          <div
+            className="border-t-[1.5px] border-b border-b-sz-n-200 px-3 py-[7px] text-[12px] leading-[1.6] font-medium whitespace-pre-line"
+            style={{ borderTopColor: DOC_BLUE }}
+          >
+            {doc.remarks}
+          </div>
+        )}
+        <ul className="mt-3 list-disc pl-4 text-[10.5px] leading-[1.7] text-[#4A4E57]">
+          <li>제안서 내용은 외부에 공유하지 말아 주세요.</li>
+          {isContracted && (
+            <li>
+              조건은 협의 과정에서 바뀔 수 있으며, 최종 조건은 계약서로
+              확정돼요.
+            </li>
+          )}
+        </ul>
+      </>
+    ),
+  })
   return sections
 }
 
@@ -405,6 +379,7 @@ export default function ProposalDocModal(props: {
         onClick={event => event.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-sz-n-200 py-3.5 pr-4 pl-5">
+          <BrandAvatar imageUrl={proposal.brandImageUrl} className="size-9" />
           <div className="flex min-w-0 flex-1 flex-col">
             <b className="truncate text-[13px] font-semibold text-sz-n-900">
               {proposal.title}
@@ -486,9 +461,10 @@ export default function ProposalDocModal(props: {
                 style={{ borderBottomColor: DOC_BLUE }}
               >
                 <div className="flex items-center gap-2.5">
-                  <i className="flex size-[34px] items-center justify-center rounded-full border border-[#C9D1F0] bg-[#EEF1FC] text-[9px] text-[#6B6F78] not-italic">
-                    로고
-                  </i>
+                  <BrandAvatar
+                    imageUrl={proposal.brandImageUrl}
+                    className="size-[34px]"
+                  />
                   <b className="text-[13px] font-bold">{proposal.brandName}</b>
                 </div>
                 <span className="text-[11.5px] font-semibold tracking-[0.2px] text-[#2E48B0]">
@@ -527,7 +503,7 @@ export default function ProposalDocModal(props: {
                     <th className="py-[5px] text-left align-top font-medium text-[#4A4E57]">
                       회신 기한
                     </th>
-                    <td className="py-[5px] font-medium">
+                    <td className="py-[5px] font-bold text-[#2E48B0]">
                       {proposal.replyDueAt
                         ? `${formatDateOnly(proposal.replyDueAt).slice(5)}까지`
                         : "마감 전까지"}
@@ -587,7 +563,8 @@ export default function ProposalDocModal(props: {
             </span>
           )}
           <span className="ml-auto text-[11px] text-sz-n-500">
-            최종 조건은 계약서로 확정돼요
+            {proposal.salesMethod === "SHOWROOM" &&
+              "최종 조건은 계약서로 확정돼요"}
           </span>
           {pending && canAnswer && (
             <>

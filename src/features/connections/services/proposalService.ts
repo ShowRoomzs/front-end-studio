@@ -1,5 +1,9 @@
 import { apiInstance } from "@/common/lib/apiInstance"
-import { proposalPeriodText } from "@/common/utils/proposalContent"
+import {
+  proposalPeriodText,
+  toSalesMethod,
+  type SalesMethod,
+} from "@/common/utils/proposalContent"
 import { seenSnapshot } from "@/common/utils/proposalUpdate"
 import type { ConnectionRequestAttachment } from "@/features/connections/services/connectionService"
 import {
@@ -98,6 +102,9 @@ export interface ProposalFile {
 
 export interface ProposalPriceRow {
   name: string
+  imageUrl: string | null
+  /** 상품 소개 — 안 적었으면 null */
+  intro: string | null
   /** 「구성 단품 · 2개 세트 · 3개 세트 외 2개」 */
   options: string | null
   listPrice: number | null
@@ -132,17 +139,10 @@ export interface ProposalDocument {
   manager: string | null
   greeting: string | null
   brandIntro: Array<ProposalKv>
-  products: Array<{
-    name: string
-    tagline: string | null
-    points: Array<string>
-  }>
   prices: Array<ProposalPriceRow>
   priceNote: string | null
   priceExtras: Array<ProposalKv>
   conditions: Array<ProposalKv>
-  schedule: Array<{ label: string; date: string; note: string | null }>
-  contentGuide: Array<ProposalKv>
   shipping: Array<ProposalKv>
   remarks: string | null
 }
@@ -151,6 +151,7 @@ export interface ReceivedProposal {
   sendId: number
   title: string
   brandName: string
+  brandImageUrl: string | null
   source: ProposalSource
   receivedAt: string
   /** 보고 있는 사본 번호 — 수락할 때 함께 보낸다. 서버가 주지 않으면 null */
@@ -169,6 +170,8 @@ export interface ReceivedProposal {
   productCount: number
   /** 희망 공구 기간 — 「1월 12일 ~ 1월 18일 (7일)」 */
   period: string | null
+  /** 판매 방식 — 공구 전용 링크면 수락까지만 SHOWROOMZ에서 한다 */
+  salesMethod: SalesMethod
   /** 패널 요약 · 확인 창 3줄 */
   summary: {
     product: string
@@ -221,6 +224,7 @@ export function toReceivedProposal(
     sendId: detail.sendId,
     title: content.title ?? "",
     brandName: detail.brand?.name ?? content.brand?.name ?? "",
+    brandImageUrl: detail.brand?.imageUrl ?? null,
     source: detail.channel === "CONNECTION_REQUEST" ? "REQUEST" : "THREAD",
     receivedAt: detail.sentAt,
     snapshotId: detail.snapshotId ?? null,
@@ -232,6 +236,7 @@ export function toReceivedProposal(
     answerInRequestInbox: detail.actions.answerInRequestInbox,
     productCount: content.items?.length ?? 0,
     period: proposalPeriodText(content.conditions?.period),
+    salesMethod: toSalesMethod(content.conditions?.salesMethod),
     summary: buildProposalSummary(content),
     files: (detail.attachments ?? []).map(toProposalFile),
     document: buildProposalDocument(content, detail),

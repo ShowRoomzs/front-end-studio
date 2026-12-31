@@ -1,19 +1,26 @@
 import type { ReactNode } from "react"
+import { ChevronRight } from "lucide-react"
 
 import BrandAvatar from "@/common/components/BrandAvatar/BrandAvatar"
-import type { InviteDetail, InviteRow } from "@/features/invite/types/invite"
-import { inviteReplyHeadline } from "@/features/invite/utils/inviteView"
-
-const won = (n: number | null) =>
-  n === null ? "—" : `${n.toLocaleString("ko-KR")}원`
+import { ProductPhoto } from "@/features/invite/components/ProductPhoto"
+import type {
+  InviteDetail,
+  InviteProduct,
+  InviteRow,
+} from "@/features/invite/types/invite"
+import { mmddOf, wonOrDash } from "@/features/invite/utils/inviteView"
 
 /**
- * I1 · I6 뒤 — 제안서 전체(머리 · 1 ~ 8). 내용은 파트너센터 03a 제안 P3a와 같다(서버 보낸 때 사본).
- * 시안 `.pl` 값을 그대로 쓴다(섹션 사이 8px 회색 띠 · 왼쪽 102px 이름 칸).
- * 특장점을 쓴 상품이 없으면 「2 상품 소개」는 빠진다(파트너센터 문서와 같음).
+ * I1 · I1d — 제안서 전체(머리 · 1 브랜드 소개 ~ 5 비고). 내용은 파트너센터 05c 미리보기(P3a)와 같다(서버 보낸 때 사본).
+ * 상품 줄을 누르면 상품 상세(I1c).
  */
-export function ProposalView({ invite }: { invite: InviteDetail }) {
-  const replyHeadline = inviteReplyHeadline(invite)
+export function ProposalView({
+  invite,
+  onOpenProduct,
+}: {
+  invite: InviteDetail
+  onOpenProduct: (productId: number) => void
+}) {
   return (
     <div className="text-[13px]">
       <div className="px-5 pt-[18px] pb-5">
@@ -21,10 +28,17 @@ export function ProposalView({ invite }: { invite: InviteDetail }) {
           <BrandAvatar imageUrl={invite.brand.profileImageUrl} />
           <b className="text-[13.5px] font-semibold">{invite.brand.name}</b>
         </div>
-        <h1 className="text-[18px] leading-[1.35] font-bold">{invite.title}</h1>
-        {replyHeadline && (
-          <div className="mt-1.5 text-[14px] font-semibold text-sz-accent-500 tabular-nums">
-            {replyHeadline}
+        <h1 className="text-[18px] leading-[1.35] font-bold break-keep">
+          {invite.title}
+        </h1>
+        <div className="mt-1.5 text-[14px] font-semibold text-sz-accent-500 tabular-nums">
+          {invite.replyDeadline
+            ? `${mmddOf(invite.replyDeadline)}까지 회신`
+            : "마감 전까지 회신"}
+        </div>
+        {invite.manager && (
+          <div className="mt-1.5 text-[12.5px] break-words text-sz-n-500">
+            담당자 {invite.manager}
           </div>
         )}
       </div>
@@ -32,70 +46,34 @@ export function ProposalView({ invite }: { invite: InviteDetail }) {
       <Section title="1 브랜드 소개">
         {invite.brandIntro && <Paragraph>{invite.brandIntro}</Paragraph>}
         {invite.brandIntroRows.length > 0 && (
-          <Rows rows={invite.brandIntroRows} className="mt-2" />
+          <Rows
+            rows={invite.brandIntroRows}
+            className={invite.brandIntro ? "mt-3.5" : undefined}
+          />
         )}
       </Section>
 
-      {invite.productIntros.length > 0 && (
-        <Section title="2 상품 소개">
-          {invite.productIntros.map((product, index) => (
+      <Section title="2 상품 · 공구가">
+        <div>
+          {invite.products.map((product, index) => (
             <ProductRow
               key={`${index}-${product.name}`}
-              imageUrl={product.imageUrl}
-              name={product.name}
-            >
-              {product.points.map((point, pointIndex) => (
-                <Line key={pointIndex}>{point}</Line>
-              ))}
-            </ProductRow>
+              product={product}
+              onOpen={onOpenProduct}
+            />
           ))}
-        </Section>
-      )}
-
-      <Section title="3 상품 · 공구가">
-        {invite.productPrices.map((product, index) => (
-          <ProductRow
-            key={`${index}-${product.name}`}
-            imageUrl={product.imageUrl}
-            name={product.name}
-          >
-            {product.composition && <Line>구성 {product.composition}</Line>}
-            <Line>
-              정가 {won(product.listPrice)} · 공구가{" "}
-              {won(product.groupBuyPrice)}
-              {product.variesByOption && "*"}
-            </Line>
-            {product.reward && (
-              <em className="mt-1 block text-[13px] leading-[1.6] font-semibold text-sz-accent-500 not-italic tabular-nums">
-                리워드 {product.reward}
-              </em>
-            )}
-          </ProductRow>
-        ))}
-        {invite.productPrices.some(p => p.variesByOption) && (
-          <p className="mt-1.5 text-[11px] leading-[1.8] text-sz-n-700">
-            * 옵션마다 가격이 달라요. 공구가는 기본 옵션 기준이에요.
-          </p>
-        )}
-        {invite.priceRows.length > 0 && (
-          <Rows rows={invite.priceRows} className="mt-2" />
-        )}
+        </div>
+        <Rows rows={invite.priceRows} className="mt-4" />
       </Section>
 
-      <Section title="4 진행 조건">
+      <Section title="3 진행 조건">
         <Rows rows={invite.conditionRows} />
       </Section>
-      <Section title="5 진행 일정(예정)">
-        <Rows rows={invite.scheduleRows} />
-      </Section>
-      <Section title="6 콘텐츠 가이드">
-        <Rows rows={invite.contentGuideRows} />
-      </Section>
-      <Section title="7 배송">
+      <Section title="4 배송">
         <Rows rows={invite.shippingRows} />
       </Section>
       {invite.note && (
-        <Section title="8 비고">
+        <Section title="5 비고">
           <Paragraph>{invite.note}</Paragraph>
         </Section>
       )}
@@ -114,7 +92,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Paragraph({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[13px] leading-[1.8] whitespace-pre-line text-sz-n-700">
+    <p className="text-[13px] leading-[1.8] break-keep whitespace-pre-line text-sz-n-700">
       {children}
     </p>
   )
@@ -129,7 +107,7 @@ function Rows({ rows, className }: { rows: InviteRow[]; className?: string }) {
       {rows.map(row => (
         <div key={row.label} className="contents">
           <dt className="text-sz-n-500">{row.label}</dt>
-          <dd className="font-medium break-keep">
+          <dd className="min-w-0 font-medium break-keep wrap-anywhere">
             {row.isKey ? (
               <strong className="font-semibold text-sz-accent-500 tabular-nums">
                 {row.value}
@@ -145,44 +123,55 @@ function Rows({ rows, className }: { rows: InviteRow[]; className?: string }) {
   )
 }
 
-/** 시안 `.ph-pr` — 56px 사진 + 이름 + 줄 */
+/** 시안 `.pd-row` — 72px 사진 + 이름 · 가격 · 리워드. 상세를 열 수 없는 상품은 누를 수 없고 화살표가 없다 */
 function ProductRow({
-  imageUrl,
-  name,
-  children,
+  product,
+  onOpen,
 }: {
-  imageUrl: string | null
-  name: string
-  children: ReactNode
+  product: InviteProduct
+  onOpen: (productId: number) => void
 }) {
-  return (
-    <div className="flex gap-3 border-b border-sz-n-100 py-3.5 first:pt-0.5 last:border-b-0">
-      {imageUrl ? (
-        <img
-          src={imageUrl}
-          alt=""
-          className="h-14 w-14 shrink-0 rounded-[8px] object-cover"
-        />
-      ) : (
-        <i
+  const { detailId } = product
+  const rowClass =
+    "flex w-full gap-3.5 border-b border-sz-n-100 py-4 text-left first:pt-0"
+  const body = (
+    <>
+      <ProductPhoto
+        url={product.imageUrl}
+        className="size-[72px] shrink-0 self-center rounded-[8px]"
+      />
+      <span className="min-w-0 flex-1 text-[13.5px] leading-6 tabular-nums">
+        <b className="block font-medium break-keep">{product.name}</b>
+        <span className="block">
+          정가 {wonOrDash(product.listPrice)} ·{" "}
+          <b className="font-semibold">
+            공구가 {wonOrDash(product.groupBuyPrice)}
+          </b>
+        </span>
+        {product.reward && (
+          <em className="block text-[13px] leading-6 font-semibold text-sz-accent-500 not-italic">
+            리워드 {product.reward}
+          </em>
+        )}
+        {product.options.length > 0 && (
+          <span className="mt-0.5 block text-[13px] font-medium">
+            옵션 {product.options.length}개
+          </span>
+        )}
+      </span>
+      {detailId !== null && (
+        <ChevronRight
           aria-hidden
-          className="block h-14 w-14 shrink-0 rounded-[8px] bg-sz-n-200"
+          className="size-[18px] shrink-0 self-center text-sz-n-500"
         />
       )}
-      <div className="min-w-0">
-        <b className="mb-1 block text-[13.5px] leading-[1.45] font-medium">
-          {name}
-        </b>
-        {children}
-      </div>
-    </div>
+    </>
   )
-}
-
-function Line({ children }: { children: ReactNode }) {
-  return (
-    <span className="block text-[12.5px] leading-[1.65] text-sz-n-600 tabular-nums">
-      {children}
-    </span>
+  return detailId === null ? (
+    <div className={rowClass}>{body}</div>
+  ) : (
+    <button type="button" onClick={() => onOpen(detailId)} className={rowClass}>
+      {body}
+    </button>
   )
 }

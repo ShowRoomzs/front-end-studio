@@ -1,4 +1,5 @@
 import { ModalShell } from "@/common/components/ModalShell/ModalShell"
+import { SALES_METHOD_LABEL } from "@/common/utils/proposalContent"
 import {
   PROPOSAL_CHANGED_TEXT,
   PROPOSAL_CHANGED_TITLE,
@@ -37,6 +38,9 @@ function KeyTerms(props: { proposal: ReceivedProposal }) {
     ["상품", proposal.summary.product],
     ["희망 공구 기간", proposal.period ?? "—"],
     ["리워드", proposal.summary.reward],
+    ...(proposal.salesMethod === "EXTERNAL_LINK"
+      ? [["판매 방식", SALES_METHOD_LABEL.EXTERNAL_LINK]]
+      : []),
   ]
   return (
     <div className="my-3 rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-2.5">
@@ -50,8 +54,11 @@ function KeyTerms(props: { proposal: ReceivedProposal }) {
   )
 }
 
-const NOT_A_CONTRACT =
-  "수락은 계약이 아니에요. 최종 조건은 브랜드가 보내는 계약서에서 확인하고 서명해요."
+/** 수락한 다음 — 공구 전용 링크 제안(S16a)은 SHOWROOMZ에서 계약하지 않는다 */
+const afterAcceptText = (proposal: ReceivedProposal) =>
+  proposal.salesMethod === "EXTERNAL_LINK"
+    ? "계약과 리워드 지급은 브랜드와 직접 정해요."
+    : "수락은 계약이 아니에요. 최종 조건은 브랜드가 보내는 계약서에서 확인하고 서명해요."
 
 /**
  * S12b · S12c — 제안서가 붙은 연결 요청의 수락 확인 창. 기본은 연결만 수락하고, 체크를 켜면 붙어 온 제안서도 함께 수락한다
@@ -134,7 +141,7 @@ export function AcceptRequestModal(props: {
             <KeyTerms proposal={proposal} />
           </div>
           <p className="text-[11px] leading-[1.6] text-sz-n-600">
-            {NOT_A_CONTRACT} 수락한 뒤에는 되돌릴 수 없어요.
+            {afterAcceptText(proposal)} 수락한 뒤에는 되돌릴 수 없어요.
           </p>
         </>
       )}
@@ -224,7 +231,7 @@ export function AcceptProposalModal(props: {
         )} 수락하면 {proposal.brandName}에 알려지고, 수락한 뒤에는 되돌릴 수
         없어요.
         <KeyTerms proposal={proposal} />
-        {NOT_A_CONTRACT}
+        {afterAcceptText(proposal)}
       </Body>
     </ModalShell>
   )
