@@ -2,6 +2,7 @@ import { useCallback, useState } from "react"
 import { useNavigate } from "react-router-dom"
 
 import { AuthShell } from "@/common/components/Auth/AuthShell"
+import { StudioIntroLink } from "@/common/components/Auth/StudioIntroLink"
 import { AlertModal, ModalButton } from "@/features/auth/components/AlertModal"
 import {
   EmailTakenModal,
@@ -146,10 +147,9 @@ export default function LoginPage() {
       </div>
 
       <p className="mt-4 text-center text-[12px] leading-[1.7] text-sz-n-500">
-        쇼룸 스튜디오 신청 후{" "}
-        <b className="text-sz-n-900">승인이 완료된 사용자</b>만 이용할 수
-        있어요.
+        쇼룸 스튜디오 신청 후 <b>승인이 완료된 사용자</b>만 이용할 수 있어요.
       </p>
+      <StudioIntroLink className="mt-2" />
 
       {result?.kind === "pendingReview" && (
         <AlertModal

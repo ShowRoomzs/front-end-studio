@@ -475,7 +475,7 @@ export default function ProposalDocModal(props: {
                   </tr>
                   <tr>
                     <th className="py-[5px] text-left align-top font-medium text-[#4A4E57]">
-                      담당
+                      담당자
                     </th>
                     <td className="py-[5px] font-medium">
                       {doc.manager ?? "-"}
@@ -486,7 +486,7 @@ export default function ProposalDocModal(props: {
                     <td className="py-[5px] font-medium">
                       {proposal.replyDueAt
                         ? `${formatDateOnly(proposal.replyDueAt).slice(5)}까지`
-                        : "—"}
+                        : "마감 전까지"}
                     </td>
                   </tr>
                 </tbody>
@@ -525,8 +525,7 @@ export default function ProposalDocModal(props: {
         <div className="flex items-center gap-2.5 border-t border-sz-n-200 px-5 py-3">
           {pending ? (
             <span className="text-[12px] font-semibold text-sz-n-700">
-              답하기 전
-              {proposal.replyDueAt && ` · ${replyDueText(proposal.replyDueAt)}`}
+              답하기 전 · {replyDueText(proposal.replyDueAt)}
               {!canAnswer &&
                 proposal.answerInRequestInbox &&
                 " · 요청함에서 답해 주세요"}
