@@ -1,6 +1,11 @@
 import dayjs, { type Dayjs } from "dayjs"
 
 import { parseServerDateTime } from "@/common/utils/formatDate"
+import {
+  proposalPeriodText,
+  SALES_IN_SHOWROOM,
+  SAMPLE_PROVIDE_LABEL,
+} from "@/common/utils/proposalContent"
 import { totalUnitRewardText, unitRewardText } from "@/common/utils/reward"
 import type {
   InviteDetail,
@@ -17,12 +22,6 @@ import type {
 
 /** 일정 기본 간격 — 파트너센터 `SCHEDULE_DEFAULTS`와 같다 */
 const SCHEDULE_DEFAULTS = { sample: 3, draft: 4, contract: 3 } as const
-
-const SAMPLE_LABEL = {
-  ADVANCE: "먼저 보내 드려요",
-  AFTER_CONFIRM: "공구 확정 뒤 보내요",
-  NONE: "없음",
-} as const
 
 const POST_TIMING_LABEL = {
   OPEN_DAY: "오픈 당일",
@@ -131,12 +130,6 @@ function buildRows(
 
   // 4 진행 조건
   const range = rateRange(snapshot)
-  const periodText =
-    start && end
-      ? `${mmdd(start)} ~ ${mmdd(end)} · ${days}일`
-      : period.type === "DAYS" && days
-        ? `${days}일 · 날짜는 협의해요`
-        : null
   // 리워드율로 보낸 옛 제안서는 보낸 그대로 % · 새 제안서는 옵션별 1개당 리워드의 범위(AK-114 · AK-115)
   const unitReward = totalUnitRewardText(snapshot.items ?? [])
   const conditionRows: InviteRow[] = [
@@ -150,18 +143,19 @@ function buildRows(
       conditions.fixedFeeAmount ? won(conditions.fixedFeeAmount) : null,
       " · 판매 리워드와 별도"
     ),
-    ...keyRow("공구 기간", periodText, period.negotiable ? " · 조율 가능" : ""),
-    ...row(
-      "샘플",
-      sample?.type &&
-        (sample.type !== "NONE" && sample.composition
-          ? `${SAMPLE_LABEL[sample.type]} · ${sample.composition}`
-          : SAMPLE_LABEL[sample.type])
+    ...keyRow(
+      "희망 공구 기간",
+      proposalPeriodText(period),
+      period.negotiable ? " · 조율 가능" : ""
     ),
-    {
-      label: "판매 방식",
-      value: "쇼룸 링크로 판매 · 결제 · 주문 · 교환 · 반품 응대는 브랜드",
-    },
+    ...row(
+      "샘플 제공",
+      SAMPLE_PROVIDE_LABEL[sample?.type ?? ""] &&
+        [SAMPLE_PROVIDE_LABEL[sample?.type ?? ""], sample?.composition]
+          .filter(Boolean)
+          .join(" · ")
+    ),
+    { label: "판매 방식", value: SALES_IN_SHOWROOM },
   ]
 
   // 5 진행 일정(예정) — 간격은 직접 정한 값만 쓰고 아니면 기본값(파트너센터 `scheduleValue`)

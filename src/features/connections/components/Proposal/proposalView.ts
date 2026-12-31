@@ -3,10 +3,7 @@ import type {
   ProposalStatus,
   ReceivedProposal,
 } from "@/features/connections/services/proposalService"
-import {
-  formatDateWeekday,
-  formatMonthDay,
-} from "@/features/connections/utils/format"
+import { formatMonthDay } from "@/features/connections/utils/format"
 import dayjs from "dayjs"
 
 /** 회신 기한이 지나면 자동 마감(AB) — 서버가 바꾸기 전이라도 화면은 「기한 지남」으로 본다 */
@@ -45,55 +42,25 @@ export function sourceShort(proposal: ReceivedProposal) {
   return proposal.source === "REQUEST" ? "연결 요청" : "대화"
 }
 
-/** 일수만 정한 제안 — 「7일 · 날짜는 협의」 */
-function daysOnlyText(proposal: ReceivedProposal) {
-  return proposal.periodDays == null
-    ? "날짜는 협의"
-    : `${proposal.periodDays}일 · 날짜는 협의`
-}
-
-/** 카드 · 요청함 「상품 2개 · 공구 2027.01.19 ~ 01.25」 */
+/** 카드 · 요청함 「상품 2개 · 공구 1월 19일 ~ 1월 25일 (7일)」 */
 export function cardSubText(proposal: ReceivedProposal) {
-  if (!proposal.periodStart || !proposal.periodEnd) {
-    return `상품 ${proposal.productCount}개 · 공구 ${daysOnlyText(proposal)}`
-  }
-  const start = parseServerDateTime(proposal.periodStart)
-  const end = parseServerDateTime(proposal.periodEnd)
-  return `상품 ${proposal.productCount}개 · 공구 ${start.format("YYYY.MM.DD")} ~ ${end.format("MM.DD")}`
+  const count = `상품 ${proposal.productCount}개`
+  return proposal.period ? `${count} · 공구 ${proposal.period}` : count
 }
 
-/** 확인 창 「2027.01.19(화) ~ 01.25(월)」 */
-export function periodText(proposal: ReceivedProposal) {
-  if (!proposal.periodStart || !proposal.periodEnd) {
-    return daysOnlyText(proposal)
-  }
-  const end = formatDateWeekday(proposal.periodEnd)
-  return `${formatDateWeekday(proposal.periodStart)} ~ ${end.slice(5)}`
+/** 「12.29까지 답해 주세요」 · 날짜 없는 기한이면 「마감 전까지 답해 주세요」(AK-69) */
+export function replyDueText(replyDueAt: string | null) {
+  return replyDueAt
+    ? `${formatMonthDay(replyDueAt)}까지 답해 주세요`
+    : "마감 전까지 답해 주세요"
 }
 
-/** 패널 「2027.01.12(화) ~ 01.18(월) · 7일」 */
-export function periodLongText(proposal: ReceivedProposal) {
-  if (!proposal.periodStart || !proposal.periodEnd) {
-    return daysOnlyText(proposal)
-  }
-  const days =
-    parseServerDateTime(proposal.periodEnd)
-      .startOf("day")
-      .diff(parseServerDateTime(proposal.periodStart).startOf("day"), "day") + 1
-  return `${periodText(proposal)} · ${days}일`
-}
-
-/** 「12.29까지 답해 주세요」 */
-export function replyDueText(replyDueAt: string) {
-  return `${formatMonthDay(replyDueAt)}까지 답해 주세요`
-}
-
-/** 답하기 전 줄 — 기한이 있으면 「12.29까지 답해 주세요」, 요청함 건이면 「요청함에서 답해 주세요」 */
+/** 답하기 전 줄 — 「12.29까지 답해 주세요」, 요청함 건이면 「요청함에서 답해 주세요」 */
 export function pendingText(proposal: ReceivedProposal) {
   if (!proposal.canRespond && proposal.answerInRequestInbox) {
     return "요청함에서 답해 주세요"
   }
-  return proposal.replyDueAt ? replyDueText(proposal.replyDueAt) : "답하기 전"
+  return replyDueText(proposal.replyDueAt)
 }
 
 /** 답한 뒤 · 마감 뒤 카드 아래 줄(S18 · S18a) */

@@ -301,6 +301,7 @@ export default function SignupPage({
             setStep("account")
           }}
           onLogin={goLogin}
+          onUnderAge={exit}
         />
       )}
 

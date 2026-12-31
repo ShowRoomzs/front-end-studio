@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react"
 
+import { StudioIntroLink } from "@/common/components/Auth/StudioIntroLink"
 import {
   EmailTakenModal,
   NotMemberModal,
@@ -98,8 +99,9 @@ export function InviteLoginStep({
         소비자 계정으로 시작해요
       </h1>
       <p className="mb-[18px] text-[14px] leading-[1.6] text-sz-n-600">
-        SHOWROOMZ 앱을 쓰고 있다면 같은 계정으로 들어오세요. 쇼룸 스튜디오는
-        따로 아이디를 만들지 않아요.
+        SHOWROOMZ 앱 계정으로 로그인할 수 있어요.
+        <br />
+        계정이 없으면 바로 가입할 수 있어요.
       </p>
 
       {error && (
@@ -133,6 +135,8 @@ export function InviteLoginStep({
         <b className="font-semibold text-sz-n-700">처음인 분</b>은 신청서로
         가요.
       </p>
+
+      <StudioIntroLink className="mt-3.5" />
 
       {notMember && (
         <NotMemberModal

@@ -7,6 +7,11 @@ import type {
   ReceivedProposal,
 } from "@/features/connections/services/proposalService"
 import { parseServerDateTime } from "@/common/utils/formatDate"
+import {
+  proposalPeriodText,
+  SALES_IN_SHOWROOM,
+  SAMPLE_PROVIDE_LABEL,
+} from "@/common/utils/proposalContent"
 import { totalUnitRewardText } from "@/common/utils/reward"
 
 /*
@@ -106,12 +111,7 @@ export interface ProposalSnapshotContent {
   note?: string
 }
 
-/** 백엔드 enum 라벨(`ProposalSampleType` · `ProposalPostTiming` · `ProposalPriceDisclosure`) */
-const SAMPLE_LABEL: Record<string, string> = {
-  ADVANCE: "먼저 보내 드려요",
-  AFTER_CONFIRM: "공구 확정 뒤 보내 드려요",
-  NONE: "없어요",
-}
+/** 백엔드 enum 라벨(`ProposalPostTiming` · `ProposalPriceDisclosure`) */
 const POST_TIMING_LABEL: Record<string, string> = {
   OPEN_DAY: "공구 오픈 당일",
   DAY_BEFORE: "공구 오픈 하루 전",
@@ -190,39 +190,23 @@ function optionsText(
 function periodKv(
   period: NonNullable<ProposalSnapshotContent["conditions"]>["period"]
 ): ProposalKv | null {
-  if (!period) return null
-  const sub = period.negotiable ? "조율할 수 있어요" : null
-  if (period.type === "DATES" && period.start && period.end) {
-    const start = localDate(period.start)
-    const end = localDate(period.end)
-    const days = end.diff(start, "day") + 1
-    const endText =
-      end.year() === start.year()
-        ? end.format("MM.DD")
-        : end.format("YYYY.MM.DD")
-    return {
-      label: "공구 기간",
-      value: `${start.format("YYYY.MM.DD")} ~ ${endText} (${days}일)`,
-      sub,
-    }
-  }
-  return period.days == null
+  const value = proposalPeriodText(period)
+  return value === null
     ? null
-    : { label: "공구 기간", value: `${period.days}일 · 날짜는 협의`, sub }
+    : {
+        label: "희망 공구 기간",
+        value,
+        sub: period?.negotiable ? "조율할 수 있어요" : null,
+      }
 }
 
 function sampleKv(
   sample: NonNullable<ProposalSnapshotContent["conditions"]>["sample"]
 ): ProposalKv | null {
-  const type = sample?.type
-  if (!type || !(type in SAMPLE_LABEL)) return null
-  return type === "NONE"
-    ? { label: "샘플", value: "없어요" }
-    : {
-        label: "샘플",
-        value: SAMPLE_LABEL[type],
-        sub: sample?.composition ?? null,
-      }
+  const value = SAMPLE_PROVIDE_LABEL[sample?.type ?? ""]
+  return value
+    ? { label: "샘플 제공", value, sub: sample?.composition ?? null }
+    : null
 }
 
 function contentGuide(content: ProposalSnapshotContent["content"]) {
@@ -284,17 +268,15 @@ function surcharge(jeju: number | undefined, remote: number | undefined) {
 
 function deliveryFeeText(shipping: ProposalSnapshotContent["shipping"]) {
   if (!shipping || shipping.deliveryFee == null) return null
-  let fee =
-    shipping.deliveryFee <= 0 ? "무료" : `${won(shipping.deliveryFee)}원`
-  if (
-    shipping.deliveryFee > 0 &&
-    shipping.freeShippingThreshold != null &&
-    shipping.freeShippingThreshold > 0
-  ) {
-    fee += ` (${won(shipping.freeShippingThreshold)}원 이상 무료)`
-  }
-  const extra = surcharge(shipping.jejuSurcharge, shipping.remoteAreaSurcharge)
-  return extra ? `${fee} · ${extra}` : fee
+  const free = shipping.deliveryFee <= 0
+  const notes = [
+    !free && shipping.freeShippingThreshold
+      ? `${won(shipping.freeShippingThreshold)}원 이상 무료`
+      : null,
+    surcharge(shipping.jejuSurcharge, shipping.remoteAreaSurcharge),
+  ].filter(Boolean)
+  const fee = free ? "무료" : `${won(shipping.deliveryFee)}원`
+  return notes.length > 0 ? `${fee} (${notes.join(" · ")})` : fee
 }
 
 function shippingRows(shipping: ProposalSnapshotContent["shipping"]) {
@@ -305,7 +287,7 @@ function shippingRows(shipping: ProposalSnapshotContent["shipping"]) {
       "발송 기한",
       shipping.shippingLeadDays == null
         ? null
-        : `공구 종료 후 ${shipping.shippingLeadDays}영업일 이내 (주말 · 공휴일 빼고)`
+        : `공구 종료 후 ${shipping.shippingLeadDays}영업일 이내`
     ),
     kv(
       "준비 물량",
@@ -338,13 +320,13 @@ function scheduleRows(
     date: replyDeadlineAt
       ? `${parseServerDateTime(replyDeadlineAt).format("MM.DD")}까지`
       : content.replyDays == null
-        ? "협의"
+        ? "마감 전까지"
         : `받은 날부터 ${content.replyDays}일`,
     note: null,
   })
 
   const sampleType = conditions?.sample?.type
-  if (sampleType && sampleType !== "NONE" && sampleType in SAMPLE_LABEL) {
+  if (sampleType && sampleType in SAMPLE_PROVIDE_LABEL) {
     const offset = schedule?.sampleOffsetDays ?? DEFAULT_SAMPLE_OFFSET_DAYS
     rows.push({
       label: "샘플 발송",
@@ -495,11 +477,7 @@ export function buildProposalDocument(
           },
       periodKv(conditions?.period ?? null),
       sampleKv(conditions?.sample ?? null),
-      {
-        label: "판매 방식",
-        value: "쇼룸 링크로 판매",
-        sub: "결제 · 주문 수집 · 교환 · 반품 응대는 브랜드가 해요",
-      }
+      { label: "판매 방식", value: SALES_IN_SHOWROOM }
     ),
     schedule: scheduleRows(content, detail.replyDeadlineAt),
     contentGuide: contentGuide(content.content ?? null),
@@ -548,12 +526,14 @@ export function buildProposalSummary(
   const sample =
     !sampleType || sampleType === "NONE"
       ? null
-      : (conditions?.sample?.composition ?? SAMPLE_LABEL[sampleType] ?? null)
+      : (conditions?.sample?.composition ??
+        SAMPLE_PROVIDE_LABEL[sampleType] ??
+        null)
 
   const shipping = content.shipping
   const fee = deliveryFeeText(shipping ?? null)
   const shippingText = [
-    fee === "무료" ? "무료배송" : fee ? `배송비 ${fee}` : null,
+    fee?.startsWith("무료") ? "무료배송" : fee ? `배송비 ${fee}` : null,
     shipping?.shippingLeadDays == null
       ? null
       : `공구 종료 후 ${shipping.shippingLeadDays}영업일 이내 발송`,

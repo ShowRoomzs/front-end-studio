@@ -195,7 +195,14 @@ export default function ContractConditions(props: {
               sample.provided
                 ? [
                     sample.composition,
-                    "계약이 성립한 날부터 3영업일 내에 브랜드가 보내요",
+                    sample.fee === null
+                      ? null
+                      : sample.fee > 0
+                        ? `${formatKRW(sample.fee)}(배송비 포함)`
+                        : "무료",
+                    sample.fee
+                      ? "브랜드에 입금한 날부터 3영업일 내에 브랜드가 보내요"
+                      : "계약이 성립한 날부터 3영업일 내에 브랜드가 보내요",
                   ]
                     .filter(Boolean)
                     .join(" · ")

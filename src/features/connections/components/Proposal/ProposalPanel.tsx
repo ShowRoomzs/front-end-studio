@@ -9,7 +9,6 @@ import {
   effectiveStatus,
   isRespondable,
   pendingText,
-  periodLongText,
   PROPOSAL_STATUS_TEXT,
   sourceShort,
   sourceText,
@@ -31,7 +30,7 @@ function statusTone(proposal: ReceivedProposal) {
 function Kv(props: { label: string; children: string; tone?: string }) {
   return (
     <div className="flex gap-2.5 border-t border-sz-n-100 py-[7px] text-[12px]">
-      <span className="w-16 shrink-0 text-sz-n-500">{props.label}</span>
+      <span className="w-[84px] shrink-0 text-sz-n-500">{props.label}</span>
       <b
         className={cn(
           "min-w-0 flex-1 truncate font-medium text-sz-n-900",
@@ -149,7 +148,7 @@ export default function ProposalPanel(props: {
         <Kv label="상품">{selected.summary.product}</Kv>
         <Kv label="공구가">{selected.summary.price}</Kv>
         <Kv label="리워드">{selected.summary.reward}</Kv>
-        <Kv label="공구 기간">{periodLongText(selected)}</Kv>
+        {selected.period && <Kv label="희망 공구 기간">{selected.period}</Kv>}
         {selected.summary.sample && (
           <Kv label="샘플">{selected.summary.sample}</Kv>
         )}

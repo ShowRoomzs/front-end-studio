@@ -34,9 +34,9 @@ export function NotMemberModal(props: {
         </>
       }
     >
-      {SOCIAL_NAME[provider]}로 가입한 SHOWROOMZ 계정이 없어요.
+      {SOCIAL_NAME[provider]}로 가입한 계정을 찾을 수 없어요.
       <br />
-      이미 가입했다면 그때 쓴 계정으로 로그인해 주세요.
+      다른 계정으로 가입했는지 확인해 주세요.
     </AlertModal>
   )
 }
@@ -57,9 +57,9 @@ export function EmailTakenModal(props: {
         </ModalButton>
       }
     >
-      같은 이메일로 가입한 계정이 있어요.
+      같은 이메일을 쓰는 계정이 있어요.
       <br />
-      그때 쓴 계정으로 로그인해 주세요.
+      가입한 계정으로 로그인해 주세요.
     </AlertModal>
   )
 }
@@ -144,8 +144,11 @@ export function JoinFailureModal(props: {
   onClose: () => void
   onRetry: () => void
   onLogin: () => void
+  /** 만 19세 미만 [확인] — 로그인은 로그인 화면(S1d), 초대는 제안서(01m I2b3)로 돌아간다 */
+  onUnderAge?: () => void
 }) {
   const { failure, sheet, onClose, onRetry, onLogin } = props
+  const onUnderAge = props.onUnderAge ?? onLogin
 
   if (failure === "email") {
     return <EmailTakenModal sheet={sheet} onClose={onLogin} />
@@ -168,7 +171,7 @@ export function JoinFailureModal(props: {
           </>
         }
       >
-        <Lines lines={copy.lines} />
+        <Lines lines={copy.lines} sheet={sheet} />
       </AlertModal>
     )
   }
@@ -179,17 +182,28 @@ export function JoinFailureModal(props: {
       sheet={sheet}
       title={copy.title}
       actions={
-        <ModalButton variant="primary" onClick={onLogin}>
+        <ModalButton
+          variant="primary"
+          onClick={failure === "underAge" ? onUnderAge : onLogin}
+        >
           {copy.button}
         </ModalButton>
       }
     >
-      <Lines lines={copy.lines} />
+      <Lines lines={copy.lines} sheet={sheet} />
     </AlertModal>
   )
 }
 
-function Lines({ lines }: { lines: readonly string[] }): ReactNode {
+/** 창은 줄마다 나누고, 초대의 아래 창은 폭이 좁아 한 문단으로 흐르게 둔다(01m I2b1~I2b3) */
+function Lines({
+  lines,
+  sheet,
+}: {
+  lines: readonly string[]
+  sheet?: boolean
+}): ReactNode {
+  if (sheet) return lines.join(" ")
   return lines.map(line => (
     <span key={line} className="block">
       {line}

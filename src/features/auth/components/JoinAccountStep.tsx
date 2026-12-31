@@ -214,7 +214,7 @@ export function JoinAccountStep(props: {
           {submitting && (
             <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/35 border-t-white" />
           )}
-          동의하고 가입 완료
+          다음
         </button>
       </AuthActions>
 

@@ -228,6 +228,8 @@ export interface CreatorContractContent {
   sampleProvided: boolean | null
   /** 샘플 구성 — 비어 있으면 「따로 정하지 않음」 · 제공 안 함이면 null */
   sampleComposition: string | null
+  /** 샘플 비용(원 · 배송비 포함) — 무료는 0. 12.30 서버 전에는 오지 않는다(AK-91) */
+  sampleFee?: number | null
   /** 종결 3종이면 false — 카드는 남기되 「효력 없음」으로 표기한다(§27-6) */
   obligationAlive: boolean
 }

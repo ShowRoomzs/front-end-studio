@@ -50,8 +50,11 @@ export function JoinIdentityStep(props: {
   sheet?: boolean
   onDone: () => void
   onLogin: () => void
+  /** 만 19세 미만 [확인] — 넘기지 않으면 로그인 화면 */
+  onUnderAge?: () => void
 }) {
-  const { registerToken, initialFailure, sheet, onDone, onLogin } = props
+  const { registerToken, initialFailure, sheet, onDone, onLogin, onUnderAge } =
+    props
   const { pathname } = useLocation()
   const [verifying, setVerifying] = useState(false)
   const [failure, setFailure] = useState<JoinFailure | null>(
@@ -99,7 +102,7 @@ export function JoinIdentityStep(props: {
     <>
       <AuthHeading
         title="본인 인증"
-        lead="SHOWROOMZ 회원가입과 쇼룸 스튜디오 신청에 함께 써요. 한 번만 하면 돼요."
+        lead="가입과 정산을 위해 본인 확인이 필요해요."
       />
       <InfoRows
         rows={[
@@ -119,11 +122,11 @@ export function JoinIdentityStep(props: {
         )}
         {verifying ? "인증 진행 중" : "본인 인증하기"}
       </button>
-      <p className="mt-3 text-center text-[12px] text-sz-n-500">
-        {verifying
-          ? "열린 인증 창에서 계속해 주세요"
-          : "PASS 앱이 없어도 문자로 인증할 수 있어요"}
-      </p>
+      {verifying && (
+        <p className="mt-3 text-center text-[12px] text-sz-n-500">
+          열린 인증 창에서 계속해 주세요
+        </p>
+      )}
 
       {failure && (
         <JoinFailureModal
@@ -132,6 +135,7 @@ export function JoinIdentityStep(props: {
           onClose={() => setFailure(null)}
           onRetry={() => void verify()}
           onLogin={onLogin}
+          onUnderAge={onUnderAge}
         />
       )}
     </>
