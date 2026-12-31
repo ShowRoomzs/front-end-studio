@@ -217,10 +217,11 @@ const introFooter = (
   </a>
 )
 
-/** I6c 연락처를 남김 — 공구 전용 링크 제안. 같은 브라우저에서 링크를 다시 열어도 이 화면이다 */
+/** I6c 연락처를 남김 — 공구 전용 링크 제안. 같은 브라우저에서 링크를 다시 열면 번호 줄 없이 이 화면이다 */
 export function InviteContactDoneScreen(props: {
   brandName: string
-  phone: string
+  /** 방금 남긴 번호 — 다시 연 때는 알 수 없어 null */
+  phone: string | null
 }) {
   const { brandName, phone } = props
   return (
@@ -231,8 +232,35 @@ export function InviteContactDoneScreen(props: {
         <h1 className={cn(inviteTitleClass, "text-[22px]")}>
           제안을 수락했어요
         </h1>
+        {phone && (
+          <p className={cn(inviteLeadClass, "break-keep")}>
+            {brandName}에서 {phone}로 연락드릴 예정이에요.
+          </p>
+        )}
+      </div>
+    </InviteShell>
+  )
+}
+
+/** 연락처 화면을 아직 열지 않은 동안(`CONTACT_FORM_ENABLED`) — 수락되지 않았다(시안 없음) */
+export function InviteContactLockedScreen(props: { onReview: () => void }) {
+  return (
+    <InviteShell
+      footer={
+        <button
+          type="button"
+          onClick={props.onReview}
+          className={inviteButtonClass("line")}
+        >
+          제안서 다시 보기
+        </button>
+      }
+    >
+      <InviteTopBar />
+      <div className="mt-[120px] text-center">
+        <h1 className={inviteTitleClass}>지금은 여기서 수락할 수 없어요</h1>
         <p className={cn(inviteLeadClass, "break-keep")}>
-          {brandName}에서 {phone}로 연락드릴 예정이에요.
+          연락처를 남기는 화면을 아직 열지 않았어요.
         </p>
       </div>
     </InviteShell>

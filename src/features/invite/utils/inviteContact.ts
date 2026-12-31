@@ -1,5 +1,3 @@
-import dayjs from "dayjs"
-
 /*
   01m I6 연락처 — 칸 검사(프론트엔드용 5장 「연락처 칸 검사」)와 「이 브라우저에서 이미 남겼는지」.
 */
@@ -44,36 +42,24 @@ export const contactErrors = {
   },
 }
 
-/** 연락처를 남긴 브라우저는 링크를 다시 열면 완료 화면(I6c)이다 — 서버가 지우는 6개월 뒤에는 여기서도 지운다 */
-const KEEP_MONTHS = 6
-const storageKey = (code: string) => `sz-invite-contact:${code}`
+/**
+ * 연락처를 남긴 브라우저는 링크를 다시 열면 완료 화면(I6c)이다.
+ * 남겼다는 표시만 저장한다 — 이름 · 전화번호 · 인스타그램 아이디는 브라우저에 남기지 않는다.
+ */
+const storageKey = (code: string) => `sz-invite-contact-left:${code}`
 
-export function saveContactPhone(code: string, phone: string) {
+export function markContactLeft(code: string) {
   try {
-    localStorage.setItem(
-      storageKey(code),
-      JSON.stringify({ phone, savedAt: Date.now() })
-    )
+    localStorage.setItem(storageKey(code), "1")
   } catch {
     // 저장을 막아 둔 브라우저 — 다시 열면 첫 화면부터 보인다
   }
 }
 
-export function loadContactPhone(code: string): string | null {
+export function hasLeftContact(code: string): boolean {
   try {
-    const raw = localStorage.getItem(storageKey(code))
-    if (!raw) return null
-    const saved = JSON.parse(raw) as { phone?: unknown; savedAt?: unknown }
-    if (
-      typeof saved.phone === "string" &&
-      typeof saved.savedAt === "number" &&
-      dayjs(saved.savedAt).add(KEEP_MONTHS, "month").isAfter(dayjs())
-    ) {
-      return saved.phone
-    }
-    localStorage.removeItem(storageKey(code))
+    return localStorage.getItem(storageKey(code)) !== null
   } catch {
-    // 읽지 못하면 남기지 않은 것으로 본다
+    return false
   }
-  return null
 }

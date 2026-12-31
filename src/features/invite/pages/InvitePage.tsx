@@ -25,6 +25,7 @@ import {
   InviteAppliedScreen,
   InviteClosedScreen,
   InviteContactDoneScreen,
+  InviteContactLockedScreen,
   InviteDeclinedScreen,
   InviteLoadFailedScreen,
   InviteLoadingScreen,
@@ -36,6 +37,7 @@ import {
 } from "@/features/invite/components/InviteShell"
 import { ProductDetailView } from "@/features/invite/components/ProductDetailView"
 import { ProposalView } from "@/features/invite/components/ProposalView"
+import { CONTACT_FORM_ENABLED } from "@/features/invite/constants/contact"
 import { inviteService } from "@/features/invite/services/inviteService"
 import { inviteButtonClass } from "@/features/invite/styles"
 import type {
@@ -44,8 +46,8 @@ import type {
 } from "@/features/invite/types/invite"
 import {
   formatPhone,
-  loadContactPhone,
-  saveContactPhone,
+  hasLeftContact,
+  markContactLeft,
 } from "@/features/invite/utils/inviteContact"
 
 /**
@@ -99,11 +101,11 @@ function InviteFlow() {
   const [, setAccessToken] = useCookie<string>(COOKIE_NAME.ACCESS_TOKEN)
   const [, setRefreshToken] = useCookie<string>(COOKIE_NAME.REFRESH_TOKEN)
 
-  /** 이 브라우저에서 이미 연락처를 남긴 링크 — 다시 열면 완료 화면(I6c) */
-  const [contactPhone, setContactPhone] = useState(() => loadContactPhone(code))
+  /** 방금 남긴 번호 — 화면에만 쓰고 저장하지 않는다. 다시 열면 번호 없이 완료 화면(I6c) */
+  const [contactPhone, setContactPhone] = useState<string | null>(null)
   const [step, setStep] = useState<Step>(() => {
     if (joinState && "registerToken" in joinState) return "join"
-    return contactPhone ? "contactDone" : "proposal"
+    return hasLeftContact(code) ? "contactDone" : "proposal"
   })
   const [threadId, setThreadId] = useState<number | null>(null)
   /** 답하려는 사이 브랜드가 제안서를 수정함(I1e) */
@@ -187,9 +189,8 @@ function InviteFlow() {
     mutationFn: (contact: InviteContactRequest) =>
       inviteService.leaveContact(code, contact, snapshotId),
     onSuccess: (_, contact) => {
-      const phone = formatPhone(contact.phone)
-      saveContactPhone(code, phone)
-      setContactPhone(phone)
+      markContactLeft(code)
+      setContactPhone(formatPhone(contact.phone))
       setStep("contactDone")
       window.scrollTo(0, 0)
     },
@@ -314,7 +315,7 @@ function InviteFlow() {
   }
   if (view.state === "notFound") return <InviteNotFoundScreen />
   // 연락처를 남긴 사람은 그 뒤에 링크가 닫혀도 완료 화면이다 — 이미 수락한 제안이다
-  if (step === "contactDone" && contactPhone) {
+  if (step === "contactDone") {
     return (
       <InviteContactDoneScreen
         brandName={view.invite.brand.name}
@@ -396,6 +397,9 @@ function InviteFlow() {
         />
       )
     case "contact":
+      if (!CONTACT_FORM_ENABLED) {
+        return <InviteContactLockedScreen onReview={backToProposal} />
+      }
       return (
         <ContactStep
           banner={banner}
@@ -405,7 +409,6 @@ function InviteFlow() {
           onSubmit={contact => contactMutation.mutate(contact)}
         />
       )
-    case "contactDone":
     case "proposal": {
       const product = invite.products.find(
         item => item.detailId !== null && item.detailId === productId

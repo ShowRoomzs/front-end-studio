@@ -1,5 +1,6 @@
 import { apiInstance } from "@/common/lib/apiInstance"
 import { seenSnapshot } from "@/common/utils/proposalUpdate"
+import { CONTACT_FORM_ENABLED } from "@/features/invite/constants/contact"
 import type {
   InviteContactRequest,
   InviteProductDetailDto,
@@ -68,6 +69,7 @@ export const inviteService = {
     contact: InviteContactRequest,
     snapshotId: number | null
   ): Promise<void> => {
+    if (!CONTACT_FORM_ENABLED) throw new Error("contact form is locked")
     await apiInstance.post(
       `${path(COMMON, code)}/contact`,
       { ...contact, ...seenSnapshot(snapshotId) },
