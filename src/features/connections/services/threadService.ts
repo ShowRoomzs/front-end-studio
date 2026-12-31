@@ -182,7 +182,7 @@ export type MessageCardType =
   | "PROPOSAL_REJECTED"
   | "PROPOSAL_CANCELED"
   /** 회색 한 줄 — 답하기 전에 브랜드가 제안서를 수정함(S14a · 12.31 서버 · 이름 확정 전) */
-  | "PROPOSAL_UPDATED"
+  | "PROPOSAL_MODIFIED"
   /** 스레드 자동 안내(04b) — `card.event`에 내용이 온다 */
   | "THREAD_EVENT"
 

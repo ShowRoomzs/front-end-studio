@@ -56,7 +56,7 @@ export interface ProposalSendDetail {
   content: ProposalSnapshotContent
   /** 지금 사본 번호 · 마지막 수정 시각(12.31 서버 · 이름 확정 전 — `proposalUpdate.ts`) */
   snapshotId?: number | null
-  modifiedAt?: string | null
+  contentModifiedAt?: string | null
   actions: {
     /** [거절] [수락] — 기다리는 중 · 기한 안 · 연결됨(요청함 건은 요청함에서) */
     canRespond: boolean
@@ -229,7 +229,7 @@ export function toReceivedProposal(
     source: detail.channel === "CONNECTION_REQUEST" ? "REQUEST" : "THREAD",
     receivedAt: detail.sentAt,
     snapshotId: detail.snapshotId ?? null,
-    modifiedAt: detail.modifiedAt ?? null,
+    modifiedAt: detail.contentModifiedAt ?? null,
     replyDueAt: detail.replyDeadlineAt,
     status,
     respondedAt: status === "PENDING" ? null : detail.statusAt,
