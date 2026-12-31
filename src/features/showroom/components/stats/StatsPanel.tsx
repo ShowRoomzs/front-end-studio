@@ -12,7 +12,7 @@ import {
   SELECT_CHEVRON_STYLE,
   TOP_CONTENT_SORT_OPTIONS,
 } from "@/features/showroom/constants/params"
-import { SHOWROOM_STATS_EXTRAS } from "@/features/showroom/services/showroomStatsExtras"
+import { toVisitHeatmap } from "@/features/showroom/utils/visitHeatmap"
 import type { ShowroomStats, TopContentSort } from "@/features/showroom/types"
 import {
   EMPTY_VALUE,
@@ -102,7 +102,14 @@ export default function StatsPanel(props: StatsPanelProps) {
   const { stats, onSortChange } = props
   const navigate = useNavigate()
   const { follower, reach, composition, region, behavior } = stats
-  const { purchase, heatmap } = SHOWROOM_STATS_EXTRAS
+  const purchase = stats.purchaseExperience
+  // 공구 주문이 아직 없으면(비중 null) 구매 경험도 비운다 — 「0%」와 「첫 공구 후 계산돼요」가 함께 나오지 않게(S7)
+  const purchaseRate =
+    purchase && purchase.followerOrderShare !== null
+      ? purchase.followerPurchaseRate
+      : null
+  const hasNoVisits = stats.visitHeatmap?.totalVisits === 0
+  const heatmap = hasNoVisits ? null : toVisitHeatmap(stats.visitHeatmap)
   const span = stats.periodLabel.replace(/^최근\s*/, "")
 
   const hasComposition =
@@ -183,16 +190,11 @@ export default function StatsPanel(props: StatsPanelProps) {
           <SummaryCell
             label="팔로워 구매 경험"
             tip="공구에서 한 번이라도 구매한 팔로워 ÷ 총 팔로워 · 금액은 성과 관리에서"
-            value={
-              <Amount
-                value={ratioNumber(purchase?.followerBuyerRate ?? null)}
-                unit="%"
-              />
-            }
+            value={<Amount value={ratioNumber(purchaseRate)} unit="%" />}
             sub={
               !purchase
                 ? "집계 준비 중이에요"
-                : purchase.followerBuyerRate === null
+                : purchaseRate === null
                   ? "첫 공구 후 계산돼요"
                   : `공구 주문의 ${ratioNumber(purchase.followerOrderShare)}%가 팔로워`
             }
@@ -296,7 +298,9 @@ export default function StatsPanel(props: StatsPanelProps) {
             <VisitHeatmap data={heatmap} />
           ) : (
             <StatsEmptyLine>
-              요일 · 시간대별 방문 집계를 준비하고 있어요
+              {hasNoVisits
+                ? "방문이 쌓이면 요일 · 시간대별로 보여요"
+                : "요일 · 시간대별 방문 집계를 준비하고 있어요"}
             </StatsEmptyLine>
           )}
         </StatsCard>

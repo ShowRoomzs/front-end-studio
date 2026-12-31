@@ -152,19 +152,24 @@ export interface ShowroomStats {
   /** 없으면 빈 배열 — 카드를 숨기지 않는다 */
   topContents: Array<TopContentItem>
   sources: Array<TrafficSourceItem>
+  /** 팔로워 구매 경험 · 방문 많은 시간대 — 예전 서버는 내려 주지 않는다(카드가 「준비 중」을 그린다) */
+  purchaseExperience?: PurchaseExperience | null
+  visitHeatmap?: VisitHeatmapDto | null
 }
-
-/*
-  아래 두 값은 서버 `ShowroomStatsResponse`에 아직 없다(시안 11 R4 · 2026.12.08 추가) —
-  개발 서버에서만 목업으로 그리고, 배포본은 「준비 중」으로 둔다(showroomStatsExtras.ts).
-*/
 
 /** 팔로워 구매 경험 — 비율만(금액은 성과 관리 소관) */
 export interface PurchaseExperience {
   /** 공구에서 한 번이라도 구매한 팔로워 ÷ 총 팔로워(%) */
-  followerBuyerRate: number | null
+  followerPurchaseRate: number | null
   /** 공구 주문 중 팔로워 주문 비중(%) */
   followerOrderShare: number | null
+}
+
+/** 방문 많은 시간대 서버 응답 — 월요일부터 7줄, 줄마다 시간대 7칸(`slots` 순서) */
+export interface VisitHeatmapDto {
+  slots: Array<string>
+  rows: Array<{ weekday: string; visits: Array<number> }>
+  totalVisits: number
 }
 
 /** 방문 많은 시간대 — 요일 7 × 시간대 7, 쇼룸 방문 시각 기준 */
