@@ -24,13 +24,16 @@ export function postRetentionDaysOf(
 }
 
 /** 샘플 — 옛 계약은 null = 줄 숨김 */
-export function sampleOf(
-  content: CreatorContractContent
-): { provided: boolean; composition: string | null } | null {
+export function sampleOf(content: CreatorContractContent): {
+  provided: boolean
+  composition: string | null
+  fee: number | null
+} | null {
   if (content.sampleProvided === null) return null
   return {
     provided: content.sampleProvided,
     composition: content.sampleComposition,
+    fee: content.sampleFee ?? null,
   }
 }
 

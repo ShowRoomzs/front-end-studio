@@ -1,5 +1,4 @@
 import { ModalShell } from "@/common/components/ModalShell/ModalShell"
-import { periodText } from "@/features/connections/components/Proposal/proposalView"
 import type { ReceivedProposal } from "@/features/connections/services/proposalService"
 import { formatMonthDay } from "@/features/connections/utils/format"
 import Btn from "@/features/contracts/components/shared/Btn"
@@ -27,19 +26,19 @@ function Body(props: { children: ReactNode }) {
   )
 }
 
-/** 시안 `.mq` — 핵심 조건 3줄(상품 · 공구 기간 · 리워드) */
+/** 시안 `.mq` — 핵심 조건 3줄(상품 · 희망 공구 기간 · 리워드) */
 function KeyTerms(props: { proposal: ReceivedProposal }) {
   const { proposal } = props
   const rows = [
     ["상품", proposal.summary.product],
-    ["공구 기간", periodText(proposal)],
+    ["희망 공구 기간", proposal.period ?? "—"],
     ["리워드", proposal.summary.reward],
   ]
   return (
     <div className="my-3 rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-2.5">
       {rows.map(([label, value]) => (
         <div key={label} className="flex gap-2.5 leading-[1.9]">
-          <span className="w-16 shrink-0 text-sz-n-500">{label}</span>
+          <span className="w-[84px] shrink-0 text-sz-n-500">{label}</span>
           <b className="font-medium text-sz-n-900">{value}</b>
         </div>
       ))}
@@ -120,7 +119,7 @@ export function AcceptRequestModal(props: {
             {proposal.title} · 안 고르면 대화에서{" "}
             {proposal.replyDueAt
               ? `${formatMonthDay(proposal.replyDueAt)}까지 `
-              : ""}
+              : "마감 전까지 "}
             답해요
           </small>
         </span>

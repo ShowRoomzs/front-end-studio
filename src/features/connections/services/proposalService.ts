@@ -1,4 +1,5 @@
 import { apiInstance } from "@/common/lib/apiInstance"
+import { proposalPeriodText } from "@/common/utils/proposalContent"
 import type { ConnectionRequestAttachment } from "@/features/connections/services/connectionService"
 import {
   buildProposalDocument,
@@ -152,11 +153,8 @@ export interface ReceivedProposal {
   /** 연결 요청이 아직 기다리는 중이라 요청함에서 답해야 한다 */
   answerInRequestInbox: boolean
   productCount: number
-  /** 공구 기간(LocalDate) — 일수만 정한 제안은 null */
-  periodStart: string | null
-  periodEnd: string | null
-  /** 일수만 정한 제안의 일수 */
-  periodDays: number | null
+  /** 희망 공구 기간 — 「1월 12일 ~ 1월 18일 (7일)」 */
+  period: string | null
   /** 패널 요약 · 확인 창 3줄 */
   summary: {
     product: string
@@ -205,9 +203,6 @@ export function toReceivedProposal(
 ): ReceivedProposal {
   const content = detail.content
   const status = toStatus(detail.status)
-  const period = content.conditions?.period ?? null
-  const hasDates =
-    period?.type === "DATES" && period.start != null && period.end != null
   return {
     sendId: detail.sendId,
     title: content.title ?? "",
@@ -220,9 +215,7 @@ export function toReceivedProposal(
     canRespond: detail.actions.canRespond,
     answerInRequestInbox: detail.actions.answerInRequestInbox,
     productCount: content.items?.length ?? 0,
-    periodStart: hasDates ? (period?.start ?? null) : null,
-    periodEnd: hasDates ? (period?.end ?? null) : null,
-    periodDays: period?.days ?? null,
+    period: proposalPeriodText(content.conditions?.period),
     summary: buildProposalSummary(content),
     files: (detail.attachments ?? []).map(toProposalFile),
     document: buildProposalDocument(content, detail),

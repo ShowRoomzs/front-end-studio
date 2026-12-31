@@ -37,7 +37,7 @@ export function AlertModal({
           <div className="mb-3.5 text-[14px] leading-[1.6] break-keep text-sz-n-600">
             {children}
           </div>
-          <div className="flex gap-2 [&>button]:h-[52px] [&>button]:rounded-[12px] [&>button]:text-[16px]">
+          <div className="flex gap-2 [&>button]:h-[52px] [&>button+button]:flex-[1.4] [&>button]:rounded-[12px] [&>button]:text-[16px]">
             {actions}
           </div>
         </div>

@@ -1,4 +1,5 @@
 import BrandAvatar from "@/common/components/BrandAvatar/BrandAvatar"
+import { INFLUENCER_LANDING_URL } from "@/common/constants/links"
 import {
   DoneMark,
   InviteBanner,
@@ -6,7 +7,6 @@ import {
   InviteSummaryCard,
   InviteTopBar,
 } from "@/features/invite/components/InviteShell"
-import { INFLUENCER_LANDING_URL } from "@/features/invite/constants/invite"
 import {
   inviteButtonClass,
   inviteFineClass,
