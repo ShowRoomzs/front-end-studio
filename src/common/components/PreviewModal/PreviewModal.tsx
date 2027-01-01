@@ -142,11 +142,12 @@ export const PreviewModal = (props: PreviewModalProps) => {
         </button>
       </div>
 
-      <div className="relative flex h-full max-h-[90vh] w-full max-w-[90vw] items-center justify-center">
+      {/* 좌우 화살표는 사진 상자가 아니라 화면 끝 기준(시안 04 S10) — 이 상자를 relative로 두지 않는다 */}
+      <div className="flex h-full max-h-[90vh] w-full max-w-[90vw] items-center justify-center">
         <img
           src={imageUrl}
           alt=""
-          className="max-h-full max-w-full object-contain"
+          className="max-h-full max-w-full rounded-[6px] object-contain"
         />
 
         {fileLength > 1 && (

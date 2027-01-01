@@ -2,7 +2,7 @@ import axios from "axios"
 import { useState } from "react"
 import toast from "react-hot-toast"
 
-import { notify } from "@/common/lib/notify"
+import { notifySaveFailure, resetSaveFailure } from "@/common/utils/saveFailure"
 import { Field, InfoCard } from "@/features/basicInfo/components/parts"
 import { buttonClass, inputClass } from "@/features/basicInfo/components/styles"
 import {
@@ -43,16 +43,19 @@ export default function BusinessEmailCard(props: {
   const save = () => {
     if (!canSave || isPending) return
     mutate(trimmed, {
-      onSuccess: () => toast.success("업무 이메일을 저장했어요"),
+      onSuccess: () => {
+        resetSaveFailure("업무 이메일을 저장하지")
+        toast.success("업무 이메일을 저장했어요")
+      },
       onError: failure => {
         const response = axios.isAxiosError<{ message?: string }>(failure)
           ? failure.response
           : undefined
         if (!response || response.status >= 500) {
-          notify.danger("업무 이메일을 저장하지 못했어요", {
-            id: "business-email-save-failed",
-            message:
-              "입력한 내용은 그대로 남아 있어요. 잠시 후 다시 시도해 주세요.",
+          notifySaveFailure({
+            what: "업무 이메일을 저장하지",
+            error: failure,
+            onRetry: save,
           })
           return
         }

@@ -48,7 +48,7 @@ export function WfRow(props: {
       >
         {label}
         {note && (
-          <small className="mt-0.5 block text-[12px] font-normal text-sz-n-500">
+          <small className="mt-0.5 block text-[12px] text-sz-n-500">
             {note}
           </small>
         )}

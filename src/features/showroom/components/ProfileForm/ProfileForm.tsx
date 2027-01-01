@@ -1,7 +1,7 @@
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import { notify } from "@/common/lib/notify"
 import { copyShowroomLink } from "@/common/utils/copyText"
-import { notifySaveFailure } from "@/common/utils/saveFailure"
+import { notifySaveFailure, resetSaveFailure } from "@/common/utils/saveFailure"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import AvatarUploader from "@/features/showroom/components/ProfileForm/AvatarUploader"
 import { Field } from "@/features/showroom/components/ProfileForm/FormField"
@@ -144,6 +144,7 @@ export default function ProfileForm(props: { profile: ShowroomProfile }) {
         introduction: values.introduction.trim(),
         instagramUrl: values.instagramUrl.trim(),
       })
+      resetSaveFailure("쇼룸 정보를 저장하지")
       notify.success("쇼룸 정보를 저장했어요")
     } catch (error) {
       notifySaveFailure({
@@ -227,7 +228,10 @@ export default function ProfileForm(props: { profile: ShowroomProfile }) {
             onChange={event =>
               setValues(prev => ({ ...prev, introduction: event.target.value }))
             }
-            className={inputClass(false, "h-[70px] resize-none leading-[1.6]")}
+            className={inputClass(
+              false,
+              "block h-[70px] resize-none leading-[1.6]"
+            )}
           />
           {/* 상한에서 입력이 막히므로 초과 상태가 없다 — 에러 문구도 없다 */}
           <div

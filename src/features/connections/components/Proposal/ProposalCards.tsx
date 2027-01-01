@@ -107,13 +107,22 @@ export function RequestFirstCard(
  * [제안서 보기]로 패널에서 고른 카드는 인디고 테두리.
  */
 export function ThreadProposalCard(
-  props: ProposalActions & { proposal: ReceivedProposal }
+  props: ProposalActions & {
+    proposal: ReceivedProposal
+    /** 바로 앞 말풍선과 한 묶음 — 이름을 다시 쓰지 않고 붙인다(시안 S14 `.rqc-in`) */
+    grouped?: boolean
+  }
 ) {
   const { proposal, isSuspended, selectedId, onView, onReject, onAccept } =
     props
+  const { grouped = false } = props
   return (
-    <div className="max-w-[56%] min-w-0 self-start">
-      <div className="mb-1 text-[11px] text-sz-n-500">{proposal.brandName}</div>
+    <div className={cn("max-w-[56%] min-w-0 self-start", grouped && "-mt-2.5")}>
+      {!grouped && (
+        <div className="mb-1 text-[11px] text-sz-n-500">
+          {proposal.brandName}
+        </div>
+      )}
       <div className="flex items-end gap-1.5">
         <div className="min-w-0">
           <div

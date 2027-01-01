@@ -4,6 +4,7 @@ import { authInstance } from "@/common/lib/authInstance"
 export type TermsType =
   | "TERMS_OF_SERVICE"
   | "PRIVACY_POLICY"
+  | "ADVERTISING_CONSENT"
   | "MARKETING_CONSENT"
   | "OPERATION_POLICY"
 

@@ -149,7 +149,7 @@ export default function AdjustmentRequestModal(props: {
         <input
           className={cn(
             INPUT_CLASS,
-            "h-9 w-full pr-7 text-right tabular-nums",
+            "h-9 w-full pr-[21px] text-right tabular-nums",
             fieldErrors.amount && INPUT_ERROR_CLASS
           )}
           inputMode="numeric"

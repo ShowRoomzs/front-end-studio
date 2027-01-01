@@ -1,3 +1,4 @@
+import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
 import {
   BlockedReason,
@@ -216,6 +217,7 @@ function AccountFooter(props: {
     change && (change.status === "PENDING" || change.status === "REJECTED")
   const lock = settlement.accountChangeLock
   const changeRequired = account.verification.status === "CHANGE_REQUIRED"
+  const { isPayoutHeld } = useAccountStatus()
 
   return (
     <>
@@ -246,7 +248,11 @@ function AccountFooter(props: {
         <NoteBox>
           계좌를 바꾸면 <b>통장 사본을 다시 제출</b>하고 <b>운영팀 확인</b>을
           거쳐요 — 확인이 완료돼야 변경이 완료돼요.{" "}
-          <b>지급 예정 금액이 있으면 입금 완료 후에 바꿀 수 있어요.</b>
+          <b>
+            {isPayoutHeld && !lock
+              ? "정지 중에도 바꿀 수 있어요 — 확인이 완료되면 멈춘 지급이 다음 영업일에 들어와요."
+              : "지급 예정 금액이 있으면 입금 완료 후에 바꿀 수 있어요."}
+          </b>
         </NoteBox>
       )}
     </>

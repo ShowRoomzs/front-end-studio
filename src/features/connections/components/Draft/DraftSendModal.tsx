@@ -7,7 +7,10 @@ import {
   ATTACHMENT_TOTAL_SIZE_MAX,
 } from "@/features/connections/constants/params"
 import { THREAD_QUERY_KEYS } from "@/features/connections/constants/queryKeys"
-import { uploadAttachment } from "@/features/connections/services/attachmentUploader"
+import {
+  readVideoDuration,
+  uploadAttachment,
+} from "@/features/connections/services/attachmentUploader"
 import {
   draftService,
   type DraftContract,
@@ -16,9 +19,11 @@ import { threadService } from "@/features/connections/services/threadService"
 import {
   getAttachmentIcon,
   getExtension,
+  getLocalAttachmentType,
 } from "@/features/connections/utils/attachmentIcon"
 import {
   formatBytes,
+  formatDuration,
   formatMonthDayWeekday,
 } from "@/features/connections/utils/format"
 import Btn from "@/features/contracts/components/shared/Btn"
@@ -42,6 +47,8 @@ interface StagedDraftFile {
   file: File
   /** 보내는 중 진행률 — 보내기 전에는 null */
   progress: number | null
+  /** 영상 길이(초) — 읽지 못하면 비워 둔다 */
+  duration?: number
 }
 
 /** 시안 `.mlab` — 라벨 + 오른쪽 작은 보조 글(필수 · 글자 수) */
@@ -155,14 +162,23 @@ export default function DraftSendModal(props: {
     const accepted = picked.filter(file =>
       ALLOWED_EXTENSIONS.includes(getExtension(file.name))
     )
-    setFiles(prev => [
-      ...prev,
-      ...accepted.map(file => ({
-        localId: crypto.randomUUID(),
-        file,
-        progress: null,
-      })),
-    ])
+    const added: Array<StagedDraftFile> = accepted.map(file => ({
+      localId: crypto.randomUUID(),
+      file,
+      progress: null,
+    }))
+    setFiles(prev => [...prev, ...added])
+    // 시안 S20 「0:32 · 48.2MB」 — 영상 길이는 읽는 대로 붙인다
+    added
+      .filter(item => getLocalAttachmentType(item.file.name) === "VIDEO")
+      .forEach(async ({ localId, file }) => {
+        const duration = await readVideoDuration(file)
+        setFiles(prev =>
+          prev.map(item =>
+            item.localId === localId ? { ...item, duration } : item
+          )
+        )
+      })
   }
 
   const send = async () => {
@@ -355,7 +371,13 @@ export default function DraftSendModal(props: {
                     <span className="mt-0.5 block text-[11px] text-sz-n-500">
                       {item.progress !== null
                         ? `올리는 중 ${Math.round(item.progress)}%`
-                        : formatBytes(item.file.size)}
+                        : [
+                            item.duration !== undefined &&
+                              formatDuration(item.duration),
+                            formatBytes(item.file.size),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
                     </span>
                   </span>
                   {!isLocked && (

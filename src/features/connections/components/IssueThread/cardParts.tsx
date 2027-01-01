@@ -1,6 +1,7 @@
 import StatusBadge, {
   type StatusBadgeVariant,
 } from "@/common/components/StatusBadge/StatusBadge"
+import { cn } from "@/lib/utils"
 import type { ReactNode } from "react"
 
 /** 시안 `.res` — 절차 카드(머리 배지 + 행 + 버튼 줄) */
@@ -13,10 +14,21 @@ export function ResCard(props: {
   footer?: ReactNode
   /** 시안 13 S8 `.res-f` — 왼쪽 안내 · 오른쪽 링크로 벌린다 */
   footerSpread?: boolean
+  /** 시안 13 S8 — 가운데 620px(다른 카드는 대화 칸 폭) */
+  centered?: boolean
 }) {
-  const { badgeVariant = "neutral", footerSpread = false } = props
+  const {
+    badgeVariant = "neutral",
+    footerSpread = false,
+    centered = false,
+  } = props
   return (
-    <div className="self-stretch rounded-[8px] border border-sz-n-200 bg-white px-4 py-3">
+    <div
+      className={cn(
+        "rounded-[8px] border border-sz-n-200 bg-white px-4 py-3",
+        centered ? "w-full max-w-[620px] self-center" : "self-stretch"
+      )}
+    >
       <div className="mb-[9px] flex items-center gap-2 text-[12px] font-semibold text-sz-n-900">
         <StatusBadge variant={badgeVariant}>{props.badge}</StatusBadge>
         <span className="min-w-0">{props.head}</span>

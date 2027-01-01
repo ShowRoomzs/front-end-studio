@@ -123,7 +123,7 @@ export default function BrandMenu(props: BrandMenuProps) {
         <div
           role="dialog"
           aria-label={`${brandName} 정보`}
-          className="absolute top-[58px] left-3.5 z-10 flex w-[320px] flex-col gap-3 rounded-lg border border-sz-n-200 bg-white px-4 py-3.5 shadow-[0_8px_24px_rgba(26,27,31,0.12)]"
+          className="absolute top-[58px] left-16 z-10 flex w-[320px] flex-col gap-3 rounded-lg border border-sz-n-200 bg-white px-4 py-3.5 shadow-[0_8px_24px_rgba(26,27,31,0.12)]"
         >
           <Section title="브랜드 정보">
             {brand ? (

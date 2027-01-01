@@ -81,6 +81,7 @@ export default function AvatarCropModal(props: {
   const { width, height } = source
   const scale = (CIRCLE / Math.min(width, height)) * view.zoom
   const square = cropSquare(view, width, height)
+  const zoomPercent = ((view.zoom - 1) / (ZOOM_MAX - 1)) * 100
 
   const handlePointerDown = (event: React.PointerEvent) => {
     dragOrigin.current = { x: event.clientX, y: event.clientY, view }
@@ -193,7 +194,7 @@ export default function AvatarCropModal(props: {
       aria-label="프로필 이미지 위치 조정"
     >
       <div className="w-[520px] overflow-hidden rounded-[8px] bg-white shadow-[0_8px_24px_rgba(26,27,31,0.12),0_2px_6px_rgba(26,27,31,0.08)]">
-        <div className="flex items-center justify-between border-b border-sz-n-200 px-5 py-[15px] text-[13px] font-semibold text-sz-n-900">
+        <div className="flex items-center justify-between border-b border-sz-n-200 px-5 py-4 text-[16px] leading-[1.5] font-semibold text-sz-n-900">
           프로필 이미지 위치 조정
           <button
             type="button"
@@ -208,7 +209,7 @@ export default function AvatarCropModal(props: {
 
         <div className="px-5 py-[18px]">
           <div className="mb-2.5 flex justify-between gap-3 text-[11px] text-sz-n-500">
-            <span>원 안에 보일 부분을 드래그해서 맞춰주세요</span>
+            <span>원 안에 보일 부분을 드래그해서 맞춰 주세요</span>
             <span className="truncate tabular-nums">
               {source.fileName} · {width} × {height}
             </span>
@@ -251,6 +252,10 @@ export default function AvatarCropModal(props: {
               max={ZOOM_MAX}
               step={0.01}
               value={view.zoom}
+              // 시안 `.pc-sl i` — 지나온 만큼 파란 줄
+              style={{
+                background: `linear-gradient(to right, var(--color-sz-accent-500) ${zoomPercent}%, var(--color-sz-n-200) ${zoomPercent}%)`,
+              }}
               onChange={event =>
                 setView(previous =>
                   clampView(
@@ -260,7 +265,7 @@ export default function AvatarCropModal(props: {
                   )
                 )
               }
-              className="h-1 flex-1 cursor-pointer appearance-none rounded-[2px] bg-sz-n-200 accent-sz-accent-500"
+              className="h-1 flex-1 cursor-pointer appearance-none rounded-[2px] [&::-moz-range-thumb]:size-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[1.5px] [&::-moz-range-thumb]:border-sz-accent-500 [&::-moz-range-thumb]:bg-white [&::-webkit-slider-thumb]:size-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[1.5px] [&::-webkit-slider-thumb]:border-sz-accent-500 [&::-webkit-slider-thumb]:bg-white"
             />
             <span className="w-10 text-right tabular-nums">
               {Math.round(view.zoom * 100)}%

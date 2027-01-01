@@ -241,7 +241,7 @@ function DocumentRow(props: {
           window.open(meta?.downloadUrl ?? document.downloadUrl, "_blank")
         }
       >
-        <Download aria-hidden="true" />
+        <Download className="size-3" aria-hidden="true" />
         다운로드
       </Button>
     </div>

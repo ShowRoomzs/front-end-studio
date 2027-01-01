@@ -430,7 +430,7 @@ export function PanelHistory(props: {
       <div className="pb-2 text-[11px] font-semibold tracking-[.2px] text-sz-n-500">
         {title}
       </div>
-      <ul className="m-0 list-none p-0">
+      <ul className="mx-0 mb-0 mt-2 list-none p-0">
         {items.map((item, index) => (
           <li
             key={index}

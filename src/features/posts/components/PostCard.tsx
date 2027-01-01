@@ -6,7 +6,7 @@ import {
   formatDate,
 } from "@/features/posts/utils/format"
 import { cn } from "@/lib/utils"
-import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 
@@ -49,23 +49,30 @@ export default function PostCard(props: { post: PostListItem }) {
         isDraft ? "border-dashed border-sz-n-300 bg-sz-n-50" : "border-sz-n-200"
       )}
     >
-      <div className="relative aspect-4/5 border-b border-sz-n-200 bg-sz-n-100">
+      <div
+        className={cn(
+          "relative aspect-4/5 border-b border-sz-n-200",
+          isDraft ? "bg-sz-n-50" : "bg-sz-n-100"
+        )}
+      >
         {currentUrl ? (
           <img
             src={currentUrl}
             alt=""
             className={cn(
               "size-full object-cover",
-              // 작성중은 회색조, 노출 중지는 딤 — 공개된 게시물과 한눈에 구분된다
-              isDraft && "opacity-60 grayscale",
-              isSuspended && "brightness-[0.55]"
+              // 작성중은 회색조, 노출 중지는 아래 덮개 — 공개된 게시물과 한눈에 구분된다
+              isDraft && "opacity-60 grayscale"
             )}
           />
         ) : (
-          <div className="flex size-full flex-col items-center justify-center gap-1.5 text-[11px] text-sz-n-400">
-            <ImageOff className="size-5" aria-hidden />
+          <div className="flex size-full items-center justify-center text-[11px] text-sz-n-400">
             사진 없음
           </div>
+        )}
+
+        {isSuspended && (
+          <span className="absolute inset-0 z-1 bg-sz-n-900/45" aria-hidden />
         )}
 
         {post.imageCount > 1 && (

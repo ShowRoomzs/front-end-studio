@@ -1,4 +1,4 @@
-import { notifySaveFailure } from "@/common/utils/saveFailure"
+import { notifySaveFailure, resetSaveFailure } from "@/common/utils/saveFailure"
 import { usePageSubtitle } from "@/common/components/MainLayout/usePageSubtitle"
 import SuspendedBlockedState from "@/common/components/Suspension/SuspendedBlockedState"
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
@@ -122,17 +122,19 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
       images: toImageRequests(cells),
       action,
     }
+    const failureWhat =
+      action === "PUBLISH" && !isPublished
+        ? "게시물을 올리지"
+        : "게시물을 저장하지"
 
     try {
       await (post ? updatePost : createPost).mutateAsync(request)
+      resetSaveFailure(failureWhat)
       navigate("/posts")
     } catch (error) {
       // 쓴 내용은 그대로 둔다(시안 14) — [다시 시도]는 같은 요청을 한 번 더 보낸다
       notifySaveFailure({
-        what:
-          action === "PUBLISH" && !isPublished
-            ? "게시물을 올리지"
-            : "게시물을 저장하지",
+        what: failureWhat,
         error,
         onRetry: () => void save(action),
       })
@@ -221,7 +223,7 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
               maxLength={POST_CONTENT_MAX}
               onChange={event => setContent(event.target.value)}
               placeholder="사진과 함께 하고 싶은 이야기를 자유롭게 적어 주세요."
-              className="h-[150px] w-full resize-none rounded-[6px] border border-sz-n-300 bg-white px-2.5 py-1.5 text-[13px] leading-[1.6] text-sz-n-900 outline-none placeholder:text-sz-n-400 focus:border-sz-accent-500 focus:ring-[3px] focus:ring-sz-accent-50"
+              className="block h-[150px] w-full resize-none rounded-[6px] border border-sz-n-300 bg-white px-2.5 py-1.5 text-[13px] leading-[1.6] text-sz-n-900 outline-none placeholder:text-sz-n-400 focus:border-sz-accent-500 focus:ring-[3px] focus:ring-sz-accent-50"
             />
             <div className="mt-1 text-right text-[11px] text-sz-n-400 tabular-nums">
               {content.length.toLocaleString("ko-KR")} /{" "}

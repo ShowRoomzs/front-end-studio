@@ -45,7 +45,7 @@ function AmountRow(props: {
   tone?: "plus"
 }) {
   return (
-    <div className="border-b border-sz-n-100 py-[7px] text-[13px] last:border-b-0">
+    <div className="border-b border-sz-n-100 py-[7px] text-[13px]">
       <div className="flex justify-between gap-3">
         <span className="text-sz-n-600">{props.label}</span>
         <b
@@ -376,7 +376,10 @@ export function PerformancePanel(props: {
     })
   }
   if ((settled || adjusting || reviewing) && dates.collectedAt) {
-    history.push({ label: "모든 주문 완료 · 집계 완료", at: dates.collectedAt })
+    history.push({
+      label: adjusting ? "모든 주문 완료" : "모든 주문 완료 · 집계 완료",
+      at: dates.collectedAt,
+    })
   }
   history.push({
     label:
@@ -426,7 +429,7 @@ export function PerformancePanel(props: {
               })
             }
           >
-            <Download className="size-3.5" aria-hidden />
+            <Download className="size-3" aria-hidden />
             {report.isPending ? "보고서 만드는 중…" : "성과 보고서 다운로드"}
           </PanelButton>
           {!adjusting && openThread && (

@@ -57,7 +57,9 @@ export default function Header(props: HeaderProps) {
 
       {/* 시안 `.sz-tr` — 벨 · 세로선 · 프로필 간격 14px */}
       <div className="relative flex shrink-0 items-center gap-3.5">
+        {/* 시안 03 H1a — 알림 창은 종이 아니라 머리말 오른쪽 끝에 맞춘다 */}
         <NotificationBell
+          className="static"
           open={openMenu === "bell"}
           onOpenChange={open => setOpenMenu(open ? "bell" : null)}
         />
