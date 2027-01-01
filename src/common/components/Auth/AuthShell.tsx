@@ -12,11 +12,34 @@ type AuthShellProps = {
   variant: "auth" | "form"
   /** 워드마크 아래 서피스 캡션 (예: "쇼룸 스튜디오") */
   subtitle?: string
+  /**
+   * 제안 링크(01m)의 휴대폰 화면 — 워드마크 · 카드 없이 흰 화면에 놓고 버튼 줄을 아래에 고정한다.
+   * 안에 놓인 칸 · 버튼 · 단계 · 약관은 `group-data-mobile/auth:`로 01m의 크기를 따른다.
+   */
+  mobile?: boolean
   children: ReactNode
 }
 
-export function AuthShell({ variant, subtitle, children }: AuthShellProps) {
+export function AuthShell({
+  variant,
+  subtitle,
+  mobile = false,
+  children,
+}: AuthShellProps) {
   const isAuth = variant === "auth"
+
+  if (mobile) {
+    return (
+      <div
+        data-mobile=""
+        className="group/auth flex min-h-dvh justify-center bg-white [line-height:normal] text-sz-n-900"
+      >
+        <div className="w-full max-w-[480px] px-6 pt-2 pb-[calc(100px+env(safe-area-inset-bottom))]">
+          {children}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div
@@ -63,13 +86,14 @@ export function AuthHeading(props: { title: ReactNode; lead?: ReactNode }) {
       <h1
         className={cn(
           "text-[22px] leading-[1.35] font-bold tracking-[-0.3px] text-sz-n-900",
+          "group-data-mobile/auth:mt-1.5 group-data-mobile/auth:mb-2 group-data-mobile/auth:text-[20px] group-data-mobile/auth:leading-[1.38] group-data-mobile/auth:tracking-[-0.4px]",
           lead ? "mb-2" : "mb-6"
         )}
       >
         {title}
       </h1>
       {lead && (
-        <p className="mb-6 text-[14px] leading-[1.65] break-keep text-sz-n-600">
+        <p className="mb-6 text-[14px] leading-[1.65] break-keep text-sz-n-600 group-data-mobile/auth:mb-[18px] group-data-mobile/auth:leading-[1.6]">
           {lead}
         </p>
       )}
@@ -79,5 +103,17 @@ export function AuthHeading(props: { title: ReactNode; lead?: ReactNode }) {
 
 /** 시안 `.acts` — 카드 아래 버튼 줄. 보조 버튼은 112px, 주 버튼이 나머지를 채운다 */
 export function AuthActions({ children }: { children: ReactNode }) {
-  return <div className="mt-7 flex gap-2">{children}</div>
+  return (
+    <div
+      className={cn(
+        "mt-7 flex gap-2",
+        // 01m — 화면 아래 고정 줄. 버튼 하나면 가득, 둘이면 1 : 1.4
+        "group-data-mobile/auth:fixed group-data-mobile/auth:inset-x-0 group-data-mobile/auth:bottom-0 group-data-mobile/auth:z-10 group-data-mobile/auth:mx-auto group-data-mobile/auth:mt-0 group-data-mobile/auth:max-w-[480px]",
+        "group-data-mobile/auth:border-t group-data-mobile/auth:border-sz-n-100 group-data-mobile/auth:bg-white group-data-mobile/auth:px-6 group-data-mobile/auth:pt-3 group-data-mobile/auth:pb-[calc(14px+env(safe-area-inset-bottom))]",
+        "group-data-mobile/auth:[&>button]:h-[52px] group-data-mobile/auth:[&>button]:w-auto group-data-mobile/auth:[&>button]:flex-1 group-data-mobile/auth:[&>button]:rounded-[12px] group-data-mobile/auth:[&>button]:text-[16px] group-data-mobile/auth:[&>button+button]:flex-[1.4]"
+      )}
+    >
+      {children}
+    </div>
+  )
 }

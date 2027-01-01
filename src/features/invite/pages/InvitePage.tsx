@@ -1,5 +1,10 @@
-import { useCallback, useState } from "react"
-import { useLocation, useNavigate, useParams } from "react-router-dom"
+import { useCallback, useLayoutEffect, useRef, useState } from "react"
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
 import toast from "react-hot-toast"
@@ -27,6 +32,7 @@ import {
   InviteBanner,
   InviteShell,
 } from "@/features/invite/components/InviteShell"
+import { ProductDetailView } from "@/features/invite/components/ProductDetailView"
 import { ProposalView } from "@/features/invite/components/ProposalView"
 import { inviteService } from "@/features/invite/services/inviteService"
 import { inviteButtonClass } from "@/features/invite/styles"
@@ -42,7 +48,7 @@ import { productSummaryOf } from "@/features/invite/utils/inviteView"
  * 파트너센터 제안서의 QR · [링크 복사] · 안내문 끝 줄이 여기로 온다. 로그인 없이 열린다.
  *
  * 상태는 라우팅이 아니라 한 화면 안의 단계다:
- *   I1 제안서(proposal)
+ *   I1 제안서(proposal) ─ 상품 줄 → I1c 상품 상세(`?product=` · 뒤로 가면 보던 자리로)
  *     [거절] → I1b(declined) — 회신 기한 안에는 다시 수락할 수 있다
  *     [수락]
  *       · 로그인한 입점 인플루언서 → 바로 수락 I5(accepted)
@@ -81,6 +87,8 @@ const errorCode = (error: unknown) =>
     ? (error.response?.data?.code as string | undefined)
     : undefined
 
+const PRODUCT_PARAM = "product"
+
 function InviteFlow() {
   const { code = "" } = useParams<{ code: string }>()
   const navigate = useNavigate()
@@ -100,6 +108,18 @@ function InviteFlow() {
   /** 가입 심사 중인 계정으로 로그인함 */
   const [pendingReview, setPendingReview] = useState(false)
   const [rejected, setRejected] = useState<RejectedResult | null>(null)
+
+  const [searchParams, setSearchParams] = useSearchParams()
+  const productId = Number(searchParams.get(PRODUCT_PARAM)) || null
+  /** 상품을 누를 때 보던 자리 — 뒤로 오면 되돌린다. null이면 상세 주소로 바로 연 것 */
+  const proposalScrollRef = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    if (productId !== null) window.scrollTo(0, 0)
+    else if (proposalScrollRef.current !== null) {
+      window.scrollTo(0, proposalScrollRef.current)
+      proposalScrollRef.current = null
+    }
+  }, [productId])
 
   const inviteQuery = useQuery({
     queryKey: ["invite", code],
@@ -171,6 +191,15 @@ function InviteFlow() {
     }
     setStep(invite?.saleMethod === "EXTERNAL_LINK" ? "contactLocked" : "login")
     window.scrollTo(0, 0)
+  }
+
+  const openProduct = (id: number) => {
+    proposalScrollRef.current = window.scrollY
+    setSearchParams({ [PRODUCT_PARAM]: String(id) })
+  }
+  const closeProduct = () => {
+    if (proposalScrollRef.current !== null) navigate(-1)
+    else setSearchParams({}, { replace: true })
   }
 
   const setJoinState = (state: JoinRouteState | null) =>
@@ -360,7 +389,24 @@ function InviteFlow() {
       )
     case "contactLocked":
       return <InviteContactLockedScreen onReview={backToProposal} />
-    case "proposal":
+    case "proposal": {
+      const product = invite.products.find(
+        item => item.detailId !== null && item.detailId === productId
+      )
+      if (product && productId !== null) {
+        return (
+          <InviteShell flush>
+            <ProductDetailView
+              key={productId}
+              code={code}
+              brandName={invite.brand.name}
+              product={product}
+              productId={productId}
+              onBack={closeProduct}
+            />
+          </InviteShell>
+        )
+      }
       return (
         <InviteShell
           flush
@@ -386,8 +432,9 @@ function InviteFlow() {
             </div>
           }
         >
-          <ProposalView invite={invite} />
+          <ProposalView invite={invite} onOpenProduct={openProduct} />
         </InviteShell>
       )
+    }
   }
 }

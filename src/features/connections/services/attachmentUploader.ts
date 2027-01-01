@@ -89,6 +89,8 @@ export async function uploadAttachment(params: {
     contentType: file.type || "application/octet-stream",
     sizeBytes: file.size,
   })
+  // 주소를 받는 사이 취소했으면 올리기를 시작하지 않는다
+  signal?.throwIfAborted()
 
   await putToStorage({
     uploadUrl: presign.uploadUrl,

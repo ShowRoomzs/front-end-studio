@@ -11,6 +11,7 @@ import {
 import type {
   InviteAnswer,
   InviteHead,
+  InviteProduct,
   InviteRow,
   InviteView,
   ProposalInviteViewDto,
@@ -23,15 +24,9 @@ import type {
 
 const num = (n: number) => n.toLocaleString("ko-KR")
 const won = (n: number) => `${num(n)}원`
+export const wonOrDash = (n: number | null) => (n === null ? "—" : won(n))
 /** 날짜(KST · YYYY-MM-DD) → 「12.29」 */
 export const mmddOf = (date: string) => dayjs(date).format("MM.DD")
-
-/** 옵션 이름 요약 — 셋까지는 모두, 넘으면 「… 외 N개」(파트너센터 `optionSummary`) */
-function optionSummary(names: string[]): string | null {
-  if (names.length === 0) return null
-  if (names.length <= 3) return names.join(" · ")
-  return `${names.slice(0, 3).join(" · ")} 외 ${names.length - 3}개`
-}
 
 /** 제주 · 도서산간 추가 — 서버 PDF 문장(`ProposalPdfTemplate.surcharge`)과 같게 */
 function surchargeLabel(jeju: number | undefined, remote: number | undefined) {
@@ -139,6 +134,39 @@ function shippingRowsOf(
   ]
 }
 
+function toProduct(
+  item: NonNullable<ProposalSnapshotDto["items"]>[number],
+  products: ProposalInviteViewDto["products"]
+): InviteProduct {
+  const options = item.options ?? []
+  const canOpen = products?.some(
+    product => product.productId === item.productId && product.detailAvailable
+  )
+  return {
+    detailId: canOpen ? (item.productId ?? null) : null,
+    name: item.name ?? "",
+    imageUrl: item.thumbnailUrl ?? null,
+    intro: item.introduction?.trim() || null,
+    listPrice: item.regularPrice ?? null,
+    groupBuyPrice: item.groupBuyPrice ?? null,
+    reward:
+      [
+        item.rewardRate !== undefined && `${Number(item.rewardRate)}%`,
+        item.unitReward !== undefined && `1개당 ${won(item.unitReward)}`,
+      ]
+        .filter(Boolean)
+        .join(" · ") || null,
+    options:
+      options.length < 2
+        ? []
+        : options.map(option => ({
+            name: option.name ?? "",
+            groupBuyPrice: option.groupBuyPrice ?? null,
+            unitReward: option.unitReward ?? null,
+          })),
+  }
+}
+
 function answerOf(dto: ProposalInviteViewDto): InviteAnswer | null {
   // CONTACT_LEFT(연락처로 수락)는 연락처 화면을 열 때 함께 붙인다 — 지금은 이 화면에서 연락처를 받지 않는다
   if (dto.viewerState === "NONE" || dto.viewerState === "CONTACT_LEFT") {
@@ -174,6 +202,14 @@ export function inviteFromDto(dto: ProposalInviteViewDto): InviteView {
     state: "open",
     invite: {
       ...head,
+      manager:
+        [
+          snapshot.contact?.name,
+          snapshot.contact?.email,
+          snapshot.contact?.phone,
+        ]
+          .filter(Boolean)
+          .join(" · ") || null,
       brandIntro: snapshot.brand?.intro ?? "",
       brandIntroRows: [
         ...row("대표 실적", snapshot.brand?.achievements),
@@ -184,25 +220,9 @@ export function inviteFromDto(dto: ProposalInviteViewDto): InviteView {
             .replace(/\/$/, "")
         ),
       ],
-      productPrices: (snapshot.items ?? []).map(item => {
-        const options = item.options ?? []
-        const names =
-          options.length <= 1 && options.every(option => !option.name)
-            ? []
-            : options.map(option => option.name ?? "")
-        return {
-          name: item.name ?? "",
-          imageUrl: item.thumbnailUrl ?? null,
-          introduction: item.introduction?.trim() || null,
-          composition: optionSummary(names),
-          listPrice: item.regularPrice ?? null,
-          groupBuyPrice: item.groupBuyPrice ?? null,
-          variesByOption: item.optionPricesDiffer === true,
-          rewardRate:
-            item.rewardRate === undefined ? null : Number(item.rewardRate),
-          unitReward: item.unitReward ?? null,
-        }
-      }),
+      products: (snapshot.items ?? []).map(item =>
+        toProduct(item, dto.products)
+      ),
       priceRows: [
         { label: "가격 조건", value: PRICE_CONDITION },
         ...row("소비자 혜택", snapshot.consumerBenefit),

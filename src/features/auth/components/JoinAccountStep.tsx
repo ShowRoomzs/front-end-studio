@@ -153,15 +153,15 @@ export function JoinAccountStep(props: {
         </div>
       )}
 
-      <div className="mb-[18px]">
+      <div className="relative mb-[18px] group-data-mobile/auth:mb-0">
         <label
           htmlFor="nickname"
-          className="mb-[7px] block text-[13px] font-medium text-sz-n-700"
+          className="mb-[7px] block text-[13px] font-medium text-sz-n-700 group-data-mobile/auth:mt-3 group-data-mobile/auth:mb-1.5 group-data-mobile/auth:font-semibold group-data-mobile/auth:text-sz-n-900"
         >
           앱 닉네임
           <RequiredMark />
         </label>
-        <div className="relative">
+        <div className="relative group-data-mobile/auth:static">
           <input
             id="nickname"
             type="text"
@@ -171,11 +171,14 @@ export function JoinAccountStep(props: {
             disabled={submitting}
             aria-invalid={isError}
             aria-describedby="nickname-help"
-            className={authInputClass(isError, "pr-14")}
+            className={authInputClass(
+              isError,
+              "pr-14 group-data-mobile/auth:pr-3.5"
+            )}
             value={nickname}
             onChange={e => setNickname(e.target.value)}
           />
-          <span className="pointer-events-none absolute top-0 right-3.5 text-[12px] leading-[44px] text-sz-n-500">
+          <span className="pointer-events-none absolute top-0 right-3.5 text-[12px] leading-[44px] text-sz-n-500 group-data-mobile/auth:right-0 group-data-mobile/auth:leading-4">
             {nickname.length}/{NICKNAME_MAX_LENGTH}
           </span>
         </div>

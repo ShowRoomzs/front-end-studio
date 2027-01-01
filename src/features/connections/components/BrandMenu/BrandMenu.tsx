@@ -25,7 +25,7 @@ function entryText(entry: ActivityHistoryEntry | null | undefined) {
     .join(" · ")
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex justify-between gap-2.5 border-b border-sz-n-100 py-[7px] text-[12px] last:border-b-0">
       <span className="text-sz-n-600">{label}</span>
@@ -56,7 +56,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /**
  * 대화 헤더 브랜드명 ▾ + 드롭다운(시안 04 S1 `.bn` · S1a `.bdd`).
  *
- * 브랜드 정보(상호 · 연결일)와 브랜드 활동 이력 4줄(입점 · 정산 조정 협의 · 운영팀 중재 이슈 · 공구 중단 이력 · 1220 확정)만 — 금액은 보이지 않는다. 연결 해제 · 계약 전체 링크는
+ * 브랜드 정보(상호 · 브랜드 사이트 · 연결일)와 브랜드 활동 이력 4줄(입점 · 정산 조정 협의 · 운영팀 중재 이슈 · 공구 중단 이력 · 1220 확정)만 — 금액은 보이지 않는다. 연결 해제 · 계약 전체 링크는
  * 개편에서 뺐다(개편정리 4장). 바깥 클릭 · Esc로 닫힌다. 브랜드 정보는 대화 헤더 API에서, 활동 이력은
  * `GET …/connections/threads/{threadId}/activity-history`(상대 계정 전체 건수 · 1220 Y-5)에서 온다.
  */
@@ -129,6 +129,21 @@ export default function BrandMenu(props: BrandMenuProps) {
             {brand ? (
               <>
                 <Row label="상호" value={brand.companyName} />
+                {brand.brandSiteUrl && (
+                  <Row
+                    label="브랜드 사이트"
+                    value={
+                      <a
+                        href={brand.brandSiteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sz-accent-600 hover:underline"
+                      >
+                        바로가기 ↗
+                      </a>
+                    }
+                  />
+                )}
                 <Row
                   label="연결일"
                   value={

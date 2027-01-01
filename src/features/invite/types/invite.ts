@@ -5,6 +5,7 @@ import type { ProposalPeriod, SaleMethod } from "@/common/utils/proposalContent"
 
   서버(back-end main 83b9d196 · 2027-01-01 운영 배포):
   - GET  /v1/common/proposal-invites/{code}          로그인 없이 조회(`ProposalInviteViewResponse`)
+  - GET  /v1/common/proposal-invites/{code}/products/{productId}  상품 상세(`ProposalInviteProductResponse`)
   - POST /v1/common/proposal-invites/{code}/decline  [거절](204 · 닫혔으면 409 PROPOSAL_INVITE_CLOSED)
   - POST /v1/user/proposal-invites/{code}/claim      로그인 뒤 수락(`ProposalInviteClaimResponse`) — 입점한 사람이면 여기서 수락이 끝난다
   - POST /v1/creator/application 의 `inviteCode`      신청서에 제안을 묶는다 — 승인되면 바로 수락된다
@@ -24,6 +25,8 @@ export type InviteViewerState =
  * 1230 이전 사본도 서버가 읽을 때 이 모양으로 옮겨 준다.
  */
 export interface ProposalSnapshotDto {
+  /** 담당자 — 전화는 브랜드가 보여 주기를 켰을 때만 */
+  contact?: { name?: string; email?: string; phone?: string }
   brand?: {
     name?: string
     logoUrl?: string
@@ -41,8 +44,11 @@ export interface ProposalSnapshotDto {
     unitReward?: number
     /** 상품 소개 — 줄바꿈이 있을 수 있다 */
     introduction?: string
-    options?: Array<{ name?: string; representative?: boolean }>
-    optionPricesDiffer?: boolean
+    options?: Array<{
+      name?: string
+      groupBuyPrice?: number
+      unitReward?: number
+    }>
   }>
   priceNegotiable?: boolean
   consumerBenefit?: string
@@ -80,6 +86,21 @@ export interface ProposalInviteViewDto {
   replyDeadlineAt: string | null
   saleMethod: SaleMethod | null
   proposal: ProposalSnapshotDto | null
+  /** 상품마다 상세를 열 수 있는가 — 진열을 내렸거나 지운 상품은 false */
+  products: Array<{ productId: number; detailAvailable: boolean }> | null
+}
+
+/**
+ * 상품 상세(`ProposalInviteProductResponse`) 중 화면이 쓰는 칸 — 가격 · 리워드 · 소개 · 옵션은 제안서 사본과 같은 값이라
+ * 조회 응답에서 읽고, 여기서는 상품의 지금 값인 사진 · 설명 · 고시만 읽는다.
+ */
+export interface ProposalInviteProductDto {
+  /** 대표 사진이 맨 앞 */
+  imageUrls: string[]
+  /** 상품 설명(HTML) */
+  description: string | null
+  /** 상품 정보 제공 고시 — 적은 칸만 */
+  notice: Array<{ key: string; label: string; value: string }>
 }
 
 /**
@@ -108,23 +129,25 @@ export interface InviteRow {
   isKey?: boolean
 }
 
-/** 2 상품 · 공구가 */
-export interface InviteProductPrice {
+/** 2 상품 · 공구가 — 상품 상세(I1c)도 같은 값을 쓴다 */
+export interface InviteProduct {
+  /** 상세를 열 상품 번호 — 열 수 없으면 null */
+  detailId: number | null
   name: string
   imageUrl: string | null
   /** 상품 소개 — 안 적었으면 null */
-  introduction: string | null
-  /** 예: 「단품 · 2개 세트 · 3개 세트 외 2개」 — 옵션이 없으면 null */
-  composition: string | null
+  intro: string | null
   listPrice: number | null
   /** 기본 옵션 기준 공구가 */
   groupBuyPrice: number | null
-  /** 옵션마다 공구가가 다르면 true — 공구가 뒤에 「*」 */
-  variesByOption: boolean
-  /** 리워드율(%) */
-  rewardRate: number | null
-  /** 1개당 리워드(원) — 서버 사본 값 */
-  unitReward: number | null
+  /** 「15% · 1개당 3,360원」 — 서버가 준 값만 */
+  reward: string | null
+  /** 옵션이 둘 이상일 때만 */
+  options: Array<{
+    name: string
+    groupBuyPrice: number | null
+    unitReward: number | null
+  }>
 }
 
 /** 내가 한 답 — 링크를 다시 열면 결과 화면부터 보여 준다 */
@@ -147,10 +170,12 @@ export interface InviteHead {
 }
 
 export interface InviteDetail extends InviteHead {
+  /** 「김○○ · md@brand.co.kr」 */
+  manager: string | null
   /** 1 브랜드 소개 */
   brandIntro: string
   brandIntroRows: InviteRow[]
-  productPrices: InviteProductPrice[]
+  products: InviteProduct[]
   /** 2 아래 줄 — 가격 조건 · 소비자 혜택 */
   priceRows: InviteRow[]
   /** 3 진행 조건 */

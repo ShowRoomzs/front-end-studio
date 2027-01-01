@@ -219,7 +219,7 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
         />
       }
       name={request.brand.name}
-      time={formatListTime(request.requestedAt)}
+      time={formatListTime(request.closedAt ?? request.requestedAt)}
       preview={requestPreview(request)}
       previewClassName={
         request.status === "ACCEPTED" ? "text-sz-success-text" : undefined

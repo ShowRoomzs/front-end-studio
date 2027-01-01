@@ -99,6 +99,9 @@ export interface ProposalFile {
 
 export interface ProposalPriceRow {
   name: string
+  imageUrl: string | null
+  /** 상품 소개 — 안 적었으면 null */
+  introduction: string | null
   /** 「구성 단품 · 2개 세트 · 3개 세트 외 2개」 */
   options: string | null
   listPrice: number | null
@@ -114,6 +117,8 @@ export interface ProposalKv {
   label: string
   value: string
   sub?: string | null
+  /** 굵게 · 먼저 볼 조건은 파랗게(시안 `.kv td b` · `b.ac`) */
+  tone?: "bold" | "key"
 }
 
 /**
@@ -127,8 +132,6 @@ export interface ProposalDocument {
   manager: string | null
   greeting: string | null
   brandIntro: Array<ProposalKv>
-  /** 상품 소개를 적은 상품만 */
-  products: Array<{ name: string; introduction: string }>
   prices: Array<ProposalPriceRow>
   priceNote: string | null
   priceExtras: Array<ProposalKv>
@@ -141,6 +144,7 @@ export interface ReceivedProposal {
   sendId: number
   title: string
   brandName: string
+  brandImageUrl: string | null
   source: ProposalSource
   receivedAt: string
   /** 회신 기한(그날 23:59) — 지나면 자동 마감. 서버가 주지 않으면 null */
@@ -209,6 +213,7 @@ export function toReceivedProposal(
     sendId: detail.sendId,
     title: content.name ?? "",
     brandName: detail.brand?.name ?? content.brand?.name ?? "",
+    brandImageUrl: detail.brand?.imageUrl ?? content.brand?.logoUrl ?? null,
     source: detail.channel === "CONNECTION_REQUEST" ? "REQUEST" : "THREAD",
     receivedAt: detail.sentAt,
     replyDueAt: detail.replyDeadlineAt,

@@ -91,8 +91,8 @@ type ChannelForm = {
  *
  * 이미 회원인 사람에게는 본인 인증을 다시 묻지 않는다 — 서버가 소비자 가입 때 인증한 값을 쓴다.
  *
- * 제안 초대(01m I3)도 이 신청서를 그대로 쓴다 — `invite`를 넘기면 모든 단계 위에 초대 띠를 얹고,
- * 신청에 초대 코드를 실어 보내고(서버가 제안을 묶는다)
+ * 제안 초대(01m I3)도 이 신청서를 그대로 쓴다 — `invite`를 넘기면 01m의 휴대폰 모양으로 그리고
+ * 모든 단계 위에 초대 띠를 얹으며, 신청에 초대 코드를 실어 보내고(서버가 제안을 묶는다)
  * 제출 뒤 완료(H) 대신 I4로 넘긴다.
  */
 export type SignupInviteOptions = {
@@ -267,7 +267,7 @@ export default function SignupPage({
   }
 
   return (
-    <AuthShell variant="form" subtitle="쇼룸 스튜디오 신청">
+    <AuthShell variant="form" subtitle="쇼룸 스튜디오 신청" mobile={!!invite}>
       {invite?.banner}
       <Stepper
         steps={steps.map(s => s.label)}
@@ -402,13 +402,17 @@ export default function SignupPage({
                 }
                 htmlFor="accountId"
                 error={errors.accountId?.message}
-                help="채널 주소에서 자동으로 채워져요. 다르면 고쳐 주세요."
+                help={
+                  invite
+                    ? "채널 주소에서 자동으로 채워져요"
+                    : "채널 주소에서 자동으로 채워져요. 다르면 고쳐 주세요."
+                }
               >
                 <input
                   id="accountId"
                   type="text"
                   maxLength={ACCOUNT_ID_MAX_LENGTH}
-                  placeholder="아이디를 입력해 주세요"
+                  placeholder={invite ? "@ 아이디" : "아이디를 입력해 주세요"}
                   disabled={isSubmitting}
                   className={authInputClass(!!errors.accountId)}
                   value={field.value}
@@ -442,7 +446,7 @@ export default function SignupPage({
                 }
                 htmlFor="followerCount"
                 error={errors.followerCount?.message}
-                help="운영팀이 채널 주소로 확인해요."
+                help={invite ? undefined : "운영팀이 채널 주소로 확인해요."}
               >
                 <NumberField
                   id="followerCount"
@@ -450,7 +454,9 @@ export default function SignupPage({
                   onChange={field.onChange}
                   onBlur={field.onBlur}
                   hasError={!!errors.followerCount}
-                  placeholder="현재 팔로워 수를 입력해 주세요"
+                  placeholder={
+                    invite ? "현재 팔로워 수" : "현재 팔로워 수를 입력해 주세요"
+                  }
                   disabled={isSubmitting}
                 />
               </FormField>
@@ -474,12 +480,16 @@ export default function SignupPage({
                 }
                 htmlFor="businessEmail"
                 error={errors.businessEmail?.message}
-                help="심사 결과를 이 이메일로 보내 드려요."
+                help={
+                  invite ? undefined : "심사 결과를 이 이메일로 보내 드려요."
+                }
               >
                 <input
                   id="businessEmail"
                   type="email"
-                  placeholder="example@email.com"
+                  placeholder={
+                    invite ? "결과를 받을 이메일" : "example@email.com"
+                  }
                   disabled={isSubmitting}
                   className={authInputClass(!!errors.businessEmail)}
                   {...field}

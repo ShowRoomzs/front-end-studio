@@ -79,6 +79,7 @@ export function RequestFirstCard(
               <ProposalFileChip
                 key={file.attachmentId}
                 file={file}
+                small
                 className="flex-1"
               />
             ))}
