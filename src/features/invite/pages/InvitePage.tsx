@@ -19,11 +19,13 @@ import SignupPage from "@/features/auth/pages/SignupPage"
 import type { JoinRouteState } from "@/features/auth/types/join"
 import type { LoginResult } from "@/features/auth/utils/resolveLoginResult"
 import { ChangedSheet } from "@/features/invite/components/ChangedSheet"
+import { ContactStep } from "@/features/invite/components/ContactStep"
 import { InviteLoginStep } from "@/features/invite/components/InviteLoginStep"
 import {
   InviteAcceptedScreen,
   InviteAppliedScreen,
   InviteClosedScreen,
+  InviteContactDoneScreen,
   InviteContactLockedScreen,
   InviteDeclinedScreen,
   InviteLoadFailedScreen,
@@ -41,6 +43,7 @@ import { inviteButtonClass } from "@/features/invite/styles"
 import type {
   InviteAnswer,
   ProposalInviteClaimDto,
+  ProposalInviteContactRequest,
 } from "@/features/invite/types/invite"
 import { productSummaryOf } from "@/features/invite/utils/inviteView"
 
@@ -55,7 +58,8 @@ import { productSummaryOf } from "@/features/invite/utils/inviteView"
  *     [수락]
  *       · 로그인한 입점 인플루언서 → 바로 수락 I5(accepted)
  *       · 쇼룸에서 판매 → I2 로그인(login) → 입점했으면 I5 / 처음이면 가입(join) · 신청(apply) → I4(applied)
- *       · 공구 전용 링크로 판매 → 연락처 화면을 열기 전이라 안내만(contactLocked)
+ *       · 공구 전용 링크로 판매 → I6 연락처(contact · 로그인 없음) → I6c(contactDone).
+ *         서버가 연락처를 받지 않는 동안은 안내만(contactLocked)
  *   I1e 수락하려는 사이 제안 내용이 바뀜 → [새 내용 보기] → I1
  *   I7 마감(closed) · I7a 잘못된 링크
  *
@@ -74,6 +78,8 @@ type Step =
   | "apply"
   | "applied"
   | "accepted"
+  | "contact"
+  | "contactDone"
   | "contactLocked"
   | "closed"
 
@@ -81,6 +87,7 @@ const STEP_BY_ANSWER = {
   ACCEPTED: "accepted",
   APPLICATION_PENDING: "applied",
   DECLINED: "declined",
+  CONTACT_LEFT: "contactDone",
 } as const satisfies Record<InviteAnswer["kind"], Step>
 
 type RejectedResult = Extract<LoginResult, { kind: "rejected" }>
@@ -110,6 +117,8 @@ function InviteFlow() {
   const [threadId, setThreadId] = useState<number | null>(null)
   /** 가입 심사 중인 계정으로 로그인함 */
   const [pendingReview, setPendingReview] = useState(false)
+  /** 방금 남긴 번호 — 완료 화면(I6c)에만 쓰고 저장하지 않는다 */
+  const [contactPhone, setContactPhone] = useState<string | null>(null)
   const [rejected, setRejected] = useState<RejectedResult | null>(null)
   /** 수락하려는 사이 브랜드가 제안서를 수정함(I1e) */
   const [changedOpen, setChangedOpen] = useState(false)
@@ -153,8 +162,8 @@ function InviteFlow() {
     }
   }
 
-  /** 답하기 실패 — 바뀐 제안이면 I1e, 그사이 닫힌 링크면 I7, 그 밖은 제안서에서 다시 */
-  const handleAnswerError = (error: unknown) => {
+  /** 답하기 실패 — 바뀐 제안이면 I1e, 그사이 닫힌 링크면 I7, 그 밖은 `stayOn`에서 다시 */
+  const handleAnswerError = (error: unknown, stayOn: Step = "proposal") => {
     if (isProposalChanged(error)) {
       setStep("proposal")
       setChangedOpen(true)
@@ -164,7 +173,11 @@ function InviteFlow() {
       setStep("closed")
       return
     }
-    setStep("proposal")
+    if (errorCode(error) === "PROPOSAL_CONTACT_CLOSED") {
+      setStep("contactLocked")
+      return
+    }
+    setStep(stayOn)
     // 이용 정지처럼 다시 눌러도 같은 이유는 서버 글로 알린다
     const message =
       isAxiosError(error) && error.response && error.response.status < 500
@@ -181,7 +194,7 @@ function InviteFlow() {
   const claimMutation = useMutation({
     mutationFn: () => inviteService.claim(code, invite?.snapshotId ?? null),
     onSuccess: applyClaim,
-    onError: handleAnswerError,
+    onError: error => handleAnswerError(error),
   })
 
   const declineMutation = useMutation({
@@ -190,7 +203,20 @@ function InviteFlow() {
       setStep("declined")
       window.scrollTo(0, 0)
     },
-    onError: handleAnswerError,
+    onError: error => handleAnswerError(error),
+  })
+
+  const contactMutation = useMutation({
+    mutationFn: (contact: ProposalInviteContactRequest) =>
+      inviteService.leaveContact(code, contact, invite?.snapshotId ?? null),
+    onSuccess: (_, contact) => {
+      setContactPhone(contact.phone)
+      setStep("contactDone")
+      window.scrollTo(0, 0)
+    },
+    onError: error => handleAnswerError(error, "contact"),
+    // 이름 · 번호가 요청 기록에 남아 있지 않게 화면을 떠나면 바로 지운다
+    gcTime: 0,
   })
 
   /** [수락] — 스튜디오에 로그인한 입점 인플루언서면 판매 방식과 상관없이 바로 수락한다 */
@@ -199,7 +225,8 @@ function InviteFlow() {
       claimMutation.mutate()
       return
     }
-    setStep(invite?.saleMethod === "EXTERNAL_LINK" ? "contactLocked" : "login")
+    if (invite?.saleMethod !== "EXTERNAL_LINK") setStep("login")
+    else setStep(invite.canLeaveContact ? "contact" : "contactLocked")
     window.scrollTo(0, 0)
   }
 
@@ -310,9 +337,17 @@ function InviteFlow() {
   }
   if (view.state === "notFound") return <InviteNotFoundScreen />
 
-  // 수락 · 심사 중은 링크가 닫혀도 결과 화면을 보여 준다
+  // 수락 · 연락처를 남김 · 심사 중은 링크가 닫혀도 결과 화면을 보여 준다
   if (step === "accepted") {
     return <InviteAcceptedScreen invite={view.invite} onOpen={openStudio} />
+  }
+  if (step === "contactDone") {
+    return (
+      <InviteContactDoneScreen
+        brandName={view.invite.brand.name}
+        phone={contactPhone ?? answer?.contactPhone ?? null}
+      />
+    )
   }
   if (step === "applied") {
     return <InviteAppliedScreen invite={view.invite} onClose={closeApplied} />
@@ -402,6 +437,16 @@ function InviteFlow() {
             backToProposal()
             window.scrollTo(0, 0)
           }}
+        />
+      )
+    case "contact":
+      return (
+        <ContactStep
+          banner={banner}
+          brandName={invite.brand.name}
+          sending={contactMutation.isPending}
+          onPrev={backToProposal}
+          onSubmit={contact => contactMutation.mutate(contact)}
         />
       )
     case "contactLocked":

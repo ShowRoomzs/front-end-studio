@@ -21,6 +21,8 @@ type TermsAgreementProps = {
   terms: Term[]
   /** 체크박스 없는 고지 행  */
   notices?: TermNotice[]
+  /** 「전체 동의」 줄을 두지 않는다(01m I6) */
+  hideAll?: boolean
   checked: Record<string, boolean>
   onChange: (next: Record<string, boolean>) => void
 }
@@ -34,6 +36,7 @@ type TermsAgreementProps = {
 export function TermsAgreement({
   terms,
   notices,
+  hideAll = false,
   checked,
   onChange,
 }: TermsAgreementProps) {
@@ -51,10 +54,12 @@ export function TermsAgreement({
 
   return (
     <div className="mt-1 text-[14px] text-sz-n-900 group-data-mobile/auth:mt-3 group-data-mobile/auth:text-[13.5px] group-data-mobile/auth:[&_[data-slot=checkbox]]:size-5 group-data-mobile/auth:[&_[data-slot=checkbox]_svg]:size-[14px]">
-      <label className="mb-1.5 flex min-h-12 cursor-pointer items-center gap-2.5 rounded-[8px] bg-sz-n-50 px-3.5 font-semibold group-data-mobile/auth:mb-0 group-data-mobile/auth:min-h-[46px] group-data-mobile/auth:rounded-none group-data-mobile/auth:border-b group-data-mobile/auth:border-sz-n-200 group-data-mobile/auth:bg-transparent group-data-mobile/auth:px-0 group-data-mobile/auth:text-[14px]">
-        <Checkbox checked={allChecked} onCheckedChange={toggleAll} />
-        전체 동의
-      </label>
+      {!hideAll && (
+        <label className="mb-1.5 flex min-h-12 cursor-pointer items-center gap-2.5 rounded-[8px] bg-sz-n-50 px-3.5 font-semibold group-data-mobile/auth:mb-0 group-data-mobile/auth:min-h-[46px] group-data-mobile/auth:rounded-none group-data-mobile/auth:border-b group-data-mobile/auth:border-sz-n-200 group-data-mobile/auth:bg-transparent group-data-mobile/auth:px-0 group-data-mobile/auth:text-[14px]">
+          <Checkbox checked={allChecked} onCheckedChange={toggleAll} />
+          전체 동의
+        </label>
+      )}
 
       {terms.map(t => {
         const required = t.required !== false

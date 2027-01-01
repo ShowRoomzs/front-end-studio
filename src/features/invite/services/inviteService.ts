@@ -3,6 +3,7 @@ import { seenSnapshot } from "@/common/utils/proposalUpdate"
 import type {
   InviteView,
   ProposalInviteClaimDto,
+  ProposalInviteContactRequest,
   ProposalInviteProductDto,
   ProposalInviteViewDto,
 } from "@/features/invite/types/invite"
@@ -47,6 +48,22 @@ export const inviteService = {
   /** [거절](로그인 없음) — 닫혔으면 409 PROPOSAL_INVITE_CLOSED */
   decline: async (code: string): Promise<void> => {
     await apiInstance.post(`${path(COMMON, code)}/decline`, undefined, OPTIONS)
+  },
+
+  /**
+   * 연락처로 수락(I6 · 로그인 없음) — 공구 전용 링크로 판매하는 제안만(204).
+   * 409: PROPOSAL_CONTENT_CHANGED(내용이 바뀜) · PROPOSAL_INVITE_CLOSED(닫힌 링크) · PROPOSAL_CONTACT_CLOSED(연락처를 받지 않음)
+   */
+  leaveContact: async (
+    code: string,
+    contact: ProposalInviteContactRequest,
+    snapshotId: number | null
+  ): Promise<void> => {
+    await apiInstance.post(
+      `${path(COMMON, code)}/contact`,
+      { ...contact, ...seenSnapshot(snapshotId) },
+      OPTIONS
+    )
   },
 
   /**

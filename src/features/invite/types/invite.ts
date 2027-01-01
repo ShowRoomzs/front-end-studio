@@ -7,6 +7,7 @@ import type { ProposalPeriod, SaleMethod } from "@/common/utils/proposalContent"
   - GET  /v1/common/proposal-invites/{code}          로그인 없이 조회(`ProposalInviteViewResponse`)
   - GET  /v1/common/proposal-invites/{code}/products/{productId}  상품 상세(`ProposalInviteProductResponse`)
   - POST /v1/common/proposal-invites/{code}/decline  [거절](204 · 닫혔으면 409 PROPOSAL_INVITE_CLOSED)
+  - POST /v1/common/proposal-invites/{code}/contact  연락처로 수락(`ProposalInviteContactRequest` · 204)
   - POST /v1/user/proposal-invites/{code}/claim      로그인 뒤 수락(`ProposalInviteClaimResponse`) — 입점한 사람이면 여기서 수락이 끝난다
   - POST /v1/creator/application 의 `inviteCode`      신청서에 제안을 묶는다 — 승인되면 바로 수락된다
 */
@@ -81,12 +82,16 @@ export interface ProposalInviteViewDto {
   answeredAt: string | null
   /** ACCEPTED — 브랜드와의 스레드 */
   threadId: number | null
+  /** CONTACT_LEFT — 이 브라우저에서 남긴 번호를 가린 값 「010-****-5678」. 지웠으면 null */
+  contactPhoneMasked: string | null
   brand: { marketId: number; name: string; logoUrl: string | null } | null
   /** 「수분 크림 60ml 외 2종 공구 제안」 */
   proposalName: string | null
   /** 회신 기한(UTC · Z) — 「링크를 닫을 때까지」면 null */
   replyDeadlineAt: string | null
   saleMethod: SaleMethod | null
+  /** [OPEN] 연락처를 받는 중인가 — false면 연락처 화면을 열지 않는다 */
+  contactAcceptEnabled: boolean | null
   /** [OPEN] 지금 내용의 사본 번호 — 수락할 때 그대로 보낸다 */
   snapshotId: number | null
   proposal: ProposalSnapshotDto | null
@@ -105,6 +110,19 @@ export interface ProposalInviteProductDto {
   description: string | null
   /** 상품 정보 제공 고시 — 적은 칸만 */
   notice: Array<{ key: string; label: string; value: string }>
+}
+
+/** 연락처로 수락(I6) — 보고 있던 사본 번호(`snapshotId`)는 보낼 때 붙인다 */
+export interface ProposalInviteContactRequest {
+  name: string
+  /** 010으로 시작하는 11자리 — 하이픈은 있어도 된다 */
+  phone: string
+  /** 앞 @ 없이 */
+  instagramId: string
+  /** [필수] 개인정보 수집 · 이용 동의 */
+  privacyAgreed: boolean
+  /** [필수] 개인정보 제3자 제공 동의 */
+  thirdPartyAgreed: boolean
 }
 
 /**
@@ -156,10 +174,12 @@ export interface InviteProduct {
 
 /** 내가 한 답 — 링크를 다시 열면 결과 화면부터 보여 준다 */
 export interface InviteAnswer {
-  kind: "DECLINED" | "APPLICATION_PENDING" | "ACCEPTED"
+  kind: Exclude<InviteViewerState, "NONE">
   /** 거절한 날 · 수락한 날 「12.16」 */
   date: string | null
   threadId: number | null
+  /** 연락처를 남긴 사람 — 가린 번호 */
+  contactPhone: string | null
 }
 
 /** 띠 · 카드에 쓰는 제안의 이름표 — 마감된 링크도 이만큼은 안다 */
@@ -176,6 +196,8 @@ export interface InviteHead {
 export interface InviteDetail extends InviteHead {
   /** 보고 있는 내용의 사본 번호 */
   snapshotId: number | null
+  /** 연락처를 받는 중인가(공구 전용 링크 제안) */
+  canLeaveContact: boolean
   /** 「김○○ · md@brand.co.kr」 */
   manager: string | null
   /** 1 브랜드 소개 */

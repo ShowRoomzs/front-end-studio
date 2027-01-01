@@ -218,7 +218,32 @@ const introFooter = (
   </a>
 )
 
-/** 공구 전용 링크 제안(I6) — 연락처를 남기는 화면을 열기 전이라 수락되지 않았다(시안 없음) */
+/** I6c 연락처를 남긴 사람 — 공구 전용 링크 제안. 같은 브라우저로 링크를 다시 열어도 이 화면이다 */
+export function InviteContactDoneScreen(props: {
+  brandName: string
+  /** 방금 남겼으면 적은 번호, 다시 열었으면 서버가 가려 준 번호. 연락처를 지운 뒤에는 null */
+  phone: string | null
+}) {
+  const { brandName, phone } = props
+  return (
+    <InviteShell footer={introFooter}>
+      <InviteTopBar />
+      <DoneMark />
+      <div className="text-center">
+        <h1 className={cn(inviteTitleClass, "text-[22px] leading-[1.38]")}>
+          제안을 수락했어요
+        </h1>
+        {phone && (
+          <p className={cn(inviteLeadClass, "break-keep")}>
+            {brandName}에서 {phone}로 연락드릴 예정이에요.
+          </p>
+        )}
+      </div>
+    </InviteShell>
+  )
+}
+
+/** 공구 전용 링크 제안인데 서버가 연락처를 받지 않는 동안 — 수락되지 않았다(시안 없음) */
 export function InviteContactLockedScreen(props: { onReview: () => void }) {
   return (
     <InviteShell
