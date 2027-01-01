@@ -28,7 +28,11 @@ export interface ProposalSnapshotContent {
   /** 제안서 이름 — 담은 상품으로 만든다(「수분 크림 60ml 외 2종 공구 제안」) */
   name?: string
   saleMethod?: SaleMethod
-  contact?: { name?: string; email?: string; phone?: string } | null
+  contact?: {
+    name?: string | null
+    email?: string | null
+    phone?: string | null
+  } | null
   brand?: {
     marketId?: number
     name?: string
@@ -264,9 +268,10 @@ export function buildProposalDocument(
   return {
     recipientName: null,
     proposedOn: detail.sentAt,
-    manager: contact?.name
-      ? `${contact.name}${contact.email ? ` · ${contact.email}` : ""}`
-      : null,
+    manager:
+      [contact?.name, contact?.email, contact?.phone]
+        .filter(Boolean)
+        .join(" · ") || null,
     greeting: null,
     brandIntro: kvs(
       kv("소개", brand?.intro),

@@ -124,7 +124,7 @@ export interface ThreadHeaderResponse {
     /** 브랜드 사이트 — 없으면 null */
     brandSiteUrl?: string | null
   } | null
-  /** 이 브랜드와의 서명 진행 중 계약 id · 최근 순 — 비면 [계약 보기]를 숨긴다 */
+  /** 이 브랜드와의 서명 대기 · 성립 계약 id(거절 · 만료 · 취소 · 해지 제외) · 최근 순 — 비면 [계약 보기]를 숨긴다 */
   activeContractIds: Array<number>
   /** 이 브랜드와의 진행 중 공구(오픈 준비 ~ 주문 처리 중 · 정산 생성 전) id · 최근 순 — 비면 [공구 보기]를 숨긴다 */
   activeGroupBuyIds: Array<number>
@@ -185,6 +185,8 @@ export type MessageCardType =
   | "PROPOSAL_MODIFIED"
   /** 스레드 자동 안내(04b) — `card.event`에 내용이 온다 */
   | "THREAD_EVENT"
+  /** 운영팀 채널 공지(04b W3b) — 글은 `card.detail.broadcast`, 첨부는 메시지의 `attachments` */
+  | "OPERATOR_BROADCAST"
 
 /** 정산 조정 카드의 사실(생성 시점 스냅샷) — 카드 종류마다 채워지는 칸이 다르다(빈 칸은 응답에서 빠진다) */
 export interface MessageCardAdjustment {
@@ -262,6 +264,8 @@ export interface MessageCardDetail {
     /** [해지 동의] 공구 시작 시각 — 「(08.24 오픈 예정)」 */
     groupBuyStartAt?: string | null
   }
+  /** [공지 · OPERATOR_BROADCAST] 내용 — 줄바꿈 그대로 */
+  broadcast?: { content: string } | null
 }
 
 export interface MessageCardAction {
@@ -411,6 +415,26 @@ export interface MessageItem {
   messageType: "TEXT" | "SYSTEM"
   /** messageType = SYSTEM일 때만 */
   card: MessageCard | null
+  /** [운영팀 채널] 무엇에 대한 글인가 — 요청이 아니면 null */
+  request?: MessageRequestInfo | null
+  /** [운영팀 채널] 어느 요청 · 카드에 답한 글인가 — 글 위에 「{label}에 답변」 */
+  replyTo?: {
+    messageId: number
+    label: string
+    targetName: string | null
+  } | null
+}
+
+/** 운영팀 채널에 보낸 요청의 이름 · 대상(`MessageRequestInfo`) */
+export interface MessageRequestInfo {
+  type: string
+  label: string
+  targetType: string | null
+  targetId: number | null
+  targetName: string | null
+  targetNumber: string | null
+  completed: boolean
+  completedAt: string | null
 }
 
 export interface MessageListResponse {

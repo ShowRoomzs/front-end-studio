@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import {
   POST_FIX_REASONS,
@@ -61,7 +62,7 @@ export default function SanctionCard(props: {
   const detail = card.detail
   const sanction = detail?.sanction
   const processedAt = detail?.processedAt ?? message.createdAt
-  const reasonLabel = sanction?.reasonLabel ?? detail?.reasonLabel
+  const reasonLabel = statusText(sanction?.reasonLabel ?? detail?.reasonLabel)
   const head = `시스템 · ${formatDateTime(processedAt)}`
 
   if (card.cardType === "ACCOUNT_SUSPENSION_RELEASED") {

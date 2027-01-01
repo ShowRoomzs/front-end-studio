@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import { Button } from "@/components/ui/button"
 import { APPEAL_REVIEW_BUSINESS_DAYS } from "@/features/posts/constants/params"
 import type {
@@ -38,7 +39,7 @@ export default function AlertBanner(props: {
           <div className="mt-[5px] text-[11px] text-sz-n-500">
             신청 {formatDateTime(appeal.submittedAt)} · 사유{" "}
             <em className="font-medium text-sz-danger-text not-italic">
-              {suspension.reasonLabel}
+              {statusText(suspension.reasonLabel)}
             </em>
             에 대한 이의
           </div>
@@ -68,7 +69,7 @@ export default function AlertBanner(props: {
         <div className="mt-[5px] text-[11px] text-sz-n-500">
           사유{" "}
           <em className="font-medium text-sz-danger-text not-italic">
-            {suspension.reasonLabel}
+            {statusText(suspension.reasonLabel)}
           </em>
           {policy && ` · ${policy.text}`} · 조치{" "}
           {formatDateTime(suspension.suspendedAt)} · 처리자 운영팀 · 알림 발송됨

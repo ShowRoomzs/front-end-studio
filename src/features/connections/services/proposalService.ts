@@ -36,7 +36,7 @@ export type ProposalSendChannel =
   | "GUIDE_TEXT"
   | "PUBLIC_LINK"
 
-/** 보낸 제안 상세(`ProposalSendDetailResponse` — 스튜디오 판은 `brand`가 차고 `recipient` · `content.contact`가 null) */
+/** 보낸 제안 상세(`ProposalSendDetailResponse` — 스튜디오 판은 `brand`가 차고 `recipient`가 null. `content.contact`의 전화는 브랜드가 보여 주기를 켠 때만 · 탈퇴한 브랜드면 contact가 null) */
 export interface ProposalSendDetail {
   sendId: number
   proposalId: number

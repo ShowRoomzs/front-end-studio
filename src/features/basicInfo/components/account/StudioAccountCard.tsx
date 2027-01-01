@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import { useState } from "react"
 import { Link } from "react-router-dom"
 
@@ -135,7 +136,7 @@ export default function StudioAccountCard(props: { account: AccountResponse }) {
             <b className="mb-0.5 block text-[11px] font-medium text-sz-n-500">
               반려 사유 · 운영팀
             </b>
-            {rejection.note ?? rejection.reasonLabel}
+            {rejection.note ?? statusText(rejection.reasonLabel)}
           </div>
         </>
       )

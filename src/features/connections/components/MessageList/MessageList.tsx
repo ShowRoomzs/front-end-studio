@@ -1,5 +1,6 @@
 import { requestText, splitRequestLine } from "@/common/utils/operatorRequest"
 import UploadingChip from "@/features/connections/components/Attachment/UploadingChip"
+import BroadcastCard from "@/features/connections/components/IssueThread/BroadcastCard"
 import SystemCard from "@/features/connections/components/IssueThread/SystemCard"
 import EventCard from "@/features/connections/components/ThreadEvent/EventCard"
 import MessageBubble from "@/features/connections/components/MessageBubble/MessageBubble"
@@ -101,6 +102,15 @@ function continuesPrevious(
   )
 }
 
+/** 운영팀 채널의 글 위 이름 — 답변이면 「{요청}에 답변」, 서버가 요청으로 받은 글이면 요청 이름 · 대상 */
+function serverLabel(message: MessageItem) {
+  if (message.replyTo) return `${message.replyTo.label}에 답변`
+  const request = message.request
+  return request
+    ? requestText({ label: request.label, target: request.targetName })
+    : undefined
+}
+
 /** 말풍선 글 — 요청으로 보낸 글이면 첫 줄의 요청 이름을 뗀다 */
 function bubbleText(content: string | null, canHaveRequest: boolean) {
   if (!canHaveRequest) return { content }
@@ -145,25 +155,36 @@ function DefaultMessage(props: {
       />
     )
   }
+  const handleClickImage = (images: Array<AttachmentSummary>, index: number) =>
+    onClickImage(
+      images,
+      index,
+      `${message.mine ? "나" : counterpartName} · ${formatMessageTime(message.createdAt)}`
+    )
+  if (message.card?.cardType === "OPERATOR_BROADCAST") {
+    return (
+      <BroadcastCard
+        message={message}
+        card={message.card}
+        senderName={counterpartName}
+        onClickImage={handleClickImage}
+        onPlayVideo={onPlayVideo}
+      />
+    )
+  }
   if (message.messageType === "SYSTEM") {
     return <SystemCard message={message} view={issueView} />
   }
+  const bubble = bubbleText(message.content, isOperatorChannel && message.mine)
   return (
     <MessageBubble
       isMine={message.mine}
       senderName={grouped ? undefined : counterpartName}
-      {...bubbleText(message.content, isOperatorChannel && message.mine)}
+      content={bubble.content}
+      requestLabel={serverLabel(message) ?? bubble.requestLabel}
       attachments={message.attachments}
       timestamp={hideTime ? "" : formatMessageTime(message.createdAt)}
-      onClickImage={(images, imageIndex) =>
-        onClickImage(
-          images,
-          imageIndex,
-          `${message.mine ? "나" : counterpartName} · ${formatMessageTime(
-            message.createdAt
-          )}`
-        )
-      }
+      onClickImage={handleClickImage}
       onPlayVideo={onPlayVideo}
     />
   )
