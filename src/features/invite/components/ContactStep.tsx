@@ -230,7 +230,7 @@ function ConsentSheet(props: {
         ))}
       </dl>
       <p className="text-[13px]">
-        동의하지 않을 수 있어요. 동의하지 않으면 연락처를 남길 수 없어요.
+        동의하지 않을 수 있어요. 동의하지 않으면 제안을 수락할 수 없어요.
       </p>
     </AlertModal>
   )
