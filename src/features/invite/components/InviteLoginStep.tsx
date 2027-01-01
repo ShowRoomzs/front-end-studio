@@ -33,11 +33,14 @@ import { productSummaryOf } from "@/features/invite/utils/inviteView"
  * 회원이 아니면(I2a) 여기서 창으로 묻고 [회원가입]을 누르면 I2b로 넘긴다.
  */
 export function InviteLoginStep({
+  code,
   invite,
   busy,
   onResult,
   onJoin,
 }: {
+  /** 초대 코드 — 로그인에 실어 보내면 심사 중인 계정이라도 서버가 이 제안을 그 신청에 묶는다 */
+  code: string
   invite: InviteDetail
   /** 로그인 뒤 수락하는 중 — 버튼을 막는다 */
   busy: boolean
@@ -59,7 +62,12 @@ export function InviteLoginStep({
       setError(null)
       let result: LoginResult
       try {
-        const res = await socialLoginAsync({ providerType, token, name })
+        const res = await socialLoginAsync({
+          providerType,
+          token,
+          name,
+          inviteCode: code,
+        })
         result = resolveLoginResult(res)
       } catch (err) {
         result = resolveLoginError(err)
@@ -81,7 +89,7 @@ export function InviteLoginStep({
       }
       onResult(result)
     },
-    [onResult, socialLoginAsync]
+    [code, onResult, socialLoginAsync]
   )
 
   const handleSocialError = useCallback((message: string) => {

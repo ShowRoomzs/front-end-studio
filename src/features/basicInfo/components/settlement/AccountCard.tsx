@@ -295,7 +295,7 @@ function AccountChangeButton(props: {
 
 /**
  * T2c — 반려 안내 + [확인](`…/{requestId}/acknowledge` — 계좌 변경 반려도 받는다). 닫으면 T1로 돌아가 [계좌 변경]으로 다시 요청한다.
- * 지급은 지금 계좌로 계속. 서버 반려 블록(`accountChangeRejection`)에는 반려된 계좌(은행 · 번호)가 없어 「반려된 계좌」 줄은 그리지 않는다.
+ * 지급은 지금 계좌로 계속. 「반려된 계좌」 줄은 서버가 은행 · 번호를 줄 때만 그린다.
  */
 function RejectedChangeView(props: {
   account: AccountInfo
@@ -333,6 +333,12 @@ function RejectedChangeView(props: {
         지급은 지금 계좌(<b>{account.bankName}</b>)로 계속돼요.
       </RequestBox>
       <KvList className="mt-3.5">
+        {rejected.bankName && rejected.maskedAccountNumber && (
+          <KvRow label="반려된 계좌" sub="반려">
+            {rejected.bankName} ·{" "}
+            <span className="tabular-nums">{rejected.maskedAccountNumber}</span>
+          </KvRow>
+        )}
         <KvRow label="현재 계좌" sub="지금 지급받는 계좌">
           {account.bankName} ·{" "}
           <span className="tabular-nums">{account.accountNumber}</span>

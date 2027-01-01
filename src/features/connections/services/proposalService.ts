@@ -58,6 +58,8 @@ export interface ProposalSendDetail {
   /** 연결 요청 첨부(연결 요청으로 보낸 건만) */
   attachments: Array<ConnectionRequestAttachment>
   content: ProposalSnapshotContent
+  /** 보낼 때 적은 인사말 — 없으면 null · 옛 서버에는 없다 */
+  message?: string | null
   /** 지금 내용의 사본 번호 · 브랜드가 마지막으로 수정한 시각(수정한 적 없으면 null) */
   snapshotId: number | null
   contentModifiedAt: string | null

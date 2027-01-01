@@ -121,7 +121,13 @@ export default function PostCard(props: { post: PostListItem }) {
             {isDraft
               ? `임시저장 ${formatCardDate(post.createdAt)}`
               : isSuspended
-                ? `${formatCardDate(post.publishedAt ?? post.createdAt)} 게시`
+                ? [
+                    `${formatCardDate(post.publishedAt ?? post.createdAt)} 게시`,
+                    post.suspendedAt &&
+                      `${formatCardDate(post.suspendedAt)} 중지`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
                 : `${formatDate(post.publishedAt ?? post.createdAt)} · ♥ ${formatCount(post.likeCount)}`}
           </span>
           <StatusBadge status={post.status} />

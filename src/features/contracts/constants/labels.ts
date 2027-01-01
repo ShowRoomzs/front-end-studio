@@ -28,6 +28,7 @@ export const EVENT_LABEL: Record<ContractEventType, string> = {
   REVIEW_APPROVED: "운영팀 검토 통과",
   REVIEW_REJECTED: "운영팀 검토 반려",
   SIGNATURE_SENT: "서명 요청 도착 · 운영팀 검토 통과",
+  SIGNATURE_DEADLINE_NOTICED: "서명 기한 임박 알림",
   BRAND_SIGNED: "브랜드 서명 완료",
   CREATOR_SIGNED: "내 서명 완료",
   SIGNATURE_UPDATED: "서명 현황 갱신 · 운영팀 확인",

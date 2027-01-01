@@ -298,7 +298,11 @@ export function AmountCard({ detail }: Props) {
         note:
           units.length > 1
             ? units
-                .map(item => `${item.productName} ${unitText(item)}`)
+                .map(item =>
+                  [item.productName, item.optionName, unitText(item)]
+                    .filter(Boolean)
+                    .join(" ")
+                )
                 .join(" · ")
             : "취소 · 반품을 뺀 수량",
         value:

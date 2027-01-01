@@ -374,6 +374,11 @@ export function PerformancePanel(props: {
       label: "정산 조정 요청 · 내 요청",
       at: formatEventMonthDay(reward.myRequest.at),
     })
+  } else if (reward.adjustmentRequestedAt) {
+    history.push({
+      label: "정산 조정 요청",
+      at: formatEventMonthDay(reward.adjustmentRequestedAt),
+    })
   }
   if ((settled || adjusting || reviewing) && dates.collectedAt) {
     history.push({

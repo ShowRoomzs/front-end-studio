@@ -105,7 +105,7 @@ function SignBox(props: {
 
 /**
  * 정지로 멈춘 서명 기한의 남은 날(시안 13 S3 「정지가 풀리면 남은 7일부터 다시 세요」) — 정지 시각부터 기한까지(달력 기준).
- * 서버가 남은 날을 따로 주지 않아 계정 상태의 정지 시각으로 센다. 셀 수 없으면 null(「남은 기한부터」로 쓴다).
+ * 서버의 `signatureRemainingDays`가 없는 옛 응답에서만 쓴다. 셀 수 없으면 null(「남은 기한부터」로 쓴다).
  */
 function pausedDaysLeft(
   deadlineAt: string | null,
@@ -208,7 +208,9 @@ export default function ContractPanel(props: ContractPanelProps) {
           ? {
               title: SANCTION_HOLD_STATUS.contractMine.title,
               sub: SANCTION_HOLD_STATUS.contractMine.sub(
-                pausedDaysLeft(signature.deadlineAt, sanction?.suspendedAt)
+                // 0이면 「남은 0일부터」 대신 「남은 기한부터」로 쓴다
+                detail.signatureRemainingDays ||
+                  pausedDaysLeft(signature.deadlineAt, sanction?.suspendedAt)
               ),
             }
           : SANCTION_HOLD_STATUS.contractCounterparty

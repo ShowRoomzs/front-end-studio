@@ -132,9 +132,11 @@ const CHOICE_TOLERANCE = 0.01
 
 /** 저장된 게시물 비율 → 버튼 — 고정 비율과 같으면 그 버튼, 아니면 원본 */
 export function choiceFromRatio(
-  ratio: number | null | undefined
+  ratio: number | null | undefined,
+  /** 「원본」으로 저장한 게시물 — 비율이 1:1과 같아도 원본이다 */
+  isOriginal = false
 ): AspectChoice {
-  if (!ratio || !Number.isFinite(ratio)) {
+  if (isOriginal || !ratio || !Number.isFinite(ratio)) {
     return "ORIGINAL"
   }
   const matched = ASPECT_CHOICES.find(

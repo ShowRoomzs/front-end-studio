@@ -278,8 +278,11 @@ function InviteFlow() {
         })
         return
       case "pendingReview":
-        // 심사 중이면 로그인이 403(토큰 없음)이라 수락을 부를 수 없다 — 이 제안이 신청에 묶였다고 말하지 않는다
-        setPendingReview(true)
+        // 심사 중이면 로그인이 403(토큰 없음)이라 수락을 부를 수 없다 — 서버가 로그인에서 제안을 신청에 묶었다고
+        // 답했을 때만 I4로 간다
+        if (result.inviteOutcome === "APPLICATION_PENDING") setStep("applied")
+        else if (result.inviteOutcome === "CLOSED") setStep("closed")
+        else setPendingReview(true)
         return
       case "rejected":
         // 01 C 모달 → [새로 신청하기]면 수락 → I3. 토큰은 noApplication과 같은 이유로 먼저 저장한다
@@ -369,6 +372,7 @@ function InviteFlow() {
       return (
         <>
           <InviteLoginStep
+            code={code}
             invite={invite}
             busy={claimMutation.isPending}
             onResult={handleLoginResult}
