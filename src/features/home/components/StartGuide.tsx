@@ -1,3 +1,4 @@
+import { copyShowroomLink } from "@/common/utils/copyText"
 import { Button } from "@/components/ui/button"
 import {
   CHECKLIST_COPY,
@@ -9,7 +10,6 @@ import type { HomeChecklistItem, HomeGuide } from "@/features/home/types"
 import { cn } from "@/lib/utils"
 import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import { useState } from "react"
-import toast from "react-hot-toast"
 import { useNavigate } from "react-router-dom"
 
 /** 시안 `.ck` — 체크 표시 */
@@ -93,17 +93,12 @@ export default function StartGuide(props: { guide: HomeGuide }) {
     (linkCopied && guide.checklist.some(i => i.key === "SHOWROOM_LINK") ? 1 : 0)
 
   const copyLink = async (url: string) => {
+    if (!(await copyShowroomLink(url))) return
+    setLinkCopied(true)
     try {
-      await navigator.clipboard.writeText(url)
-      toast.success("쇼룸 링크를 복사했어요.")
-      setLinkCopied(true)
-      try {
-        localStorage.setItem(SHOWROOM_LINK_COPIED_STORAGE_KEY, "true")
-      } catch {
-        // 저장이 막혀도 이번 화면에서는 완료로 보인다
-      }
+      localStorage.setItem(SHOWROOM_LINK_COPIED_STORAGE_KEY, "true")
     } catch {
-      toast.error("복사하지 못했어요. 주소를 직접 선택해 복사해 주세요.")
+      // 저장이 막혀도 이번 화면에서는 완료로 보인다
     }
   }
 

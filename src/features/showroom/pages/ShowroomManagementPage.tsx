@@ -109,10 +109,7 @@ export default function ShowroomManagementPage() {
       ) : isStatsLoading || !stats ? (
         <LoadingBlock isLoading={isStatsLoading} />
       ) : (
-        <StatsPanel
-          stats={stats}
-          onSortChange={sort => updateParam({ sort })}
-        />
+        <StatsPanel stats={stats} />
       )}
     </>
   )

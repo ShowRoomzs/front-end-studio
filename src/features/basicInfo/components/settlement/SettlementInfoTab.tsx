@@ -18,6 +18,7 @@ import ResidentNumberCard from "@/features/basicInfo/components/settlement/Resid
 import ResultBanner, {
   TaxTypeResultBanner,
 } from "@/features/basicInfo/components/settlement/ResultBanner"
+import { notifySaveFailure } from "@/common/utils/saveFailure"
 import SettlementGuideCard from "@/features/basicInfo/components/settlement/SettlementGuideCard"
 import {
   useAcknowledgeBusinessTypeChange,
@@ -93,14 +94,13 @@ export default function SettlementInfoTab() {
   // 요청이 접수돼 확인 중이면 입력 카드를 닫는다(다른 탭에서 요청한 경우 포함)
   const showsAccountForm = isEditingAccount && !settlement.pendingAccountChange
 
-  const confirmAccountChange = () => {
-    if (!accountDraft) return
+  const submitAccountChange = (draft: AccountChangeDraft) => {
     changeAccount.mutate(
       {
-        bankCode: accountDraft.bankCode,
-        accountNumber: accountDraft.accountNumber,
-        bankbookImageUrl: accountDraft.bankbook.url,
-        bankbookFileName: accountDraft.bankbook.name,
+        bankCode: draft.bankCode,
+        accountNumber: draft.accountNumber,
+        bankbookImageUrl: draft.bankbook.url,
+        bankbookFileName: draft.bankbook.name,
       },
       {
         onSuccess: () => {
@@ -108,7 +108,14 @@ export default function SettlementInfoTab() {
           setIsEditingAccount(false)
         },
         // 실패(같은 계좌 · 열린 요청 등)는 토스트로 알리고 입력을 남긴다 — 고쳐서 다시 보낼 수 있게
-        onError: () => setAccountDraft(null),
+        onError: error => {
+          setAccountDraft(null)
+          notifySaveFailure({
+            what: "정산 계좌를 저장하지",
+            error,
+            onRetry: () => submitAccountChange(draft),
+          })
+        },
       }
     )
   }
@@ -184,6 +191,10 @@ export default function SettlementInfoTab() {
                 onStartChange={() => setIsEditingAccount(true)}
                 onCancelChange={() => cancelAccountChange.mutate()}
                 isCancelling={cancelAccountChange.isPending}
+                onAcknowledge={requestId =>
+                  acknowledgeBusinessType.mutate({ requestId, refetch: true })
+                }
+                isAcknowledging={acknowledgeBusinessType.isPending}
               />
             )}
           </>
@@ -199,7 +210,7 @@ export default function SettlementInfoTab() {
       <AccountChangeConfirmModal
         isOpen={!!accountDraft}
         onClose={() => setAccountDraft(null)}
-        onConfirm={confirmAccountChange}
+        onConfirm={() => accountDraft && submitAccountChange(accountDraft)}
         isSubmitting={changeAccount.isPending}
       />
 

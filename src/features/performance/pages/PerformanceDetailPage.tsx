@@ -1,5 +1,6 @@
 import { DetailLayout } from "@/common/components/DetailLayout/DetailLayout"
 import EmptyState from "@/common/components/EmptyState/EmptyState"
+import { usePageSubtitle } from "@/common/components/MainLayout/usePageSubtitle"
 import { Button } from "@/components/ui/button"
 import {
   ConsumersCard,
@@ -48,6 +49,9 @@ export default function PerformanceDetailPage() {
     error,
     refetch,
   } = useGetPerformanceDetail(id)
+
+  // 시안 09 — 머리말 「성과 관리 › 여름 수분 세럼 공구」
+  usePageSubtitle(detail?.groupBuy.groupBuyTitle ?? null, { asPath: true })
 
   // 목록에서 들고 온 조건(기간 · 상태 · 검색어 · 정렬 · 쪽)으로 돌아간다
   const goList = () =>

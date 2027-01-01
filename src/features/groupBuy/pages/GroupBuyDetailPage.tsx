@@ -321,6 +321,7 @@ export default function GroupBuyDetailPage() {
       </div>
 
       <DetailLayout
+        rowSize="md"
         panel={
           <StudioPanel
             detail={detail}
@@ -407,6 +408,7 @@ export default function GroupBuyDetailPage() {
       {modal === "accept" && (
         <AcceptExtensionModal
           detail={detail}
+          storyCount={terms?.content.storyCount}
           isPending={isAccepting}
           onClose={closeModal}
           onConfirm={() =>

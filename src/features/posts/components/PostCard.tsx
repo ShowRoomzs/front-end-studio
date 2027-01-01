@@ -1,6 +1,10 @@
 import StatusBadge from "@/features/posts/components/StatusBadge"
 import type { PostListItem } from "@/features/posts/services/postService"
-import { formatCardDate, formatCount } from "@/features/posts/utils/format"
+import {
+  formatCardDate,
+  formatCount,
+  formatDate,
+} from "@/features/posts/utils/format"
 import { cn } from "@/lib/utils"
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react"
 import { useState } from "react"
@@ -99,7 +103,7 @@ export default function PostCard(props: { post: PostListItem }) {
         <p
           className={cn(
             "line-clamp-2 h-[37px] overflow-hidden text-[12px] leading-[1.55] text-pretty",
-            isDraft ? "text-sz-n-400" : "text-sz-n-700"
+            isDraft || isSuspended ? "text-sz-n-400" : "text-sz-n-700"
           )}
         >
           {post.contentPreview || "(본문 미작성)"}
@@ -111,7 +115,7 @@ export default function PostCard(props: { post: PostListItem }) {
               ? `임시저장 ${formatCardDate(post.createdAt)}`
               : isSuspended
                 ? `${formatCardDate(post.publishedAt ?? post.createdAt)} 게시`
-                : `${formatCardDate(post.publishedAt ?? post.createdAt)} · ♥ ${formatCount(post.likeCount)}`}
+                : `${formatDate(post.publishedAt ?? post.createdAt)} · ♥ ${formatCount(post.likeCount)}`}
           </span>
           <StatusBadge status={post.status} />
         </div>

@@ -1,4 +1,3 @@
-import RejectReasonBox from "@/common/components/RejectReasonBox/RejectReasonBox"
 import { Link } from "react-router-dom"
 
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
@@ -45,6 +44,7 @@ import {
 import TaxTypeEffectText from "@/features/basicInfo/components/TaxTypeEffectText"
 import {
   splitProfileChange,
+  taxTypeInSentence,
   taxTypeLabel,
   taxTypeWithEvidence,
   UNSET_TAX_TYPE_FALLBACK,
@@ -94,7 +94,7 @@ export default function BusinessTypeCard(props: BusinessTypeCardProps) {
   const taxRequestOpen =
     taxChange?.status === "PENDING" || taxChange?.status === "REJECTED"
 
-  /** [과세유형 변경 요청] — 서버가 REQUEST를 줄 때(사업자 · 열린 요청 없음) · 반려 상자가 있으면 그 [다시 요청]이 대신한다 */
+  /** [과세유형 변경 요청] — 서버가 REQUEST를 줄 때(사업자 · 열린 요청 없음) · 반려 안내는 [확인]으로 닫은 뒤에 나온다 */
   const taxButton: ActionButton | null =
     actions.taxTypeChange === "REQUEST" && !taxRequestOpen
       ? {
@@ -207,7 +207,8 @@ export default function BusinessTypeCard(props: BusinessTypeCardProps) {
             <TaxTypeRejectedBox
               change={taxChange}
               currentTaxType={currentTaxType}
-              onRequestAgain={onRequestTaxTypeChange}
+              onAcknowledge={() => onAcknowledge(taxChange.requestId)}
+              isAcknowledging={isAcknowledging}
             />
           )}
           <ActionRow
@@ -242,9 +243,10 @@ function BusinessNote(props: { cashReceipt: boolean }) {
         </>
       )}{" "}
       사업자등록번호 · 상호가 바뀌었다면{" "}
+      {/* 시안 T5 — 본문과 같은 검정 굵은 글씨. 눌러 갈 수 있는 것은 그대로 */}
       <Link
         to={operatorChannelPath("BUSINESS_INFO_CHANGE")}
-        className="font-semibold text-sz-accent-600 hover:underline"
+        className="font-semibold text-sz-n-900 hover:underline"
       >
         운영팀 채널
       </Link>
@@ -330,7 +332,7 @@ function TaxTypePendingPanel(props: {
               type="button"
               disabled={isCancelling}
               onClick={onCancel}
-              className={buttonClass("secondary")}
+              className={buttonClass("secondary", undefined, "sm")}
             >
               요청 취소
             </button>
@@ -338,13 +340,12 @@ function TaxTypePendingPanel(props: {
         }
       >
         요청일 <b>{formatEventDate(change.requestedAt)}</b> ·{" "}
-        {taxTypeLabel(currentTaxType)} →{" "}
-        <b>{requested ? TAX_TYPE_LABEL[requested] : "—"}</b>
+        {taxTypeLabel(currentTaxType)} → <b>{taxTypeInSentence(requested)}</b>
         <br />
         운영팀이 <b>{TAX_TYPE_REVIEW_TEXT}</b> 홈택스에서 확인해요 · 승인되면{" "}
         <b>다음 정산부터</b>{" "}
         {requested ? (
-          <TaxTypeEffectText from={currentTaxType} to={requested} />
+          <TaxTypeEffectText from={currentTaxType} to={requested} brief />
         ) : (
           "새 과세유형이 적용돼요"
         )}
@@ -365,40 +366,41 @@ function TaxTypePendingPanel(props: {
   )
 }
 
-/** T12a 과세유형 변경 반려 — 12.10 공통 반려 사유 상자 + [다시 요청](T11). 반려되면 지금 값 그대로다 */
+/** T12a 과세유형 변경 반려 — 안내 + [확인](닫으면 [과세유형 변경 요청]이 다시 나온다). 반려되면 지금 값 그대로다 */
 function TaxTypeRejectedBox(props: {
   change: BusinessTypeChangeBanner
   currentTaxType: TaxType | null
-  onRequestAgain: () => void
+  onAcknowledge: () => void
+  isAcknowledging: boolean
 }) {
-  const { change, currentTaxType, onRequestAgain } = props
+  const { change, currentTaxType, onAcknowledge, isAcknowledging } = props
 
   return (
-    <RejectReasonBox
+    <RequestBox
+      tone="warn"
       className="mt-3.5"
       title="과세유형 변경 요청이 반려됐어요"
-      meta={`운영팀 · ${formatEventDateTime(change.processedAt) ?? "—"}`}
-      footnote={
-        <>
-          정산은 지금처럼 <b>{taxTypeWithEvidence(currentTaxType)}로 계속</b>
-          돼요.
-        </>
-      }
       action={
         <button
           type="button"
-          onClick={onRequestAgain}
-          className={buttonClass("secondary")}
+          disabled={isAcknowledging}
+          onClick={onAcknowledge}
+          className={buttonClass("secondary", undefined, "sm")}
         >
-          다시 요청
+          확인
         </button>
       }
     >
+      반려일 <b>{formatEventDateTime(change.processedAt) ?? "—"}</b> · 운영팀
+      <br />
+      사유 —{" "}
       <RejectReasonText
         rejectReason={change.rejectReason}
         rejectReasonDetail={change.rejectReasonDetail}
       />
-    </RejectReasonBox>
+      <br />
+      정산은 지금처럼 <b>{taxTypeWithEvidence(currentTaxType)}로 계속</b>돼요.
+    </RequestBox>
   )
 }
 
@@ -431,7 +433,7 @@ function ActionRow(props: {
             type="button"
             disabled={!!button.blockedReason}
             onClick={button.onClick}
-            className={buttonClass("secondary")}
+            className={buttonClass("secondary", undefined, "sm")}
           >
             {button.label}
           </button>
@@ -480,7 +482,7 @@ function ChangeRequestPanel(props: {
                 type="button"
                 disabled={isCancelling}
                 onClick={onCancel}
-                className={buttonClass("secondary")}
+                className={buttonClass("secondary", undefined, "sm")}
               >
                 요청 취소
               </button>
@@ -545,7 +547,7 @@ function ChangeRequestPanel(props: {
               type="button"
               disabled={isAcknowledging}
               onClick={onAcknowledge}
-              className={buttonClass("secondary")}
+              className={buttonClass("secondary", undefined, "sm")}
             >
               확인
             </button>

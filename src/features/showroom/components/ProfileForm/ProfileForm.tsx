@@ -1,4 +1,7 @@
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
+import { notify } from "@/common/lib/notify"
+import { copyShowroomLink } from "@/common/utils/copyText"
+import { notifySaveFailure } from "@/common/utils/saveFailure"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import AvatarUploader from "@/features/showroom/components/ProfileForm/AvatarUploader"
 import { Field } from "@/features/showroom/components/ProfileForm/FormField"
@@ -21,7 +24,6 @@ import type { ShowroomProfile } from "@/features/showroom/types"
 import { validateInstagramUrl } from "@/features/showroom/utils/validateInstagramUrl"
 import { cn } from "@/lib/utils"
 import { useCallback, useEffect, useState } from "react"
-import toast from "react-hot-toast"
 
 interface FormValues {
   showroomName: string
@@ -142,20 +144,17 @@ export default function ProfileForm(props: { profile: ShowroomProfile }) {
         introduction: values.introduction.trim(),
         instagramUrl: values.instagramUrl.trim(),
       })
-      toast.success("쇼룸 프로필을 저장했어요.")
-    } catch {
-      // 전역 인터셉터가 사유를 토스트로 띄운다. 입력은 그대로 둔다
+      notify.success("쇼룸 정보를 저장했어요")
+    } catch (error) {
+      notifySaveFailure({
+        what: "쇼룸 정보를 저장하지",
+        error,
+        onRetry: () => void handleSave(),
+      })
     }
   }
 
-  const handleCopyUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(profile.showroomUrl)
-      toast.success("쇼룸 주소를 복사했어요.")
-    } catch {
-      toast.error("복사하지 못했어요. 주소를 직접 선택해 복사해 주세요.")
-    }
-  }
+  const handleCopyUrl = () => copyShowroomLink(profile.showroomUrl)
 
   return (
     <ShowroomCard title="쇼룸 프로필" note="소비자에게 공개되는 정보">

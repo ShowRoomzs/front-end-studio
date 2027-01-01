@@ -87,8 +87,10 @@ export type MyCreatorApplication = {
 export type CreatorRegistrationInfo = {
   /** SNS 계정 아이디. 쇼룸 주소(showroomz.com/@{accountId})의 근거 값 */
   accountId: string
-  /** 본인확인 실명 — 예금주로 표시(읽기전용) */
+  /** 본인확인 실명 */
   realName: string
+  /** 가운데를 가린 실명(「김*연」) — 예금주로 표시(읽기전용) */
+  maskedRealName: string
 }
 
 export type ShowroomNameCheckResponse = {

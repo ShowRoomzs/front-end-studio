@@ -1,5 +1,6 @@
 import { HOME_PATHS } from "@/features/home/constants/params"
 import type { HomeReward, HomeShowroom7d } from "@/features/home/types"
+import { useGetProfileTaxInfo } from "@/features/settlement/hooks/useSettlementQueries"
 import { cn } from "@/lib/utils"
 import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
@@ -61,11 +62,14 @@ function Muted(props: { children: string }) {
 }
 
 /**
- * 리워드 — 지급 예정 · 지급 조건(H4) · 누적 수령(세후). 정산 관리(12) 요약과 같은 값.
+ * 리워드 — 지급 예정 · 지급 조건(H4) · 누적 수령(비사업자만 「세후」 — 사업자는 세금을 떼지 않는다). 정산 관리(12) 요약과 같은 값.
  * 받은 적도 받을 것도 없으면(H3) 「지급 예정 · 아직 없어요」 한 줄.
  */
 export function RewardCard(props: { reward: HomeReward }) {
+  const { data: profileTax } = useGetProfileTaxInfo()
   const { payoutScheduledAmount, payoutCondition, totalPaidNet } = props.reward
+  // 비사업자로 확인됐을 때만 「세후」 — 모르는 동안 틀린 말을 하지 않는다
+  const isIndividual = !!profileTax && profileTax.businessType !== "BUSINESS"
   const isEmpty = payoutScheduledAmount == null && totalPaidNet == null
 
   return (
@@ -89,7 +93,7 @@ export function RewardCard(props: { reward: HomeReward }) {
         </Row>
       )}
       {totalPaidNet != null && (
-        <Row label="누적 수령 · 세후">
+        <Row label={isIndividual ? "누적 수령 · 세후" : "누적 수령"}>
           <Value>{won(totalPaidNet)}</Value>
         </Row>
       )}

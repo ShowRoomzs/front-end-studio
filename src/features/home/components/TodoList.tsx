@@ -152,8 +152,8 @@ function TodoRow(props: {
       <span
         aria-hidden
         className={cn(
-          "text-[14px] text-sz-n-400 group-hover:text-sz-accent-600",
-          locked && "invisible"
+          "text-[14px] text-sz-n-400",
+          !locked && "group-hover:text-sz-accent-600"
         )}
       >
         ›

@@ -9,7 +9,7 @@ import {
 } from "@/features/posts/utils/photoDraft"
 import { cn } from "@/lib/utils"
 import { Expand, Loader2, Plus, X } from "lucide-react"
-import { useRef, useState } from "react"
+import { useRef, useState, type RefObject } from "react"
 
 /**
  * 사진 편집 그리드 (§24-2 · §24-4).
@@ -24,6 +24,8 @@ export default function PhotoGrid(props: {
   targetRatio: number | null
   /** 읽기 전용(노출 중지·심사 중) — 추가·제외·크롭·드래그가 전부 사라진다 */
   readOnly?: boolean
+  /** 바깥에서 파일 선택창을 열 때(실패 토스트의 [다시 올리기]) */
+  inputRef?: RefObject<HTMLInputElement | null>
   onAddFiles: (files: Array<File>) => void
   onRemove: (id: string) => void
   onMove: (fromId: string, toId: string) => void
@@ -32,7 +34,8 @@ export default function PhotoGrid(props: {
   const { cells, targetRatio, readOnly, onAddFiles, onRemove, onMove, onCrop } =
     props
 
-  const inputRef = useRef<HTMLInputElement>(null)
+  const ownInputRef = useRef<HTMLInputElement>(null)
+  const inputRef = props.inputRef ?? ownInputRef
   const [draggingId, setDraggingId] = useState<string | null>(null)
 
   const photoCount = countPhotos(cells)

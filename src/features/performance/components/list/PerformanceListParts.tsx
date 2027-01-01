@@ -35,9 +35,6 @@ import { cn } from "@/lib/utils"
 import { Check } from "lucide-react"
 import type { ReactNode } from "react"
 
-/** 시안 `.sel-sm` — 표 머리 정렬 셀렉트 */
-export const SELECT_SM_CLASS = DS_SELECT_CLASS
-
 /** 시안 `.period` — 목록 머리 기간 셀렉트(「최근 6개월」) */
 export function PeriodSelect(props: {
   value: number
@@ -218,7 +215,10 @@ export function PerformanceFilters(props: {
       </FilterRow>
       <FilterRow label="검색">
         <input
-          className={cn(DS_FIELD_CLASS, "w-[300px]")}
+          className={cn(
+            DS_FIELD_CLASS,
+            "h-[30px] w-[300px] px-[11px] text-[12px]"
+          )}
           placeholder="공구명 · 브랜드명 검색"
           aria-label="공구명 · 브랜드명 검색"
           value={keyword}

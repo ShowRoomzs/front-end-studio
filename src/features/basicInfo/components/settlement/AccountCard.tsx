@@ -1,4 +1,3 @@
-import RejectReasonBox from "@/common/components/RejectReasonBox/RejectReasonBox"
 import StatusBadge from "@/common/components/StatusBadge/StatusBadge"
 import {
   BlockedReason,
@@ -30,23 +29,34 @@ import {
   formatMonthDay,
   formatWon,
 } from "@/features/basicInfo/utils/format"
+import { cn } from "@/lib/utils"
 
 interface AccountCardProps {
   settlement: SettlementInfoResponse
   onStartChange: () => void
   onCancelChange: () => void
   isCancelling: boolean
+  /** 반려 안내 [확인] */
+  onAcknowledge: (requestId: number) => void
+  isAcknowledging: boolean
 }
 
 /**
  * 「정산 계좌」 카드 — 읽기 전용 + [계좌 변경](T1 · T5 · T10), 변경 확인 중(T2a · 기-22),
- * 12.10 계좌 변경 막힘(T2b · 지급 예정 금액 입금 전) · 계좌 변경 반려(T2c · 반려 사유 상자 + [다시 요청]).
+ * 12.10 계좌 변경 막힘(T2b · 지급 예정 금액 입금 전) · 계좌 변경 반려(T2c · 반려 안내 + [확인]).
  *
  * 확인이 끝난 값은 편집 필드가 아니다 — 바꾸려면 통장 사본을 다시 내고 운영자 확인을 거친다.
  * 확인 중에는 기존 계좌를 지우지 않고 새 계좌를 「확인 중」으로 따로 보인다(어느 계좌가 유효한지 헷갈리지 않게).
  */
 export default function AccountCard(props: AccountCardProps) {
-  const { settlement, onStartChange, onCancelChange, isCancelling } = props
+  const {
+    settlement,
+    onStartChange,
+    onCancelChange,
+    isCancelling,
+    onAcknowledge,
+    isAcknowledging,
+  } = props
   const { account, pendingAccountChange } = settlement
 
   if (pendingAccountChange) {
@@ -82,13 +92,8 @@ export default function AccountCard(props: AccountCardProps) {
         <RejectedChangeView
           account={account}
           rejected={rejected}
-          lock={settlement.accountChangeLock}
-          blockedReason={
-            settlement.actions.accountChange
-              ? null
-              : settlement.actions.accountChangeBlockedReason
-          }
-          onRequestAgain={onStartChange}
+          onAcknowledge={() => onAcknowledge(rejected.requestId)}
+          isAcknowledging={isAcknowledging}
         />
       ) : (
         <ConfirmedAccountView
@@ -195,7 +200,7 @@ function lockReasonText(lock: AccountChangeLock, latestDueDate: string | null) {
 
 /**
  * 카드 아래쪽 — [계좌 변경] + 막힌 이유 한 줄 + 상태별 안내.
- * - 막힘: 12.10 지급 예정 잠금(T2b · `accountChangeLock`) 또는 서버 비활성 사유 — 버튼 비활성 + 바로 아래 회색 한 줄
+ * - 막힘: 12.10 지급 예정 잠금(T2b · `accountChangeLock`) 또는 서버 비활성 사유 — 버튼 비활성 + 왼쪽 회색 한 줄
  * - 개인사업자 변경 확인 대기 · 반려(T4 · T4a): 사업자 명의 계좌 권장 안내만(12.10 — 막지 않는다) · 사업자는 예금주 보조문
  * - 비사업자 변경 확인 대기 · 반려(T9 · T9a): 서버가 「승인 후 계좌 변경 필요」를 알릴 때만 경고 안내
  * - 변경 필요(T10)면 버튼을 주 버튼으로 올린다
@@ -248,7 +253,7 @@ function AccountFooter(props: {
   )
 }
 
-/** [계좌 변경] · [다시 요청] — 막혔으면 비활성 + 바로 아래 이유 한 줄(툴팁에 숨기지 않는다) */
+/** [계좌 변경] — 막혔으면 비활성 + 버튼 왼쪽에 이유 한 줄(시안 T2b · 툴팁에 숨기지 않는다) */
 function AccountChangeButton(props: {
   label: string
   primary?: boolean
@@ -264,65 +269,76 @@ function AccountChangeButton(props: {
   const reason = lock ? lockReasonText(lock, latestDueDate) : blockedReason
 
   return (
-    <div className={className}>
-      <div className="flex justify-end">
-        <button
-          type="button"
-          disabled={!!reason}
-          onClick={onClick}
-          className={buttonClass(primary ? "primary" : "secondary")}
-        >
-          {label}
-        </button>
-      </div>
-      {reason && <BlockedReason>{reason}</BlockedReason>}
+    <div className={cn("flex items-center justify-end gap-2.5", className)}>
+      {reason && <BlockedReason inline>{reason}</BlockedReason>}
+      <button
+        type="button"
+        disabled={!!reason}
+        onClick={onClick}
+        className={buttonClass(
+          primary ? "primary" : "secondary",
+          undefined,
+          "sm"
+        )}
+      >
+        {label}
+      </button>
     </div>
   )
 }
 
 /**
- * T2c — 12.10 공통 반려 사유 상자 + [다시 요청]. 지급은 지금 계좌로 계속.
- * 서버 반려 블록(`accountChangeRejection`)에는 반려된 계좌(은행 · 번호)가 없어 「반려된 계좌」 줄은 그리지 않는다.
+ * T2c — 반려 안내 + [확인](`…/{requestId}/acknowledge` — 계좌 변경 반려도 받는다). 닫으면 T1로 돌아가 [계좌 변경]으로 다시 요청한다.
+ * 지급은 지금 계좌로 계속. 서버 반려 블록(`accountChangeRejection`)에는 반려된 계좌(은행 · 번호)가 없어 「반려된 계좌」 줄은 그리지 않는다.
  */
 function RejectedChangeView(props: {
   account: AccountInfo
   rejected: AccountChangeRejection
-  lock: AccountChangeLock | null
-  blockedReason: string | null
-  onRequestAgain: () => void
+  onAcknowledge: () => void
+  isAcknowledging: boolean
 }) {
-  const { account, rejected, lock, blockedReason, onRequestAgain } = props
+  const { account, rejected, onAcknowledge, isAcknowledging } = props
 
   return (
     <>
-      <RejectReasonBox
+      <RequestBox
+        tone="warn"
         title="계좌 변경 요청이 반려됐어요"
-        meta={`운영팀 · ${formatEventDateTime(rejected.processedAt) ?? "—"}`}
-        footnote={
-          <>
-            지급은 지금 계좌(<b>{account.bankName}</b>)로 계속돼요.
-          </>
-        }
         action={
-          <AccountChangeButton
-            label="다시 요청"
-            lock={lock}
-            blockedReason={blockedReason}
-            onClick={onRequestAgain}
-          />
+          <button
+            type="button"
+            disabled={isAcknowledging}
+            onClick={onAcknowledge}
+            className={buttonClass("secondary", undefined, "sm")}
+          >
+            확인
+          </button>
         }
       >
+        반려일 <b>{formatEventDateTime(rejected.processedAt) ?? "—"}</b> ·
+        운영팀
+        <br />
+        사유 —{" "}
         <RejectReasonText
           rejectReason={rejected.rejectReason}
           rejectReasonDetail={rejected.rejectReasonDetail}
         />
-      </RejectReasonBox>
+        <br />
+        지급은 지금 계좌(<b>{account.bankName}</b>)로 계속돼요.
+      </RequestBox>
       <KvList className="mt-3.5">
         <KvRow label="현재 계좌" sub="지금 지급받는 계좌">
           {account.bankName} ·{" "}
           <span className="tabular-nums">{account.accountNumber}</span>
         </KvRow>
-        <KvRow label="예금주" sub={holderSubText(account)}>
+        <KvRow
+          label="예금주"
+          sub={
+            account.holderRule === "REAL_NAME_OR_COMPANY"
+              ? holderSubText(account)
+              : "본인 명의"
+          }
+        >
           {account.holderName}
         </KvRow>
       </KvList>
@@ -357,7 +373,7 @@ function PendingChangeView(props: {
             type="button"
             disabled={isCancelling}
             onClick={onCancel}
-            className={buttonClass("secondary")}
+            className={buttonClass("secondary", undefined, "sm")}
           >
             요청 취소
           </button>

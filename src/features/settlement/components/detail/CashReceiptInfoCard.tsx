@@ -63,8 +63,9 @@ export default function CashReceiptInfoCard(props: {
       case "PENDING_INPUT":
         return afterPayout ? (
           <>
-            {formatMonthDay(paidAt)}에 받은 <Em>{formatWon(amount)}</Em>을{" "}
-            <Em>{brand}</Em> 사업자등록번호로 발급해 주세요
+            <Em>{formatMonthDay(paidAt)}</Em>에 받은{" "}
+            <Em>{formatWon(amount)}</Em>을 <Em>{brand}</Em> 사업자등록번호로
+            발급해 주세요
           </>
         ) : (
           <>

@@ -64,7 +64,7 @@ export function formatRemaining(endAt: string, nowMs: number): string {
   return `${minutes % 60}분`
 }
 
-/** 알림 시각 — 「방금 전」 · 「10분 전」 · 「2시간 전」 · 「어제」 · 「3일 전」(UTC 순간) */
+/** 알림 시각 — 「방금 전」 · 「10분 전」 · 「2시간 전」 · 「어제」 · 그 전은 「08.12」(UTC 순간) */
 export function formatRelative(createdAt: string, nowMs: number): string {
   const at = parseServerDateTime(createdAt)
   const now = dayjs(nowMs)
@@ -82,7 +82,7 @@ export function formatRelative(createdAt: string, nowMs: number): string {
   if (dayDiff === 1) {
     return "어제"
   }
-  return `${dayDiff}일 전`
+  return at.format("MM.DD")
 }
 
 /** "14:32" — 실시간 띠 집계 시각(UTC 순간) */

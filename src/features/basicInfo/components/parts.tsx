@@ -17,13 +17,13 @@ export function InfoCard(props: {
 }) {
   return (
     <section className="rounded-[8px] border border-sz-n-200 bg-white">
-      <div className="flex items-center justify-between gap-2 border-b border-sz-n-200 px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-sz-n-200 px-[18px] py-[13px]">
         <h2 className="text-[13px] font-semibold text-sz-n-900">
           {props.title}
         </h2>
         {props.badge}
       </div>
-      <div className="px-4 py-3">{props.children}</div>
+      <div className="p-[18px]">{props.children}</div>
     </section>
   )
 }
@@ -131,12 +131,21 @@ export function RequestBox(props: {
 }
 
 /**
- * 막힌 버튼 + 이유 한 줄(12.10 · T2b) — 버튼 바로 아래 오른쪽 정렬 회색 한 줄. 툴팁에 숨기지 않는다.
+ * 막힌 버튼 + 이유 한 줄(12.10 · T2b) — 회색 한 줄. 툴팁에 숨기지 않는다.
  * 에러가 아니라 대기라 경고색을 쓰지 않는다(시안 T2b 캡션 `--n-600`).
+ * 버튼이 하나면 버튼 왼쪽 같은 줄(`inline` · T2b), 여럿이면 버튼 줄 아래 오른쪽 정렬.
  */
-export function BlockedReason(props: { children: ReactNode }) {
+export function BlockedReason(props: {
+  children: ReactNode
+  inline?: boolean
+}) {
   return (
-    <p className="mt-[5px] text-right text-[12px] leading-[1.6] text-sz-n-600 [&_b]:font-semibold [&_b]:text-sz-n-900">
+    <p
+      className={cn(
+        "min-w-0 text-right text-[12px] leading-[1.6] text-sz-n-600 [&_b]:font-semibold",
+        !props.inline && "mt-[5px]"
+      )}
+    >
       {props.children}
     </p>
   )
@@ -174,7 +183,9 @@ export function FileBox(props: {
   return (
     <div
       className={cn(
-        "flex items-center gap-[9px] rounded-[6px] border px-3 py-2.5",
+        "flex items-center gap-[9px] rounded-[6px] border px-3",
+        // 빈 칸은 그림 · 글 · 버튼을 가운데로 세운다(시안 12 T7 `.filebox.empty`)
+        empty ? "flex-col py-3.5 text-center" : "py-2.5",
         done ? "bg-white" : "border-dashed bg-sz-n-50",
         hasError ? "border-sz-danger-text" : "border-sz-n-300"
       )}
@@ -188,7 +199,7 @@ export function FileBox(props: {
       )}
       <span
         className={cn(
-          "min-w-0 flex-1 truncate",
+          empty ? "max-w-full" : "min-w-0 flex-1 truncate",
           done
             ? "text-[13px] font-semibold text-sz-n-900"
             : cn("text-[11px]", empty ? "text-sz-n-500" : "text-sz-n-700")

@@ -1,3 +1,4 @@
+import { notify } from "@/common/lib/notify"
 import { imageService } from "@/common/services/imageService"
 import { POST_IMAGE_MAX } from "@/features/posts/constants/params"
 import type { PostImageResponse } from "@/features/posts/services/postService"
@@ -26,7 +27,6 @@ import {
   type PhotoDraft,
 } from "@/features/posts/utils/photoDraft"
 import { isAxiosError } from "axios"
-import toast from "react-hot-toast"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 /** 같은 비율로 볼 만큼 가까운지 — 정수 픽셀에서 나온 값이라 정확히 같을 수 없다 */
@@ -294,7 +294,10 @@ export function usePhotoCells(options: UsePhotoCellsOptions = {}) {
             crop: DEFAULT_CROP,
             uploaded: photo.uploaded,
           })
-          toast.error(toFailureReason(error))
+          notify.warning("사진을 새 비율로 바꾸지 못했어요", {
+            id: "post-photo-crop",
+            message: `${toFailureReason(error)} · 원래 사진은 그대로 있어요.`,
+          })
         } else {
           replaceWithFailure(photo.id, photo.fileName, toFailureReason(error))
         }

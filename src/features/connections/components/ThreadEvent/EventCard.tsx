@@ -95,6 +95,23 @@ function splitTarget(event: ThreadEvent): { target: string; rest: string } {
     : { target: "", rest: event.text }
 }
 
+/** 문장 안의 날짜 · 기한(「08.24(월) 10:00」 · 「09.03까지」)만 굵게(시안 04b W1) */
+function boldDates(text: string) {
+  return text
+    .split(
+      /(\d{2}\.\d{2}(?:\s?\([일월화수목금토]\))?(?:\s\d{2}:\d{2})?(?:까지)?)/
+    )
+    .map((part, index) =>
+      index % 2 === 1 ? (
+        <b key={index} className="font-medium text-sz-n-900">
+          {part}
+        </b>
+      ) : (
+        part
+      )
+    )
+}
+
 /**
  * 자동 안내 카드(시안 04b W4 `.ev`) — 스레드 가운데 · 최대 460 · 회색 바탕. 답장 · 삭제 불가.
  * 내 할 일이 남은 안내(서버 `actionable` · 보는 쪽 기준)는 연한 인디고 바탕 + 테두리(`.ev.todo`).
@@ -137,7 +154,7 @@ export default function EventCard(props: {
           {ellipsis(target)}
         </b>
       )}
-      {rest}
+      {boldDates(rest)}
       <span className="ml-1.5 whitespace-nowrap text-[11px] text-sz-n-600">
         {formatMessageTime(createdAt)}
       </span>

@@ -112,7 +112,10 @@ function dueText(todo: HomeTodo, dueAt: string, todayKey: string) {
   return `${date}까지`
 }
 
-/** 「계약 서명 · 밤 리페어 크림 공구」 → 할 일 + 공구명 두 줄. 연결 요청은 건수를 붙인다(「연결 요청 1건」) */
+/**
+ * 「계약 서명 · 밤 리페어 크림 공구」 → 할 일 + 공구명 두 줄. 연결 요청은 건수를 붙인다(「연결 요청 1건」).
+ * 제안 답하기는 제안서 제목 대신 브랜드 이름을 쓴다(시안 03 H1 「퓨어랩」).
+ */
 export function splitTodoTitle(todo: HomeTodo): {
   main: string
   sub: string | null
@@ -121,6 +124,10 @@ export function splitTodoTitle(todo: HomeTodo): {
   const main = index < 0 ? todo.title : todo.title.slice(0, index)
   const sub = index < 0 ? null : todo.title.slice(index + 3)
   const count = todo.extra?.count
+  const brandName = todo.extra?.brandName
+  if (todo.kind === "PROPOSAL_RESPOND" && typeof brandName === "string") {
+    return { main, sub: brandName }
+  }
   return todo.kind === "CONNECTION_REQUESTS" && typeof count === "number"
     ? { main: `${main} ${count}건`, sub }
     : { main, sub }

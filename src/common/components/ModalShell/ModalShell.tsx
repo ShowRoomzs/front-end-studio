@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils"
 import { X } from "lucide-react"
 import { useCallback, useEffect } from "react"
 import type { ReactNode } from "react"
@@ -5,6 +6,8 @@ import type { ReactNode } from "react"
 interface ModalShellProps {
   isOpen: boolean
   title: string
+  /** 제목 크기 — 기본 13px(시안 04 · 06 · 07) · `lg` 16px(시안 10 · 12) */
+  titleSize?: "md" | "lg"
   width?: number
   onClose: () => void
   children: ReactNode
@@ -26,6 +29,7 @@ export function ModalShell(props: ModalShellProps) {
   const {
     isOpen,
     title,
+    titleSize = "md",
     width = 560,
     onClose,
     children,
@@ -67,7 +71,14 @@ export function ModalShell(props: ModalShellProps) {
         style={{ width }}
       >
         <div className="flex items-center justify-between border-b border-sz-n-200 px-5 py-4">
-          <h2 className="text-[13px] font-semibold text-sz-n-900">{title}</h2>
+          <h2
+            className={cn(
+              "font-semibold text-sz-n-900",
+              titleSize === "lg" ? "text-[16px]" : "text-[13px]"
+            )}
+          >
+            {title}
+          </h2>
           <button
             type="button"
             onClick={onClose}

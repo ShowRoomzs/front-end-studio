@@ -3,11 +3,13 @@ import {
   SETTLEMENT_STATUSES,
   type SettlementStatusCounts,
 } from "@/features/settlement/types"
-import { DS_SELECT_CLASS } from "@/common/styles/formControls"
+import {
+  SELECT_SM_CHEVRON_STYLE,
+  SELECT_SM_CLASS,
+} from "@/common/styles/formControls"
 import Pagination from "@/common/components/Pagination/Pagination"
 import { usePaginationInfo } from "@/common/hooks/usePaginationInfo"
 import { useParams } from "@/common/hooks/useParams"
-import { SELECT_CHEVRON_STYLE } from "@/features/contracts/constants/params"
 import {
   SETTLEMENT_DESCRIPTION,
   SETTLEMENT_PAGE_CLASS,
@@ -37,7 +39,6 @@ import { useLocation, useNavigate } from "react-router-dom"
 import GuideButton from "@/features/guide/components/GuideButton"
 
 /** 시안 `.sel-sm` — 목록 툴바 셀렉트(채운 삼각형) */
-const SELECT_SM_CLASS = DS_SELECT_CLASS
 
 /**
  * 정산 관리 목록(ui-studio-10 L1 · L2).
@@ -138,7 +139,7 @@ export default function SettlementListPage() {
                     page: 1,
                   })
                 }
-                style={SELECT_CHEVRON_STYLE}
+                style={SELECT_SM_CHEVRON_STYLE}
                 className={SELECT_SM_CLASS}
               >
                 {SETTLEMENT_SORT_OPTIONS.map(option => (
@@ -153,7 +154,7 @@ export default function SettlementListPage() {
                 onChange={event =>
                   updateParams({ size: Number(event.target.value), page: 1 })
                 }
-                style={SELECT_CHEVRON_STYLE}
+                style={SELECT_SM_CHEVRON_STYLE}
                 className={SELECT_SM_CLASS}
               >
                 {SETTLEMENT_PAGE_SIZES.map(size => (

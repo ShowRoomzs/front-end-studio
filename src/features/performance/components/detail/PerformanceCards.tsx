@@ -30,6 +30,8 @@ import {
   formatNumber,
   formatPeriod,
   formatRate,
+  formatWholeRate,
+  pendingReturnCount,
   formatSigned,
   formatSignedWon,
   formatWon,
@@ -56,7 +58,7 @@ import { Link } from "react-router-dom"
 /** 시안 `.ex` — 값 옆 회색 「예정」 */
 function Ex() {
   return (
-    <span className="ml-1 text-[11px] font-normal tracking-normal text-sz-n-500">
+    <span className="ml-1 whitespace-nowrap text-[11px] font-normal tracking-normal text-sz-n-500">
       예정
     </span>
   )
@@ -135,6 +137,11 @@ function MiniRow(props: { items: Array<{ label: string; value: ReactNode }> }) {
   )
 }
 
+/** 서버 기준 문구를 시안 길이로 — 「구매확정 291건 기준」 · 「쇼룸 방문 5,010명 대비 구매확정」의 끝말만 뗀다 */
+function shortBasis(basis: string | null | undefined) {
+  return basis?.replace(/건 기준$/, "건").replace(/ 대비 구매확정$/, " 대비")
+}
+
 /** 시안 `.sub` — 카드 안 소제목 */
 function SubTitle(props: { children: ReactNode; className?: string }) {
   return (
@@ -171,7 +178,7 @@ export function DetailHeader(props: {
     <div className="mb-4 flex items-center">
       <BackButton label="성과 목록으로" onClick={onList} />
       <div className="mr-4 min-w-0 flex-1">
-        <h1 className="flex min-w-0 items-center gap-1.5 text-[20px] font-bold text-sz-n-900">
+        <h1 className="flex min-w-0 items-center gap-2.5 text-[20px] font-bold text-sz-n-900">
           <span className="truncate">{groupBuy.groupBuyTitle}</span>
           <ToneBadge tone={groupBuy.statusTone} className="shrink-0">
             {groupBuy.statusLabel}
@@ -229,7 +236,11 @@ export function GlanceCard({ detail }: { detail: CreatorPerformanceDetail }) {
   const conversion = kpi.conversionRate.value
 
   let aside = "확정"
-  if (anyEstimated) aside = "예정 값은 줄어들 수 있어요"
+  const pendingReturns = pendingReturnCount(detail)
+  if (anyEstimated)
+    aside = pendingReturns
+      ? `반품 ${pendingReturns}건 처리 전 · 예정 값은 줄어들 수 있어요`
+      : "예정 값은 줄어들 수 있어요"
   else if (groupBuy.status === "ADJUSTING")
     aside = "확정 · 리워드만 합의 후 확정"
   else if (groupBuy.status === "COLLECTING")
@@ -271,12 +282,12 @@ export function GlanceCard({ detail }: { detail: CreatorPerformanceDetail }) {
               </>
             )
           }
-          sub={kpi.confirmedSales.basis}
+          sub={shortBasis(kpi.confirmedSales.basis)}
         />
         <KeyStat
           label="구매전환율"
           value={rate(conversion, kpi.conversionRate.estimated)}
-          sub={kpi.conversionRate.basis}
+          sub={shortBasis(kpi.conversionRate.basis)}
         />
         <KeyStat
           label="재구매율"
@@ -310,7 +321,11 @@ export function ConversionCard({
     funnel.orderVisitRate !== undefined
       ? funnel.orderVisitRate
       : ratio(funnel.orderCount, funnel.visitorCount)
-  const confirmedRate = funnel.confirmedRate
+  // 서버 비율은 소수 첫째 자리로 반올림한 값이라 다시 반올림하면 92.46%가 93%가 된다 — 건수로 한 번만 반올림한다
+  const confirmedRate =
+    funnel.confirmedRate !== null && funnel.orderCount > 0
+      ? (funnel.confirmedOrderCount / funnel.orderCount) * 100
+      : funnel.confirmedRate
 
   const conclusion =
     confirmedRate === null ? undefined : (
@@ -361,7 +376,7 @@ export function ConversionCard({
 /** 시안 `.cd-t` — 카드 안 차트 소제목 */
 function ChartTitle(props: { children: ReactNode }) {
   return (
-    <div className="mb-2 mt-4 flex items-center justify-between text-[12px] font-semibold text-sz-n-600">
+    <div className="mb-2 mt-4 flex items-center justify-between border-t border-sz-n-100 pt-3.5 text-[12px] text-sz-n-600">
       {props.children}
     </div>
   )
@@ -390,7 +405,7 @@ function DailyBars(props: {
   const max = Math.max(0, ...days.map(barValue))
   return (
     <div
-      className="grid gap-1.5"
+      className="grid gap-2.5"
       style={{ gridTemplateColumns: `repeat(${days.length},minmax(0,1fr))` }}
     >
       {days.map(day => (
@@ -398,14 +413,14 @@ function DailyBars(props: {
           key={day.date}
           className="flex min-w-0 flex-col items-center gap-1 text-center"
         >
-          <span className="text-[11px] tabular-nums text-sz-n-700">
+          <span className="text-[11px] tabular-nums text-sz-n-600">
             {day.postImpressions === null
               ? DASH
               : formatNumber(day.postImpressions)}
           </span>
-          <span className="flex h-14 w-full max-w-7 items-end">
+          <span className="flex h-14 w-full items-end overflow-hidden rounded-[4px] bg-sz-n-50">
             <i
-              className="block w-full rounded-t-[3px] bg-sz-accent-500 opacity-85"
+              className="block w-full rounded-t-[4px] bg-sz-accent-500 opacity-85"
               style={{
                 height: `${Math.max(2, barWidth(barValue(day), max))}%`,
               }}
@@ -419,7 +434,7 @@ function DailyBars(props: {
           <span className="text-[11px] text-sz-n-500">
             {dayjs(day.date).format("MM.DD")}
           </span>
-          <span className="text-[11px] tabular-nums text-sz-n-600">
+          <span className="text-[12px] font-medium tabular-nums text-sz-n-900">
             {formatNumber(day.postOrders)}건
           </span>
         </div>
@@ -448,7 +463,7 @@ function HourBars(props: {
   return (
     <div
       className={cn(
-        "grid flex-1 grid-cols-24 items-end gap-0.5",
+        "grid flex-1 grid-cols-24 items-end gap-1 border-b border-sz-n-200",
         props.heightClass
       )}
     >
@@ -498,12 +513,12 @@ function HourlyChart(props: {
   const viewPeak = viewsAvailable ? peakHour(hourViews) : null
   const orderPeak = peakHour(hourOrders)
   const navButton =
-    "inline-flex size-6 cursor-pointer items-center justify-center rounded-[4px] border border-sz-n-200 bg-white text-sz-n-700 disabled:cursor-default disabled:opacity-40"
+    "inline-flex size-7 cursor-pointer items-center justify-center rounded-[6px] border border-sz-n-300 bg-white text-[14px] text-sz-n-700 disabled:cursor-default disabled:opacity-40"
   return (
     <>
       <ChartTitle>
         시간대별 조회 · 주문
-        <span className="flex items-center gap-1.5 font-medium text-sz-n-700">
+        <span className="flex items-center gap-1.5 font-medium text-sz-n-900">
           <button
             type="button"
             aria-label="전날"
@@ -527,7 +542,7 @@ function HourlyChart(props: {
           </button>
         </span>
       </ChartTitle>
-      <div className="mb-2 text-[12px] text-sz-n-700 [&_b]:font-semibold [&_b]:text-sz-n-900">
+      <div className="mb-2.5 text-[12px] text-sz-n-600 [&_b]:font-medium [&_b]:text-sz-n-900">
         {viewsAvailable && (
           <>
             조회 <b>{formatNumber(views)}회</b> ·{" "}
@@ -549,8 +564,8 @@ function HourlyChart(props: {
         )}
       </div>
       {viewsAvailable && (
-        <div className="mb-1.5 flex items-end gap-2">
-          <span className="w-7 shrink-0 text-[11px] text-sz-n-500">조회</span>
+        <div className="mb-1.5 flex items-end gap-3">
+          <span className="w-8 shrink-0 text-[11px] text-sz-n-500">조회</span>
           <HourBars
             values={hourViews}
             unit="회"
@@ -560,19 +575,19 @@ function HourlyChart(props: {
           />
         </div>
       )}
-      <div className="flex items-end gap-2">
-        <span className="w-7 shrink-0 text-[11px] text-sz-n-500">주문</span>
+      <div className="flex items-end gap-3">
+        <span className="w-8 shrink-0 text-[11px] text-sz-n-500">주문</span>
         <HourBars
           values={hourOrders}
           unit="건"
           heightClass="h-9"
           barClass="bg-sz-n-200"
-          peakClass="bg-sz-n-500"
+          peakClass="bg-sz-n-700"
         />
       </div>
-      <div className="mt-1 flex gap-2">
-        <span className="w-7 shrink-0" />
-        <div className="grid flex-1 grid-cols-24 gap-0.5 text-[10px] text-sz-n-500">
+      <div className="mt-1 flex gap-3">
+        <span className="w-8 shrink-0" />
+        <div className="grid flex-1 grid-cols-24 gap-1 text-[10px] text-sz-n-500">
           {Array.from({ length: 24 }, (_, hour) => (
             <span key={hour}>{hour % 3 === 0 ? hour : ""}</span>
           ))}
@@ -624,9 +639,9 @@ export function PostCard({ detail }: { detail: CreatorPerformanceDetail }) {
       aside="공구 게시물 1건 · 쇼룸 안 지표"
       conclusion={conclusion}
     >
-      <div className="mb-3 flex items-center justify-between gap-3 rounded-[6px] bg-sz-n-50 px-3 py-2.5">
+      <div className="mb-3 flex items-center justify-between gap-3 rounded-[8px] border border-sz-n-200 px-3 py-2.5">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <b className="truncate text-[13px] font-semibold text-sz-n-900">
+          <b className="truncate text-[13px] font-medium text-sz-n-900">
             {info.title || "공구 게시물"}
           </b>
           <span className="text-[12px] text-sz-n-500">
@@ -639,7 +654,7 @@ export function PostCard({ detail }: { detail: CreatorPerformanceDetail }) {
         {/* 공구 게시물은 공구 상세의 「내 공구 게시물」 카드에서 본다(1226 1-4) */}
         <Link
           to={`${GROUP_BUY_LIST_PATH}/${detail.groupBuy.groupBuyId}`}
-          className="shrink-0 text-[12px] font-medium text-sz-accent-500 hover:text-sz-accent-600"
+          className="shrink-0 text-[12px] text-sz-accent-600 hover:underline"
         >
           게시물 보기 ›
         </Link>
@@ -733,9 +748,9 @@ export function ProductsCard(props: {
               option =>
                 `${option.optionName} ${percentOf(option.confirmedQuantity, top.row.confirmedQuantity)}%`
             )
-            .join(" · ")}${sales.estimated ? "예요(예정)" : "였어요"}`
+            .join(" · ")}였어요${sales.estimated ? "(예정)" : ""}`
         : sales.estimated
-          ? "예요(예정)"
+          ? "였어요(예정)"
           : "였어요"
     conclusion = (
       <>
@@ -759,8 +774,6 @@ export function ProductsCard(props: {
     ? "옵션 줄의 조회는 상품 단위로만 집계해 – · 상품 안 = 그 상품 확정 수량 대비"
     : null
   const notes = [optionFoot, foot].filter(Boolean)
-
-  const dim = sales.estimated ? "text-sz-n-500" : undefined
 
   return (
     <K3Card
@@ -792,7 +805,7 @@ export function ProductsCard(props: {
           </div>
         </>
       )}
-      <table className="w-full border-collapse text-[13px]">
+      <table className="w-full border-collapse text-[12px]">
         <thead>
           <tr>
             <th className={TB_TH}>상품 · 옵션</th>
@@ -815,17 +828,17 @@ export function ProductsCard(props: {
                   {formatNumber(row.detailViews)}
                 </td>
                 <td className={cn(TB_TD, TB_R)}>{formatNumber(row.orders)}</td>
-                <td className={cn(TB_TD, TB_R, dim)}>
+                <td className={cn(TB_TD, TB_R)}>
                   {formatNumber(row.confirmedQuantity)}개
                 </td>
-                <td className={cn(TB_TD, TB_R, dim)}>
+                <td className={cn(TB_TD, TB_R)}>
                   {formatWon(row.confirmedAmount)}
                 </td>
                 <td className={cn(TB_TD, TB_R)}>
                   {rewardText(rewardItems[index]) ?? "—"}
                 </td>
                 <td className={cn(TB_TD, TB_R)}>
-                  <b className={cn("font-semibold text-sz-n-900", dim)}>
+                  <b className="font-semibold text-sz-n-900">
                     {formatWon(row.rewardAmount)}
                   </b>
                 </td>
@@ -855,10 +868,10 @@ export function ProductsCard(props: {
                   <td className={cn(TB_TD, TB_R)}>
                     {formatNumber(option.orders)}
                   </td>
-                  <td className={cn(TB_TD, TB_R, dim)}>
+                  <td className={cn(TB_TD, TB_R)}>
                     {formatNumber(option.confirmedQuantity)}개
                   </td>
-                  <td className={cn(TB_TD, TB_R, dim)}>
+                  <td className={cn(TB_TD, TB_R)}>
                     {formatWon(option.confirmedAmount)}
                   </td>
                   <td className={cn(TB_TD, TB_R)}>
@@ -867,7 +880,7 @@ export function ProductsCard(props: {
                       unitReward: option.unitReward ?? row.unitReward,
                     }) ?? "—"}
                   </td>
-                  <td className={cn(TB_TD, TB_R, dim)}>
+                  <td className={cn(TB_TD, TB_R)}>
                     {formatWon(option.rewardAmount)}
                   </td>
                 </tr>
@@ -1002,10 +1015,10 @@ export function ConsumersCard(props: {
           </div>
           <div className="mb-0.5 mt-1.5 flex gap-3.5 text-[12px] text-sz-n-700 [&_b]:font-semibold [&_b]:text-sz-n-900">
             <Legend swatch="bg-sz-data-female">
-              여성 <b>{formatRate(genders.female)}</b>
+              여성 <b>{formatWholeRate(genders.female)}</b>
             </Legend>
             <Legend swatch="bg-sz-data-male">
-              남성 <b>{formatRate(genders.male)}</b>
+              남성 <b>{formatWholeRate(genders.male)}</b>
             </Legend>
           </div>
 
@@ -1111,7 +1124,7 @@ export function FollowersCard(props: {
           },
         ]}
       />
-      <table className="w-full border-collapse text-[13px]">
+      <table className="w-full border-collapse text-[12px]">
         <thead>
           <tr>
             <th className={TB_TH}>구분</th>
@@ -1127,17 +1140,9 @@ export function FollowersCard(props: {
               <td className={cn(TB_TD, TB_R)}>{formatNumber(side.visitors)}</td>
               <td className={cn(TB_TD, TB_R)}>{formatNumber(side.orders)}</td>
               <td className={cn(TB_TD, TB_R)}>
-                <b
-                  className={cn(
-                    "font-semibold",
-                    followers.conversionEstimated
-                      ? "text-sz-n-500"
-                      : "text-sz-n-900"
-                  )}
-                >
+                <b className="font-semibold text-sz-n-900">
                   {formatRate(side.conversionRate)}
                 </b>
-                {followers.conversionEstimated && <Ex />}
               </td>
             </tr>
           ))}
@@ -1148,7 +1153,7 @@ export function FollowersCard(props: {
         <button
           type="button"
           onClick={onShowroomStats}
-          className="cursor-pointer text-sz-accent-600 hover:underline"
+          className="cursor-pointer text-sz-accent-600 underline"
         >
           쇼룸 관리 › 쇼룸 현황
         </button>

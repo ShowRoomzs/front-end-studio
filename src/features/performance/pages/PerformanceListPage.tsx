@@ -2,7 +2,10 @@ import NoSearchResult from "@/common/components/EmptyState/NoSearchResult"
 import Pagination from "@/common/components/Pagination/Pagination"
 import { usePaginationInfo } from "@/common/hooks/usePaginationInfo"
 import { useParams } from "@/common/hooks/useParams"
-import { SELECT_CHEVRON_STYLE } from "@/features/contracts/constants/params"
+import {
+  SELECT_SM_CHEVRON_STYLE,
+  SELECT_SM_CLASS,
+} from "@/common/styles/formControls"
 import GuideButton from "@/features/guide/components/GuideButton"
 import {
   ListTip,
@@ -12,7 +15,6 @@ import {
   PerformanceKpis,
   PerformanceTable,
   PeriodSelect,
-  SELECT_SM_CLASS,
   TableSummary,
 } from "@/features/performance/components/list/PerformanceListParts"
 import {
@@ -35,7 +37,6 @@ import {
   type CreatorPerformanceSort,
   type CreatorPerformanceStatus,
 } from "@/features/performance/types"
-import { formatLocalDate } from "@/features/performance/utils/format"
 import { Loader2 } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
 
@@ -103,9 +104,7 @@ export default function PerformanceListPage() {
 
   const description = noEnded
     ? "아직 종료된 공구가 없어요"
-    : summary
-      ? `종료된 공구의 확정 성과 · ${formatLocalDate(summary.periodFrom)} ~ ${formatLocalDate(summary.periodTo)}`
-      : "종료된 공구의 확정 성과"
+    : "종료된 공구의 확정 성과"
 
   // [초기화] — 상태 · 검색어 두 축을 함께 되돌린다. 기간 · 정렬은 필터가 아니라 보기 옵션이라 둔다
   const resetFilters = () =>
@@ -175,7 +174,7 @@ export default function PerformanceListPage() {
                       page: 1,
                     })
                   }
-                  style={SELECT_CHEVRON_STYLE}
+                  style={SELECT_SM_CHEVRON_STYLE}
                   className={SELECT_SM_CLASS}
                 >
                   {PERFORMANCE_SORT_OPTIONS.map(option => (

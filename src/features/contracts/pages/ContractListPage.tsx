@@ -1,4 +1,7 @@
-import { DS_SELECT_CLASS } from "@/common/styles/formControls"
+import {
+  SELECT_SM_CHEVRON_STYLE,
+  SELECT_SM_CLASS,
+} from "@/common/styles/formControls"
 import { usePaginationInfo } from "@/common/hooks/usePaginationInfo"
 import { useParams } from "@/common/hooks/useParams"
 import ContractEmptyState from "@/features/contracts/components/ContractEmptyState/ContractEmptyState"
@@ -10,7 +13,6 @@ import {
   CREATOR_CONTRACT_LIST_PATH,
   CREATOR_CONTRACT_PAGE_SIZES,
   CREATOR_CONTRACT_SORT_OPTIONS,
-  SELECT_CHEVRON_STYLE,
 } from "@/features/contracts/constants/params"
 import {
   useGetCreatorContractList,
@@ -128,8 +130,8 @@ export default function ContractListPage() {
                     page: 1,
                   })
                 }
-                style={SELECT_CHEVRON_STYLE}
-                className={DS_SELECT_CLASS}
+                style={SELECT_SM_CHEVRON_STYLE}
+                className={SELECT_SM_CLASS}
               >
                 {CREATOR_CONTRACT_SORT_OPTIONS.map(option => (
                   <option key={option.value} value={option.value}>
@@ -144,8 +146,8 @@ export default function ContractListPage() {
                 onChange={event =>
                   updateParams({ size: Number(event.target.value), page: 1 })
                 }
-                style={SELECT_CHEVRON_STYLE}
-                className={DS_SELECT_CLASS}
+                style={SELECT_SM_CHEVRON_STYLE}
+                className={SELECT_SM_CLASS}
               >
                 {CREATOR_CONTRACT_PAGE_SIZES.map(size => (
                   <option key={size} value={size}>

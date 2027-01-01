@@ -59,8 +59,8 @@ export const POST_STATUS_BADGE: Record<
 > = {
   DRAFT: {
     label: "작성 중",
-    // 정보색 — 내 손에 있는 대기다
-    className: "bg-sz-info-bg text-sz-info-text",
+    // 시안 08 S1 — 아직 아무 데도 안 보이는 초안이라 회색
+    className: "bg-sz-neutral-bg text-sz-neutral-text",
   },
   PUBLISHED: {
     label: "게시 중",
@@ -68,13 +68,13 @@ export const POST_STATUS_BADGE: Record<
   },
   SUSPENDED: {
     label: "노출 중지",
-    // 위험색 — 기한 내 대응하지 않으면 영구 삭제로 끝나는 상태다(원칙 ①)
-    className: "bg-sz-danger-bg text-sz-danger-text",
+    // 시안 08 — 배지는 경고색, 위험색은 사유 상자가 맡는다
+    className: "bg-sz-warning-bg text-sz-warning-text",
   },
   // 심사 중이어도 배지는 노출 중지 그대로다 — 사실이 바뀐 게 아니다(§24-5)
   UNDER_REVIEW: {
     label: "노출 중지",
-    className: "bg-sz-danger-bg text-sz-danger-text",
+    className: "bg-sz-warning-bg text-sz-warning-text",
   },
   // 목록에 오지 않는다
   DELETED: null,

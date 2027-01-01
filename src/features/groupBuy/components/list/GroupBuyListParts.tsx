@@ -2,13 +2,12 @@ import { statusText } from "@/common/utils/statusText"
 import Pagination, {
   type PaginationProps,
 } from "@/common/components/Pagination/Pagination"
-import { TabCount } from "@/common/components/CountBadge/CountBadge"
 import EmptyState from "@/common/components/EmptyState/EmptyState"
 import NoSearchResult from "@/common/components/EmptyState/NoSearchResult"
 import SanctionHoldBadge from "@/common/components/Suspension/SanctionHoldBadge"
 import { GROUP_BUY_APPROVAL_HOLD_TITLE } from "@/common/constants/suspension"
 import { Button } from "@/components/ui/button"
-import { INPUT_CLASS } from "@/features/contracts/components/shared/styles"
+import { SEARCH_INPUT_CLASS } from "@/common/styles/formControls"
 import { periodText } from "@/features/contracts/utils/format"
 import { GbBadge } from "@/features/groupBuy/components/shared/GbParts"
 import { GROUP_BUY_TABS } from "@/features/groupBuy/constants/params"
@@ -23,7 +22,7 @@ import { LIST_TD_CLASS, LIST_TH_CLASS } from "@/common/styles/table"
 
 /**
  * 시안 `.tabs` — 상태 탭 5종. 건수는 검색어와 무관한 내 전체 기준(summary).
- * 탭 옆 개수는 DS v1.4 「페이지 안 배지」대로 배지 없이 파란 숫자(0이면 숨김)
+ * 탭 옆 개수는 시안 `.tn` — 회색 동그라미 숫자(0도 표시) · 계약 관리 탭과 같다
  */
 export function GroupBuyStatusTabs(props: {
   tab: CreatorGroupBuyTab
@@ -42,15 +41,22 @@ export function GroupBuyStatusTabs(props: {
             type="button"
             onClick={() => onTabChange(item.value)}
             className={cn(
-              "mr-[22px] flex items-center whitespace-nowrap border-b-2 px-0.5 py-[9px] text-[12px]",
+              "mr-4 flex cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-1 py-2 text-[12px]",
               isActive
                 ? "border-sz-accent-500 font-medium text-sz-accent-500"
                 : "border-transparent text-sz-n-500 hover:text-sz-n-700"
             )}
           >
-            <span className="relative pr-4">
-              {item.label}
-              <TabCount count={counts?.[item.value] ?? 0} />
+            {item.label}
+            <span
+              className={cn(
+                "rounded-lg px-1.5 text-[10px]",
+                isActive
+                  ? "bg-sz-accent-50 text-sz-accent-600"
+                  : "bg-sz-n-100 text-sz-n-600"
+              )}
+            >
+              {counts?.[item.value] ?? 0}
             </span>
           </button>
         )
@@ -70,7 +76,7 @@ export function GroupBuyToolbar(props: {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <input
-        className={cn(INPUT_CLASS, "w-[280px]")}
+        className={cn(SEARCH_INPUT_CLASS, "w-[280px]")}
         placeholder="공구명 · 브랜드명 검색"
         value={keyword}
         onChange={event => onKeywordChange(event.target.value)}
