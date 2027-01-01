@@ -33,14 +33,14 @@ interface StatsPanelProps {
   stats: ShowroomStats
 }
 
-/** 결론 문장 조각 → 강조 조각만 <b>(인디고) */
-function Lead(props: { parts: Array<LeadPart> | null }) {
-  if (!props.parts) {
+/** 결론 문장 조각 → 강조 조각만 <b>(인디고). 없으면 null이라야 카드가 빈 줄을 남기지 않는다 */
+function renderLead(parts: Array<LeadPart> | null): ReactNode {
+  if (!parts) {
     return null
   }
   return (
     <>
-      {props.parts.map((part, index) =>
+      {parts.map((part, index) =>
         part.strong ? <b key={index}>{part.text}</b> : part.text
       )}
     </>
@@ -122,7 +122,7 @@ export default function StatsPanel(props: StatsPanelProps) {
       <StatsCard
         title="한눈에 보기"
         meta={stats.periodLabel}
-        lead={<Lead parts={summaryLead(stats)} />}
+        lead={renderLead(summaryLead(stats))}
       >
         <div className="grid grid-cols-5">
           <SummaryCell
@@ -201,15 +201,14 @@ export default function StatsPanel(props: StatsPanelProps) {
         <StatsCard
           title="팔로워 구성"
           meta="집계값 · 개인 식별 정보 없음"
-          lead={
-            <Lead
-              parts={compositionLead(
-                composition.ageGroups,
-                composition.genders
-              )}
-            />
+          lead={renderLead(
+            compositionLead(composition.ageGroups, composition.genders)
+          )}
+          foot={
+            hasComposition
+              ? "소셜 로그인 때 연령대 · 성별 제공에 동의한 팔로워 기준"
+              : undefined
           }
-          foot="소셜 로그인 때 연령대 · 성별 제공에 동의한 팔로워 기준"
           fill
         >
           {hasComposition ? (
@@ -236,11 +235,11 @@ export default function StatsPanel(props: StatsPanelProps) {
         <StatsCard
           title="지역"
           meta="배송지 기준"
-          lead={<Lead parts={regionLead(region.items)} />}
+          lead={renderLead(regionLead(region.items))}
           foot={
             region.items.length > 0
               ? `공구 구매 때 입력한 배송지 시 · 도 기준 · 구매 이력이 있는 팔로워 ${formatCount(region.sampleSize)}명`
-              : "배송지 시 · 도 기준"
+              : undefined
           }
           fill
         >
@@ -281,7 +280,7 @@ export default function StatsPanel(props: StatsPanelProps) {
         <StatsCard
           title="방문 많은 시간대"
           meta="요일 × 시간대"
-          lead={heatmap ? <Lead parts={heatmapLead(heatmap)} /> : undefined}
+          lead={heatmap ? renderLead(heatmapLead(heatmap)) : undefined}
           foot={
             heatmap
               ? "게시물 올릴 시간을 정할 때 참고하세요 · 쇼룸 방문 시각 기준"
@@ -344,9 +343,9 @@ export default function StatsPanel(props: StatsPanelProps) {
               </tbody>
             </table>
           ) : (
-            <div className="flex flex-1 items-center justify-center py-7 text-center text-[12px] leading-[1.6] text-sz-n-500">
+            <StatsEmptyLine>
               {stats.periodLabel}에 올린 게시물이 없어요
-            </div>
+            </StatsEmptyLine>
           )}
         </StatsCard>
       </div>
