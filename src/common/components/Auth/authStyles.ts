@@ -4,12 +4,17 @@ import { cn } from "@/lib/utils"
  * 신청(01b) · 온보딩(02)의 폼 컨트롤 — 시안 값 그대로 입력 44px · 버튼 46px · 모서리 8px · 14px(12.29 결정 7-66).
  */
 
+/** 제안 링크(01m) — 48px · 16px(15px이면 아이폰이 화면을 확대한다) */
+const MOBILE_BOX =
+  "group-data-mobile/auth:h-12 group-data-mobile/auth:rounded-[10px] group-data-mobile/auth:text-[16px]"
+
 /** 시안 `.inp` — 폼 컨트롤 공통 스타일 */
 export const authInputClass = (hasError?: boolean, extra?: string) =>
   cn(
     "h-11 w-full rounded-[8px] border bg-white px-3.5 text-[14px] text-sz-n-900 outline-none",
     "placeholder:text-sz-n-400 transition-[color,box-shadow,border-color]",
     "disabled:cursor-not-allowed disabled:border-sz-n-200 disabled:bg-sz-n-100 disabled:text-sz-n-400",
+    MOBILE_BOX,
     hasError
       ? "border-sz-danger-text focus:border-sz-danger-text focus:ring-[3px] focus:ring-sz-danger-bg"
       : "border-sz-n-300 hover:enabled:border-sz-n-400 focus:border-sz-accent-500 focus:ring-[3px] focus:ring-sz-accent-50",
@@ -37,7 +42,8 @@ export const SELECT_CHEVRON_STYLE = {
 export const authReadonlyBoxClass = () =>
   cn(
     "flex h-11 w-full items-center justify-between rounded-[8px] border border-sz-n-200",
-    "bg-sz-n-50 px-3.5 text-[14px] text-sz-n-600"
+    "bg-sz-n-50 px-3.5 text-[14px] text-sz-n-600",
+    MOBILE_BOX
   )
 
 /** 큰 버튼 — 주(`--sz-auth-action` = 인디고) / DS `.btn-secondary` 색 · 46px */

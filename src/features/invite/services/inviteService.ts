@@ -2,6 +2,7 @@ import { apiInstance } from "@/common/lib/apiInstance"
 import type {
   InviteView,
   ProposalInviteClaimDto,
+  ProposalInviteProductDto,
   ProposalInviteViewDto,
 } from "@/features/invite/types/invite"
 import { inviteFromDto } from "@/features/invite/utils/inviteView"
@@ -28,6 +29,18 @@ export const inviteService = {
       OPTIONS
     )
     return inviteFromDto(data)
+  },
+
+  /** I1c 상품 상세(로그인 없음) — 진열을 내렸거나 지운 상품은 404 */
+  getProduct: async (
+    code: string,
+    productId: number
+  ): Promise<ProposalInviteProductDto> => {
+    const { data } = await apiInstance.get<ProposalInviteProductDto>(
+      `${path(COMMON, code)}/products/${productId}`,
+      OPTIONS
+    )
+    return data
   },
 
   /** [거절](로그인 없음) — 닫혔으면 409 PROPOSAL_INVITE_CLOSED */

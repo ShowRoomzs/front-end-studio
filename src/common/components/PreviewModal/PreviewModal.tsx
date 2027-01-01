@@ -7,7 +7,7 @@ export interface PreviewModalProps {
   currentIndex: number
   fileLength: number
   onIndexChange?: (index: number) => void
-  /** 좌상단에 "보낸 사람 · 시각"을 덧붙인다 */
+  /** 왼쪽 위 「보낸 사람 · 시각」 */
   senderLabel?: string
   /** 넘기면 우상단에 다운로드 버튼이 생긴다 */
   onDownload?: () => void
@@ -80,19 +80,26 @@ export const PreviewModal = (props: PreviewModalProps) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(10,11,13,0.92)]"
       onClick={event => {
         if (event.target === event.currentTarget) {
           onOpenChange(false)
         }
       }}
     >
-      <div className="absolute top-6 left-6 z-20 text-sm text-white">
-        {senderLabel ? `${senderLabel} · ` : ""}
-        {currentIndex + 1} / {fileLength}
-      </div>
+      {/* 시안 `.lightbox-top` 64px — 왼쪽 보낸 사람 · 시각, 오른쪽 다운로드 · 닫기 */}
+      {senderLabel && (
+        <div className="absolute top-0 left-5 z-20 flex h-16 items-center text-[12px] text-white">
+          {senderLabel}
+        </div>
+      )}
+      {fileLength > 1 && (
+        <div className="absolute bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/12 px-3 py-1 text-[11px] text-white tabular-nums">
+          {currentIndex + 1} / {fileLength}
+        </div>
+      )}
 
-      <div className="absolute top-6 right-6 z-20 flex items-center gap-2">
+      <div className="absolute top-0 right-5 z-20 flex h-16 items-center gap-2">
         {onDownload && (
           <button
             type="button"

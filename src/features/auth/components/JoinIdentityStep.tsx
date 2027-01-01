@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useLocation } from "react-router-dom"
 
-import { AuthHeading } from "@/common/components/Auth/AuthShell"
+import { AuthActions, AuthHeading } from "@/common/components/Auth/AuthShell"
 import { authButtonClass } from "@/common/components/Auth/authStyles"
 import { InfoRows } from "@/features/auth/components/InfoRows"
 import { JoinFailureModal } from "@/features/auth/components/JoinModals"
@@ -111,17 +111,19 @@ export function JoinIdentityStep(props: {
           { label: "휴대폰 번호", value: "본인 확인 · 연락" },
         ]}
       />
-      <button
-        type="button"
-        disabled={verifying}
-        onClick={() => void verify()}
-        className={authButtonClass("primary", "mt-7 w-full")}
-      >
-        {verifying && (
-          <span className="inline-block size-3.5 animate-spin rounded-full border-2 border-sz-n-300 border-t-sz-n-600" />
-        )}
-        {verifying ? "인증 진행 중" : "본인 인증하기"}
-      </button>
+      <AuthActions>
+        <button
+          type="button"
+          disabled={verifying}
+          onClick={() => void verify()}
+          className={authButtonClass("primary", "flex-1")}
+        >
+          {verifying && (
+            <span className="inline-block size-3.5 animate-spin rounded-full border-2 border-sz-n-300 border-t-sz-n-600" />
+          )}
+          {verifying ? "인증 진행 중" : "본인 인증하기"}
+        </button>
+      </AuthActions>
       {verifying && (
         <p className="mt-3 text-center text-[12px] text-sz-n-500">
           열린 인증 창에서 계속해 주세요

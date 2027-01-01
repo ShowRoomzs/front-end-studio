@@ -42,6 +42,7 @@ interface MessageListProps {
   onLoadOlder: () => void
   onRetry: (clientMessageId: string) => void
   onCancel: (clientMessageId: string) => void
+  onCancelAttachment: (clientMessageId: string, localId: string) => void
   /** `senderLabel`은 라이트박스 상단의 "보낸 사람 · 시각" 표기다 */
   onClickImage: (
     images: Array<AttachmentSummary>,
@@ -165,6 +166,7 @@ export default function MessageList(props: MessageListProps) {
     onLoadOlder,
     onRetry,
     onCancel,
+    onCancelAttachment,
     onClickImage,
     onPlayVideo,
     issueView = null,
@@ -375,6 +377,15 @@ export default function MessageList(props: MessageListProps) {
                 key={attachment.localId}
                 attachment={attachment}
                 isMine
+                onCancel={
+                  message.status === "sending" && !attachment.summary
+                    ? () =>
+                        onCancelAttachment(
+                          message.clientMessageId,
+                          attachment.localId
+                        )
+                    : undefined
+                }
               />
             ))}
           </MessageBubble>

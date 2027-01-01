@@ -24,10 +24,10 @@ export function FormField({
 }: FormFieldProps) {
   const visible = showError && !!error
   return (
-    <div className="mb-[18px]">
+    <div className="mb-[18px] group-data-mobile/auth:mb-0">
       <label
         htmlFor={htmlFor}
-        className="mb-[7px] block text-[13px] font-medium text-sz-n-700"
+        className="mb-[7px] block text-[13px] font-medium text-sz-n-700 group-data-mobile/auth:mt-3 group-data-mobile/auth:mb-1.5 group-data-mobile/auth:font-semibold group-data-mobile/auth:text-sz-n-900"
       >
         {label}
       </label>
@@ -40,7 +40,7 @@ export function FormField({
       {visible && (
         <p
           role="alert"
-          className="mt-1.5 text-[12px] leading-[1.6] break-keep text-sz-danger-text"
+          className="mt-1.5 text-[12px] leading-[1.6] break-keep text-sz-danger-text group-data-mobile/auth:text-[12.5px] group-data-mobile/auth:tracking-[-0.1px]"
         >
           {error}
         </p>

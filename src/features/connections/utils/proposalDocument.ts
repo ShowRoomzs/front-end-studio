@@ -113,10 +113,10 @@ function kv(
 function optionsText(
   options: NonNullable<ProposalSnapshotContent["items"]>[number]["options"]
 ) {
-  if (!options || options.length <= 1) return null
-  const names = options
+  const names = (options ?? [])
     .map(option => option.name)
     .filter((name): name is string => Boolean(name))
+  if (names.length === 0) return null
   const head = names.slice(0, 3).join(" · ")
   return `구성 ${head}${names.length > 3 ? ` 외 ${names.length - 3}개` : ""}`
 }
@@ -131,6 +131,7 @@ function periodKv(
         label: "희망 공구 기간",
         value,
         sub: period?.negotiable ? "조율할 수 있어요" : null,
+        tone: "bold",
       }
 }
 
@@ -139,7 +140,12 @@ function sampleKv(
 ): ProposalKv | null {
   const value = SAMPLE_PROVIDE_LABEL[sample?.type ?? ""]
   return value
-    ? { label: "샘플 제공", value, sub: sample?.composition ?? null }
+    ? {
+        label: "샘플 제공",
+        value,
+        sub: sample?.composition ?? null,
+        tone: "bold",
+      }
     : null
 }
 
@@ -147,7 +153,7 @@ function sampleFeeKv(
   sample: NonNullable<ProposalSnapshotContent["conditions"]>["sample"]
 ): ProposalKv | null {
   const fee = sampleFeeParts(sample)
-  return fee && { label: "샘플 비용", value: fee[0], sub: fee[1] }
+  return fee && { label: "샘플 비용", value: fee[0], sub: fee[1], tone: "bold" }
 }
 
 function surcharge(jeju: number | undefined, remote: number | undefined) {
@@ -202,6 +208,8 @@ export function buildProposalDocument(
   const conditions = content.conditions
   const prices: Array<ProposalPriceRow> = items.map(item => ({
     name: item.name ?? "",
+    imageUrl: item.thumbnailUrl ?? null,
+    introduction: item.introduction?.trim() || null,
     options: optionsText(item.options),
     listPrice: item.regularPrice ?? null,
     groupBuyPrice: item.groupBuyPrice ?? null,
@@ -223,11 +231,6 @@ export function buildProposalDocument(
       kv("대표 실적", brand?.achievements),
       kv("공식 채널", stripScheme(brand?.siteUrl))
     ),
-    products: items.flatMap(item =>
-      item.introduction?.trim()
-        ? [{ name: item.name ?? "", introduction: item.introduction.trim() }]
-        : []
-    ),
     prices,
     priceNote: items.some(item => item.optionPricesDiffer)
       ? "옵션마다 가격이 달라요. 표의 공구가는 기본 옵션 기준이에요."
@@ -248,6 +251,7 @@ export function buildProposalDocument(
             sub: content.priceNegotiable
               ? "상품별 리워드율은 위 표 · 협의할 수 있어요"
               : "상품별 리워드율은 위 표",
+            tone: "key",
           },
       conditions?.fixedFeeAmount == null || conditions.fixedFeeAmount <= 0
         ? null
@@ -255,6 +259,7 @@ export function buildProposalDocument(
             label: "원고료(고정 지급)",
             value: `${won(conditions.fixedFeeAmount)}원`,
             sub: "판매 리워드와 별도로 드려요",
+            tone: "key",
           },
       periodKv(conditions?.period ?? null),
       sampleKv(conditions?.sample ?? null),
@@ -262,6 +267,7 @@ export function buildProposalDocument(
       {
         label: "판매 방식",
         value: SALE_METHOD_LABEL[content.saleMethod ?? "SHOWROOM"],
+        tone: "bold",
       }
     ),
     shipping: shippingRows(content.shipping ?? null),

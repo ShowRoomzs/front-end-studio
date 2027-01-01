@@ -139,7 +139,8 @@ export default function ThreadPanel(props: ThreadPanelProps) {
 
   const { messages, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useGetThreadMessages(thread.threadId)
-  const { outgoing, send, retry, cancel } = useOutgoingMessages(thread.threadId)
+  const { outgoing, send, retry, cancel, cancelAttachment } =
+    useOutgoingMessages(thread.threadId)
   useMarkThreadRead(thread.threadId, thread.unreadCount)
 
   const isIssue = thread.kind === "SETTLEMENT_ADJUSTMENT"
@@ -405,6 +406,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
           onLoadOlder={() => void fetchNextPage()}
           onRetry={retry}
           onCancel={cancel}
+          onCancelAttachment={cancelAttachment}
           onClickImage={(images, index, senderLabel) =>
             setLightbox({ images, index, senderLabel })
           }
