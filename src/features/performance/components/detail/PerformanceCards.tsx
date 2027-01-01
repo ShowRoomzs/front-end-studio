@@ -321,7 +321,11 @@ export function ConversionCard({
     funnel.orderVisitRate !== undefined
       ? funnel.orderVisitRate
       : ratio(funnel.orderCount, funnel.visitorCount)
-  const confirmedRate = funnel.confirmedRate
+  // 서버 비율은 소수 첫째 자리로 반올림한 값이라 다시 반올림하면 92.46%가 93%가 된다 — 건수로 한 번만 반올림한다
+  const confirmedRate =
+    funnel.confirmedRate !== null && funnel.orderCount > 0
+      ? (funnel.confirmedOrderCount / funnel.orderCount) * 100
+      : funnel.confirmedRate
 
   const conclusion =
     confirmedRate === null ? undefined : (

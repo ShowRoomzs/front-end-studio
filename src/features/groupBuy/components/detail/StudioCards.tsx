@@ -280,7 +280,14 @@ export function PostCard(props: { detail: Detail }) {
     <K3Card
       title="내 공구 게시물"
       aside={
-        <GbBadge tone={post.statusTone}>{statusText(post.statusLabel)}</GbBadge>
+        <GbBadge
+          // 시안 07 · 08 모두 「노출 중지」는 노랑이다(서버 톤은 빨강)
+          tone={
+            post.status === "EXPOSURE_SUSPENDED" ? "WARNING" : post.statusTone
+          }
+        >
+          {statusText(post.statusLabel)}
+        </GbBadge>
       }
     >
       {!hasPost ? (

@@ -132,6 +132,7 @@ export default function MainLayout() {
           title={currentMenu?.label}
           subtitle={subtitle}
           isCrumbPath={isCrumbPath}
+          separator={location.pathname.startsWith("/posts") ? "›" : "/"}
           showroomName={showroom?.showroomName}
           isSuspended={isSuspended}
         />

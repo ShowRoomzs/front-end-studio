@@ -10,6 +10,8 @@ interface HeaderProps {
   subtitle?: string | null
   /** 하위 이름을 「메뉴 › 이름」으로 같은 굵기로 잇는다(시안 09 성과 상세) */
   isCrumbPath?: boolean
+  /** 메뉴와 하위 이름 사이 기호 — 시안 08 게시물만 「›」 */
+  separator?: "/" | "›"
   /** 프로필 칩 이름 — 쇼룸 프로필 조회 전에 쓰는 경량 값 */
   showroomName?: string
   /** 계정 이용 정지(ui-studio-13) — 프로필 칩 활동명 옆 「정지」 */
@@ -28,6 +30,7 @@ export default function Header(props: HeaderProps) {
     title,
     subtitle,
     isCrumbPath = false,
+    separator = "/",
     showroomName,
     isSuspended = false,
   } = props
@@ -46,7 +49,7 @@ export default function Header(props: HeaderProps) {
           {subtitle && !isCrumbPath && (
             // 시안 `.crumb .c-sub` — 12px/400 --n-500 · 「/ 계약서」
             <span className="ml-1.5 text-[12px] font-normal text-sz-n-500">
-              / {subtitle}
+              {separator} {subtitle}
             </span>
           )}
         </div>
