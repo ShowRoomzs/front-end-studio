@@ -1,4 +1,10 @@
+import {
+  isProposalChanged,
+  PROPOSAL_UPDATED_CARD,
+} from "@/common/utils/proposalUpdate"
 import { notify } from "@/common/lib/notify"
+import { queryClient } from "@/common/lib/queryClient"
+import { THREAD_QUERY_KEYS } from "@/features/connections/constants/queryKeys"
 import {
   withRequestLine,
   type OperatorRequest,
@@ -27,6 +33,7 @@ import {
 import ProposalDocModal from "@/features/connections/components/Proposal/ProposalDocModal"
 import {
   AcceptProposalModal,
+  ProposalChangedModal,
   RejectProposalModal,
 } from "@/features/connections/components/Proposal/ProposalModals"
 import ProposalPanel from "@/features/connections/components/Proposal/ProposalPanel"
@@ -43,6 +50,7 @@ import {
 import { useBrandHistory } from "@/features/connections/hooks/useBrandHistory"
 import { useDraftContracts } from "@/features/connections/hooks/useDraftContracts"
 import {
+  useReloadProposals,
   useRespondProposal,
   useThreadProposals,
 } from "@/features/connections/hooks/useProposals"
@@ -200,6 +208,32 @@ export default function ThreadPanel(props: ThreadPanelProps) {
   const [docProposal, setDocProposal] = useState<ReceivedProposal | null>(null)
   const [proposalConfirm, setProposalConfirm] =
     useState<ProposalConfirm | null>(null)
+  /** 수락하려는 사이 내용이 바뀐 제안(S16b) */
+  const [changedSendId, setChangedSendId] = useState<number | null>(null)
+  const [isReloading, setReloading] = useState(false)
+  const reloadProposals = useReloadProposals()
+  const viewChangedProposal = async (sendId: number) => {
+    setReloading(true)
+    await reloadProposals()
+    setReloading(false)
+    setChangedSendId(null)
+    setDocProposal(null)
+    setSelectedProposalId(sendId)
+    setProposalPanelOpen(true)
+  }
+  // 대화를 보는 사이 「제안서를 수정했어요」 줄이 오면 카드 · 패널 · 문서도 새 내용으로 바꾼다
+  const lastUpdateId = Math.max(
+    0,
+    ...messages
+      .filter(message => message.card?.cardType === PROPOSAL_UPDATED_CARD)
+      .map(message => message.messageId)
+  )
+  useEffect(() => {
+    if (lastUpdateId === 0) return
+    void queryClient.invalidateQueries({
+      queryKey: [THREAD_QUERY_KEYS.THREAD_PROPOSALS, thread.threadId],
+    })
+  }, [lastUpdateId, thread.threadId])
   const proposalActions = {
     isSuspended,
     selectedId: isProposalPanelOpen ? selectedProposalId : null,
@@ -216,7 +250,11 @@ export default function ThreadPanel(props: ThreadPanelProps) {
     if (!proposalConfirm) return
     const { kind, proposal } = proposalConfirm
     respondProposal.mutate(
-      { sendId: proposal.sendId, action: kind },
+      {
+        sendId: proposal.sendId,
+        action: kind,
+        snapshotId: proposal.snapshotId,
+      },
       {
         onSuccess: () => {
           notify.success(
@@ -224,6 +262,9 @@ export default function ThreadPanel(props: ThreadPanelProps) {
             { message: `${proposal.brandName}에 알렸어요` }
           )
           setDocProposal(null)
+        },
+        onError: error => {
+          if (isProposalChanged(error)) setChangedSendId(proposal.sendId)
         },
         onSettled: () => setProposalConfirm(null),
       }
@@ -448,6 +489,10 @@ export default function ThreadPanel(props: ThreadPanelProps) {
                 <SysLine>{card.proposal.name ?? card.title}</SysLine>
               )
             }
+            // S14a — 답하기 전에 브랜드가 제안서를 수정함
+            if (card?.cardType === PROPOSAL_UPDATED_CARD) {
+              return <SysLine>브랜드가 제안서를 수정했어요</SysLine>
+            }
             // S18 · S18a — 수락 · 거절 · 거둬들임 회색 한 줄
             if (card?.proposal) {
               const line = proposalLineText(
@@ -609,12 +654,28 @@ export default function ThreadPanel(props: ThreadPanelProps) {
           }
           isSuspended={isSuspended}
           onReject={() =>
-            setProposalConfirm({ kind: "reject", proposal: docProposal })
+            setProposalConfirm({
+              kind: "reject",
+              proposal: findProposal(docProposal.sendId) ?? docProposal,
+            })
           }
           onAccept={() =>
-            setProposalConfirm({ kind: "accept", proposal: docProposal })
+            setProposalConfirm({
+              kind: "accept",
+              proposal: findProposal(docProposal.sendId) ?? docProposal,
+            })
           }
           onClose={() => setDocProposal(null)}
+        />
+      )}
+      {changedSendId !== null && (
+        <ProposalChangedModal
+          isLoading={isReloading}
+          onClose={() => {
+            setChangedSendId(null)
+            void reloadProposals()
+          }}
+          onView={() => void viewChangedProposal(changedSendId)}
         />
       )}
       {proposalConfirm?.kind === "accept" && (

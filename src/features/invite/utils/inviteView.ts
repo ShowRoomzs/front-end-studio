@@ -8,6 +8,7 @@ import {
   SAMPLE_PROVIDE_LABEL,
   sampleFeeParts,
 } from "@/common/utils/proposalContent"
+import { rewardRangeText } from "@/common/utils/reward"
 import type {
   InviteAnswer,
   InviteHead,
@@ -54,22 +55,12 @@ function shippingFeeLabel(shipping: ProposalSnapshotDto["shipping"]) {
   return extra ? `${label} · ${extra}` : label
 }
 
-/** 리워드율 범위 — 「12~15%」 */
-function rateRange(snapshot: ProposalSnapshotDto): string | null {
-  const conditions = snapshot.conditions
-  let min = conditions?.rewardRateMin
-  let max = conditions?.rewardRateMax
-  if (min === undefined || max === undefined) {
-    const rates = (snapshot.items ?? [])
-      .map(item => item.rewardRate)
-      .filter((rate): rate is number => rate !== undefined)
-    if (rates.length === 0) return null
-    min = Math.min(...rates)
-    max = Math.max(...rates)
-  }
-  return Number(min) === Number(max)
-    ? `${Number(min)}%`
-    : `${Number(min)}~${Number(max)}%`
+/** 「1개당 1,630원 ~ 11,010원」 */
+const unitRewardText = (
+  range: { unitRewardMin?: number; unitRewardMax?: number } | undefined
+) => {
+  const text = rewardRangeText([range?.unitRewardMin, range?.unitRewardMax])
+  return text && `1개당 ${text}`
 }
 
 const row = (label: string, value: string | null | undefined): InviteRow[] =>
@@ -88,13 +79,12 @@ function conditionRowsOf(
 ): InviteRow[] {
   const conditions = snapshot.conditions ?? {}
   const { period, sample } = conditions
-  const range = rateRange(snapshot)
   const provide = SAMPLE_PROVIDE_LABEL[sample?.type ?? ""]
   const fee = sampleFeeParts(sample)
   return [
     ...keyRow(
-      "리워드율",
-      range && `공구가의 ${range}`,
+      "판매 리워드",
+      unitRewardText(conditions),
       snapshot.priceNegotiable ? " · 협의 가능" : ""
     ),
     ...keyRow(
@@ -149,13 +139,7 @@ function toProduct(
     intro: item.introduction?.trim() || null,
     listPrice: item.regularPrice ?? null,
     groupBuyPrice: item.groupBuyPrice ?? null,
-    reward:
-      [
-        item.rewardRate !== undefined && `${Number(item.rewardRate)}%`,
-        item.unitReward !== undefined && `1개당 ${won(item.unitReward)}`,
-      ]
-        .filter(Boolean)
-        .join(" · ") || null,
+    reward: unitRewardText(item),
     options:
       options.length < 2
         ? []
@@ -202,6 +186,7 @@ export function inviteFromDto(dto: ProposalInviteViewDto): InviteView {
     state: "open",
     invite: {
       ...head,
+      snapshotId: dto.snapshotId,
       manager:
         [
           snapshot.contact?.name,

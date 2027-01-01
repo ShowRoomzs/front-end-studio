@@ -5,6 +5,7 @@ import BrandAvatar from "@/common/components/BrandAvatar/BrandAvatar"
 import ProposalDocModal from "@/features/connections/components/Proposal/ProposalDocModal"
 import {
   AcceptRequestModal,
+  ProposalChangedModal,
   RejectRequestModal,
 } from "@/features/connections/components/Proposal/ProposalModals"
 import {
@@ -14,6 +15,7 @@ import {
 import { CONNECTION_QUERY_KEYS } from "@/features/connections/constants/queryKeys"
 import {
   useProposalDetail,
+  useReloadProposals,
   useRequestDetail,
 } from "@/features/connections/hooks/useProposals"
 import { useRespondToRequest } from "@/features/connections/hooks/useRespondToRequest"
@@ -42,7 +44,8 @@ interface RequestInboxPanelProps {
 /** 요청 브랜드가 정지된 요청(시안 13 R · 1017 설계서 8-6) — 상대의 정지 사실은 말하지 않는다 */
 const UNACCEPTABLE_REQUEST_TEXT = "현재 수락할 수 없는 요청"
 
-type Confirm = "accept" | "reject" | null
+/** changed — 함께 수락하려는 사이 제안 내용이 바뀜(S16b와 같은 창) */
+type Confirm = "accept" | "reject" | "changed" | null
 
 /** 시안 `.rq-lb` */
 function Label(props: { children: ReactNode }) {
@@ -88,6 +91,8 @@ function RequestDetailView(
   const sendId = detail?.proposal?.sendId ?? null
   const { data: proposal = null } = useProposalDetail(sendId)
   const [confirm, setConfirm] = useState<Confirm>(null)
+  const reloadProposals = useReloadProposals()
+  const [isReloading, setReloading] = useState(false)
   const [isDocOpen, setDocOpen] = useState(false)
   const [isIntroOpen, setIntroOpen] = useState(false)
 
@@ -135,12 +140,26 @@ function RequestDetailView(
     .join(" · ")
 
   const run = async (action: "accept" | "reject", acceptProposal = false) => {
-    const result = await respond(request.requestId, action, acceptProposal)
-    setConfirm(null)
+    const result = await respond(
+      request.requestId,
+      action,
+      acceptProposal,
+      proposal?.snapshotId ?? null
+    )
+    setConfirm(!result.done && result.proposalChanged ? "changed" : null)
     if (result.done) {
       setDocOpen(false)
       onResponded(request, action, result.threadId)
     }
+  }
+
+  /** [새 내용 보기] → 새 내용을 불러와 제안서 문서로 */
+  const viewChanged = async () => {
+    setReloading(true)
+    await reloadProposals()
+    setReloading(false)
+    setConfirm(null)
+    setDocOpen(true)
   }
 
   const clickAccept = () => {
@@ -322,6 +341,16 @@ function RequestDetailView(
           isPending={isResponding}
           onClose={() => setConfirm(null)}
           onSubmit={() => void run("reject")}
+        />
+      )}
+      {confirm === "changed" && (
+        <ProposalChangedModal
+          isLoading={isReloading}
+          onClose={() => {
+            setConfirm(null)
+            void reloadProposals()
+          }}
+          onView={() => void viewChanged()}
         />
       )}
       {isDocOpen && proposal && (

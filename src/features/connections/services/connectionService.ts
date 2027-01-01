@@ -1,4 +1,5 @@
 import { apiInstance } from "@/common/lib/apiInstance"
+import { seenSnapshot } from "@/common/utils/proposalUpdate"
 import type { BaseParams, PageResponse } from "@/common/types/page"
 import type { SaleMethod } from "@/common/utils/proposalContent"
 
@@ -113,11 +114,18 @@ export const connectionService = {
    * 수락(S12a · S12b) — 기본은 연결만. `acceptProposal`이면 붙어 온 제안서도 함께 수락한다(붙은 것이 없으면 400).
    * 수락하면 대화방이 열린다 — 응답의 `threadId`로 옮긴다.
    */
-  accept: async (requestId: number, acceptProposal = false) => {
+  accept: async (
+    requestId: number,
+    acceptProposal = false,
+    snapshotId: number | null = null
+  ) => {
     const { data } = await apiInstance.post<{
       requestId: number
       threadId: number
-    }>(`/creator/connection-requests/${requestId}/accept`, { acceptProposal })
+    }>(`/creator/connection-requests/${requestId}/accept`, {
+      acceptProposal,
+      ...(acceptProposal ? seenSnapshot(snapshotId) : {}),
+    })
     return data
   },
 

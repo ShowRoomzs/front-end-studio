@@ -12,11 +12,13 @@ import toast from "react-hot-toast"
 import { COOKIE_NAME } from "@/common/constants/cookie"
 import { useCookie } from "@/common/hooks/useCookie"
 import { cookie } from "@/common/lib/cookie"
+import { isProposalChanged } from "@/common/utils/proposalUpdate"
 import { AlertModal, ModalButton } from "@/features/auth/components/AlertModal"
 import { RejectedApplicationModal } from "@/features/auth/components/RejectedApplicationModal"
 import SignupPage from "@/features/auth/pages/SignupPage"
 import type { JoinRouteState } from "@/features/auth/types/join"
 import type { LoginResult } from "@/features/auth/utils/resolveLoginResult"
+import { ChangedSheet } from "@/features/invite/components/ChangedSheet"
 import { InviteLoginStep } from "@/features/invite/components/InviteLoginStep"
 import {
   InviteAcceptedScreen,
@@ -54,6 +56,7 @@ import { productSummaryOf } from "@/features/invite/utils/inviteView"
  *       · 로그인한 입점 인플루언서 → 바로 수락 I5(accepted)
  *       · 쇼룸에서 판매 → I2 로그인(login) → 입점했으면 I5 / 처음이면 가입(join) · 신청(apply) → I4(applied)
  *       · 공구 전용 링크로 판매 → 연락처 화면을 열기 전이라 안내만(contactLocked)
+ *   I1e 수락하려는 사이 제안 내용이 바뀜 → [새 내용 보기] → I1
  *   I7 마감(closed) · I7a 잘못된 링크
  *
  * 이미 답한 사람이 다시 열면 결과 화면부터 보인다(서버 `viewerState`).
@@ -108,6 +111,8 @@ function InviteFlow() {
   /** 가입 심사 중인 계정으로 로그인함 */
   const [pendingReview, setPendingReview] = useState(false)
   const [rejected, setRejected] = useState<RejectedResult | null>(null)
+  /** 수락하려는 사이 브랜드가 제안서를 수정함(I1e) */
+  const [changedOpen, setChangedOpen] = useState(false)
 
   const [searchParams, setSearchParams] = useSearchParams()
   const productId = Number(searchParams.get(PRODUCT_PARAM)) || null
@@ -148,8 +153,13 @@ function InviteFlow() {
     }
   }
 
-  /** 답하기 실패 — 그사이 닫힌 링크면 I7, 그 밖은 제안서에서 다시 */
+  /** 답하기 실패 — 바뀐 제안이면 I1e, 그사이 닫힌 링크면 I7, 그 밖은 제안서에서 다시 */
   const handleAnswerError = (error: unknown) => {
+    if (isProposalChanged(error)) {
+      setStep("proposal")
+      setChangedOpen(true)
+      return
+    }
     if (errorCode(error) === "PROPOSAL_INVITE_CLOSED") {
       setStep("closed")
       return
@@ -169,7 +179,7 @@ function InviteFlow() {
   const step = pickedStep ?? (answer ? STEP_BY_ANSWER[answer.kind] : "proposal")
 
   const claimMutation = useMutation({
-    mutationFn: () => inviteService.claim(code),
+    mutationFn: () => inviteService.claim(code, invite?.snapshotId ?? null),
     onSuccess: applyClaim,
     onError: handleAnswerError,
   })
@@ -200,6 +210,13 @@ function InviteFlow() {
   const closeProduct = () => {
     if (proposalScrollRef.current !== null) navigate(-1)
     else setSearchParams({}, { replace: true })
+  }
+
+  /** I1e [새 내용 보기] → 새 내용으로 바뀐 제안서 맨 위 */
+  const viewChanged = async () => {
+    await inviteQuery.refetch()
+    setChangedOpen(false)
+    window.scrollTo(0, 0)
   }
 
   const setJoinState = (state: JoinRouteState | null) =>
@@ -433,6 +450,7 @@ function InviteFlow() {
           }
         >
           <ProposalView invite={invite} onOpenProduct={openProduct} />
+          {changedOpen && <ChangedSheet onView={() => void viewChanged()} />}
         </InviteShell>
       )
     }

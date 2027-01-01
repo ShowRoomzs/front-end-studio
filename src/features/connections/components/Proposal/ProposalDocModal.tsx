@@ -103,11 +103,10 @@ const PRICE_HEADS = [
   { label: "정가", width: "11%" },
   { label: "공구가", width: "12%" },
   { label: "할인", width: "9%" },
-  { label: "리워드율", width: "11%" },
   { label: "1개당 리워드", width: "16%" },
 ]
 
-/** 2 상품 · 공구가(시안 `.pt.pm` · 서버 PDF와 같은 표) — 상품마다 이미지 · 가격 · 구성 · 상품 소개를 한 묶음으로 */
+/** 2 상품 · 공구가(시안 `.pt.pm` · 서버 PDF와 같은 표) — 상품마다 이미지 · 가격 · 옵션 · 상품 소개를 한 묶음으로 */
 function PriceTable(props: { rows: Array<ProposalPriceRow> }) {
   return (
     <table
@@ -133,65 +132,85 @@ function PriceTable(props: { rows: Array<ProposalPriceRow> }) {
           ))}
         </tr>
       </thead>
-      {props.rows.map((row, index) => {
-        const hasFoot = Boolean(row.options || row.introduction)
-        return (
-          <tbody
-            key={`${index}-${row.name}`}
-            className="border-b border-sz-n-200 text-[12px] [&_td]:pr-2.5"
-          >
-            <tr
-              className={cn("[&>td]:pt-[9px]", !hasFoot && "[&>td]:pb-[9px]")}
-            >
-              <td
-                className="pb-[9px] text-left align-top"
-                rowSpan={hasFoot ? 2 : 1}
-              >
-                <ProductImage url={row.imageUrl} />
-              </td>
-              <td className="text-left font-semibold">{row.name}</td>
-              <td className="text-[#4A4E57] line-through decoration-[#9A9DA5]">
-                {num(row.listPrice)}
-              </td>
-              <td className="font-bold text-[#2E48B0]">
-                <span className="relative">
-                  {num(row.groupBuyPrice)}
-                  {row.optionPriced && (
-                    <sup className="absolute -top-1 left-full pl-0.5 text-[10px] leading-none">
-                      *
-                    </sup>
-                  )}
-                </span>
-              </td>
-              <td>{row.discountRate == null ? "" : `${row.discountRate}%`}</td>
-              <td>{row.rewardRate == null ? "" : `${row.rewardRate}%`}</td>
-              <td className="font-bold text-[#2E48B0]">
-                {num(row.rewardPerUnit)}
-              </td>
-            </tr>
-            {hasFoot && (
-              <tr>
-                <td
-                  className="pt-0.5 pb-[9px] text-left align-top"
-                  colSpan={1 + PRICE_HEADS.length}
-                >
-                  {row.options && (
-                    <span className="block text-[11px] text-[#4A4E57]">
-                      {row.options}
-                    </span>
-                  )}
-                  {row.introduction && (
-                    <p className="mt-[3px] text-[11.5px] leading-[1.6] whitespace-pre-line text-[#2A2C31]">
-                      {row.introduction}
-                    </p>
-                  )}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        )
-      })}
+      {props.rows.map((row, index) => (
+        <PriceRows
+          key={`${index}-${row.name}`}
+          row={row}
+          colSpan={1 + PRICE_HEADS.length}
+        />
+      ))}
     </table>
+  )
+}
+
+function PriceRows(props: { row: ProposalPriceRow; colSpan: number }) {
+  const { row, colSpan } = props
+  /** 기본 옵션은 상품 줄에 이름이 붙고, 나머지가 아래 줄이다 */
+  const options = (row.optionRows ?? []).slice(1)
+  const hasFoot = Boolean(row.options || row.introduction)
+  return (
+    <tbody className="border-b border-sz-n-200 text-[12px] [&_td]:pr-2.5">
+      <tr
+        className={cn(
+          "[&>td]:pt-[9px]",
+          !hasFoot && options.length === 0 && "[&>td]:pb-[9px]"
+        )}
+      >
+        <td
+          className="pb-[9px] text-left align-top"
+          rowSpan={1 + options.length + (hasFoot ? 1 : 0)}
+        >
+          <ProductImage url={row.imageUrl} />
+        </td>
+        <td className="text-left font-semibold">
+          {row.name}
+          {row.optionRows && (
+            <span className="ml-1 text-[11px] font-normal text-[#4A4E57]">
+              {row.optionRows[0].name}
+            </span>
+          )}
+        </td>
+        <td className="text-[#4A4E57] line-through decoration-[#9A9DA5]">
+          {num(row.listPrice)}
+        </td>
+        <td className="font-bold text-[#2E48B0]">{num(row.groupBuyPrice)}</td>
+        <td>{row.discountRate == null ? "" : `${row.discountRate}%`}</td>
+        <td className="font-bold text-[#2E48B0]">{num(row.rewardPerUnit)}</td>
+      </tr>
+      {options.map((option, index) => (
+        <tr
+          key={`${index}-${option.name}`}
+          className={cn(
+            "text-[11.5px] [&>td]:py-0.5",
+            !hasFoot && index === options.length - 1 && "[&>td]:pb-[9px]"
+          )}
+        >
+          <td className="text-left text-[#4A4E57]">{option.name}</td>
+          <td />
+          <td>{num(option.groupBuyPrice)}</td>
+          <td />
+          <td className="font-bold text-[#2E48B0]">
+            {num(option.rewardPerUnit)}
+          </td>
+        </tr>
+      ))}
+      {hasFoot && (
+        <tr>
+          <td className="pt-0.5 pb-[9px] text-left align-top" colSpan={colSpan}>
+            {row.options && (
+              <span className="block text-[11px] text-[#4A4E57]">
+                {row.options}
+              </span>
+            )}
+            {row.introduction && (
+              <p className="mt-[3px] text-[11.5px] leading-[1.6] whitespace-pre-line text-[#2A2C31]">
+                {row.introduction}
+              </p>
+            )}
+          </td>
+        </tr>
+      )}
+    </tbody>
   )
 }
 
@@ -213,11 +232,6 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
       body: (
         <>
           <PriceTable rows={doc.prices} />
-          {doc.priceNote && (
-            <p className="my-[3px] text-[10.5px] text-[#4A4E57]">
-              * {doc.priceNote}
-            </p>
-          )}
           {doc.priceExtras.length > 0 && (
             <div className="mt-2">
               <Kv rows={doc.priceExtras} />
@@ -260,7 +274,7 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
 
 /**
  * S19 · S19a — 받은 제안서 전체 보기(920 창). 왼쪽 목차(문서 섹션 + 첨부, 누르면 그 자리로 · 지금 보는 섹션 회색 바탕) ·
- * 오른쪽 = 브랜드가 만든 제안서 그대로(받은 때 사본 · 비운 섹션은 줄째 빠짐 · PDF의 「회신 방법」은 빠짐).
+ * 오른쪽 = 브랜드가 만든 제안서 그대로(비운 섹션은 줄째 빠짐 · PDF의 「회신 방법」은 빠짐).
  * 아래 줄 = 상태 + 답하기 전이면 [거절] [수락] — 대화방에서 열면 S16 · S17, 요청함에서 열면 S12b · S12d 창으로 이어진다.
  * ✕ · 바깥 누르기 · Esc로 닫힌다.
  */
@@ -351,7 +365,7 @@ export default function ProposalDocModal(props: {
             </b>
             <span className="mt-0.5 text-[11px] text-sz-n-500">
               {proposal.brandName} · {formatDateOnly(proposal.receivedAt)}{" "}
-              {sourceText(proposal)} · 받은 때 그대로예요
+              {sourceText(proposal)}
             </span>
           </div>
           <Btn

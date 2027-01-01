@@ -3,13 +3,15 @@ import {
   CONNECTION_QUERY_KEYS,
   THREAD_QUERY_KEYS,
 } from "@/features/connections/constants/queryKeys"
+import { isProposalChanged } from "@/common/utils/proposalUpdate"
 import { connectionService } from "@/features/connections/services/connectionService"
 import { useQueryClient } from "@tanstack/react-query"
 import { useCallback, useState } from "react"
 
 /** 처리 결과 — 수락이면 열린 대화방 id(서버 응답) */
 export type RespondResult =
-  { done: false } | { done: true; threadId: number | null }
+  | { done: false; proposalChanged?: boolean }
+  | { done: true; threadId: number | null }
 
 /**
  * 연결 요청 수락·거절 (시안 04 S12 ~ S12d · `POST /v1/creator/connection-requests/{id}/accept|reject`).
@@ -26,7 +28,8 @@ export function useRespondToRequest() {
     async (
       requestId: number,
       action: "accept" | "reject",
-      acceptProposal = false
+      acceptProposal = false,
+      snapshotId: number | null = null
     ): Promise<RespondResult> => {
       if (respondingId !== null) {
         return { done: false }
@@ -36,8 +39,13 @@ export function useRespondToRequest() {
       try {
         let threadId: number | null = null
         if (action === "accept") {
-          threadId = (await connectionService.accept(requestId, acceptProposal))
-            .threadId
+          threadId = (
+            await connectionService.accept(
+              requestId,
+              acceptProposal,
+              snapshotId
+            )
+          ).threadId
         } else {
           await connectionService.reject(requestId)
         }
@@ -59,7 +67,11 @@ export function useRespondToRequest() {
           ].map(key => queryClient.invalidateQueries({ queryKey: [key] }))
         )
         return { done: true, threadId }
-      } catch {
+      } catch (error) {
+        // 함께 수락하려던 제안서가 그사이 바뀌었다 — 화면이 창으로 알린다(S16b와 같은 규칙)
+        if (isProposalChanged(error)) {
+          return { done: false, proposalChanged: true }
+        }
         // 실패 사유는 apiInstance 인터셉터가 토스트로 띄운다
         return { done: false }
       } finally {

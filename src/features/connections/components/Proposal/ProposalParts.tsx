@@ -12,7 +12,10 @@ import type {
 } from "@/features/connections/services/proposalService"
 import { getAttachmentIcon } from "@/features/connections/utils/attachmentIcon"
 import { downloadRequestAttachment } from "@/features/connections/utils/download"
-import { formatBytes } from "@/features/connections/utils/format"
+import {
+  formatBytes,
+  formatMonthDay,
+} from "@/features/connections/utils/format"
 import { Button } from "@/components/ui/button"
 import Btn from "@/features/contracts/components/shared/Btn"
 import { cn } from "@/lib/utils"
@@ -86,8 +89,15 @@ export function ProposalBox(props: {
     >
       <div className="min-w-0 flex-1">
         {/* 요청함은 바로 위에 「제안서」 이름이 있다(시안 S12) */}
-        {variant !== "request" && (
-          <div className="text-[11px] text-sz-n-500">제안서</div>
+        {(variant !== "request" || proposal.modifiedAt) && (
+          <div className="flex gap-2 text-[11px] text-sz-n-500">
+            {variant !== "request" && <span>제안서</span>}
+            {proposal.modifiedAt && (
+              <span className="ml-auto tabular-nums">
+                {formatMonthDay(proposal.modifiedAt)} 수정
+              </span>
+            )}
+          </div>
         )}
         <div className="mt-0.5 truncate text-[12px] font-semibold text-sz-n-900">
           {proposal.title}
