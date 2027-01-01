@@ -439,7 +439,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
               return proposal ? (
                 <ThreadProposalCard proposal={proposal} {...proposalActions} />
               ) : (
-                <SysLine>{card.proposal.title ?? card.title}</SysLine>
+                <SysLine>{card.proposal.name ?? card.title}</SysLine>
               )
             }
             // S18 · S18a — 수락 · 거절 · 거둬들임 회색 한 줄

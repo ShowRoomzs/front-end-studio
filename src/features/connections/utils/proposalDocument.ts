@@ -1,4 +1,3 @@
-import dayjs from "dayjs"
 import type {
   ProposalDocument,
   ProposalKv,
@@ -6,24 +5,28 @@ import type {
   ProposalSendDetail,
   ReceivedProposal,
 } from "@/features/connections/services/proposalService"
-import { parseServerDateTime } from "@/common/utils/formatDate"
 import {
+  PRICE_CONDITION,
   proposalPeriodText,
-  SALES_IN_SHOWROOM,
+  SALE_METHOD_LABEL,
   SAMPLE_PROVIDE_LABEL,
+  sampleFeeParts,
+  type ProposalPeriod,
+  type SaleMethod,
 } from "@/common/utils/proposalContent"
 
 /*
   제안서 사본(`ProposalSnapshotContent` · 61 설계서 3-6) → 화면 문서.
-  차례 · 줄 이름 · 문장은 서버 PDF 템플릿(`ProposalPdfTemplate` · `ProposalScheduleCalculator`)과 같게 옮겼다 — PDF와 화면이
-  같은 말을 하도록. 사본은 모르는 칸을 무시하고 없는 칸은 빠진다(JSON NON_NULL)라 전부 선택 값이다.
+  차례 · 줄 이름 · 문장은 서버 PDF 템플릿(`ProposalPdfTemplate`)과 같게 옮겼다 — PDF와 화면이
+  같은 말을 하도록. 없는 칸은 빠지므로(JSON NON_NULL) 전부 선택 값이다. 1230 이전 사본도 서버가 읽을 때 이 모양으로 옮겨 준다.
 */
 
 export interface ProposalSnapshotContent {
   schemaVersion?: number
   proposalId?: number
-  title?: string
-  replyDays?: number
+  /** 제안서 이름 — 담은 상품으로 만든다(「수분 크림 60ml 외 2종 공구 제안」) */
+  name?: string
+  saleMethod?: SaleMethod
   contact?: { name?: string; email?: string; phone?: string } | null
   brand?: {
     marketId?: number
@@ -43,7 +46,8 @@ export interface ProposalSnapshotContent {
     discountRate?: number
     rewardRate?: number
     unitReward?: number
-    features?: Array<string>
+    /** 상품 소개 — 줄바꿈이 있을 수 있다 */
+    introduction?: string
     options?: Array<{
       variantId?: number
       name?: string
@@ -61,43 +65,14 @@ export interface ProposalSnapshotContent {
     rewardRateMin?: number
     rewardRateMax?: number
     fixedFeeAmount?: number
-    period?: {
-      /** DATES · DAYS */
-      type?: string
-      start?: string
-      end?: string
-      days?: number
-      negotiable?: boolean
-    } | null
+    period?: ProposalPeriod | null
     sample?: {
       /** ADVANCE · AFTER_CONFIRM · NONE */
       type?: string
       composition?: string
+      /** 샘플 비용(원 · 배송비 포함) — 0이면 무료 */
+      fee?: number
     } | null
-  } | null
-  schedule?: {
-    sampleOffsetDays?: number
-    draftDaysBefore?: number
-    contractDaysBefore?: number
-  } | null
-  content?: {
-    feed?: number
-    reels?: number
-    story?: number
-    /** OPEN_DAY · DAY_BEFORE · FREE */
-    postTiming?: string
-    /** NONE · TWO_DAYS_BEFORE · DAY_BEFORE */
-    teaserStory?: string
-    postRetentionDays?: number
-    highlights?: string
-    mustInclude?: string
-    preReview?: boolean
-    revisionCount?: number
-    avoidExpressions?: string
-    /** ALLOWED · LINK_ONLY */
-    priceDisclosure?: string
-    secondaryUse?: boolean
-    secondaryUseMonths?: number
   } | null
   shipping?: {
     deliveryFee?: number
@@ -110,26 +85,6 @@ export interface ProposalSnapshotContent {
   note?: string
 }
 
-/** 백엔드 enum 라벨(`ProposalPostTiming` · `ProposalPriceDisclosure`) */
-const POST_TIMING_LABEL: Record<string, string> = {
-  OPEN_DAY: "공구 오픈 당일",
-  DAY_BEFORE: "공구 오픈 하루 전",
-  FREE: "공구 기간 안에 자유롭게",
-}
-const PRICE_DISCLOSURE_LABEL: Record<string, string> = {
-  ALLOWED: "콘텐츠에 공구가를 적어도 돼요",
-  LINK_ONLY: "가격은 구매 링크에서만",
-}
-const TEASER_LABEL: Record<string, string> = {
-  TWO_DAYS_BEFORE: "오픈 2일 전",
-  DAY_BEFORE: "오픈 하루 전",
-}
-
-/** 사본에 일정 간격이 없을 때(`ProposalSnapshotFactory` 기본값) */
-const DEFAULT_SAMPLE_OFFSET_DAYS = 3
-const DEFAULT_DRAFT_DAYS_BEFORE = 4
-const DEFAULT_CONTRACT_DAYS_BEFORE = 3
-
 const won = (value: number | null | undefined) =>
   value == null ? "" : value.toLocaleString("ko-KR")
 
@@ -139,9 +94,6 @@ const range = (min: number, max: number | undefined) =>
 
 const stripScheme = (url: string | undefined) =>
   url?.replace(/^https?:\/\//, "").replace(/\/$/, "")
-
-/** LocalDate → dayjs(날짜만) */
-const localDate = (date: string) => dayjs(date.slice(0, 10))
 
 function kvs(...rows: Array<ProposalKv | null>): Array<ProposalKv> {
   return rows.filter(
@@ -191,51 +143,11 @@ function sampleKv(
     : null
 }
 
-function contentGuide(content: ProposalSnapshotContent["content"]) {
-  if (!content) return []
-  const counts = [
-    content.feed ? `피드 ${content.feed}` : null,
-    content.reels ? `릴스 ${content.reels}` : null,
-    content.story ? `스토리 ${content.story}` : null,
-  ].filter(Boolean)
-  return kvs(
-    counts.length > 0
-      ? { label: "콘텐츠 · 수량", value: counts.join(" · ") }
-      : null,
-    kv(
-      "게시 시점",
-      content.postTiming ? POST_TIMING_LABEL[content.postTiming] : null
-    ),
-    kv(
-      "게시 유지",
-      content.postRetentionDays == null
-        ? null
-        : `공구 종료 후 ${content.postRetentionDays}일`
-    ),
-    kv("강조할 점", content.highlights),
-    kv("꼭 넣어 주세요", content.mustInclude),
-    kv(
-      "초안 수정",
-      content.preReview
-        ? `초안 확인 뒤 수정 요청 ${content.revisionCount ?? 1}회`
-        : null
-    ),
-    kv("피해야 할 표현", content.avoidExpressions),
-    kv(
-      "가격 공개",
-      content.priceDisclosure
-        ? PRICE_DISCLOSURE_LABEL[content.priceDisclosure]
-        : null
-    ),
-    kv(
-      "2차 활용",
-      content.secondaryUse
-        ? content.secondaryUseMonths == null
-          ? "원해요"
-          : `${content.secondaryUseMonths}개월`
-        : null
-    )
-  )
+function sampleFeeKv(
+  sample: NonNullable<ProposalSnapshotContent["conditions"]>["sample"]
+): ProposalKv | null {
+  const fee = sampleFeeParts(sample)
+  return fee && { label: "샘플 비용", value: fee[0], sub: fee[1] }
 }
 
 function surcharge(jeju: number | undefined, remote: number | undefined) {
@@ -280,105 +192,10 @@ function shippingRows(shipping: ProposalSnapshotContent["shipping"]) {
   )
 }
 
-/** 진행 일정(예정) — 서버 `ProposalScheduleCalculator.rows`와 같은 줄 */
-function scheduleRows(
-  content: ProposalSnapshotContent,
-  replyDeadlineAt: string | null
-): ProposalDocument["schedule"] {
-  const rows: ProposalDocument["schedule"] = []
-  const schedule = content.schedule
-  const conditions = content.conditions
-  const period = conditions?.period ?? null
-  const isDates = period?.type === "DATES"
-  const start = isDates && period?.start ? localDate(period.start) : null
-  const end = isDates && period?.end ? localDate(period.end) : null
-  const beforeOpen = (days: number) =>
-    start
-      ? `${start.subtract(days, "day").format("MM.DD")}까지`
-      : `오픈 ${days}일 전까지`
-
-  rows.push({
-    label: "제안 검토 · 회신",
-    date: replyDeadlineAt
-      ? `${parseServerDateTime(replyDeadlineAt).format("MM.DD")}까지`
-      : content.replyDays == null
-        ? "마감 전까지"
-        : `받은 날부터 ${content.replyDays}일`,
-    note: null,
-  })
-
-  const sampleType = conditions?.sample?.type
-  if (sampleType && sampleType in SAMPLE_PROVIDE_LABEL) {
-    const offset = schedule?.sampleOffsetDays ?? DEFAULT_SAMPLE_OFFSET_DAYS
-    rows.push({
-      label: "샘플 발송",
-      date: `${sampleType === "ADVANCE" ? "회신 뒤 " : "계약 뒤 "}${offset}일 안`,
-      note: conditions?.sample?.composition ?? null,
-    })
-  }
-  if (content.content?.preReview) {
-    rows.push({
-      label: "콘텐츠 초안 공유",
-      date: beforeOpen(schedule?.draftDaysBefore ?? DEFAULT_DRAFT_DAYS_BEFORE),
-      note: "올리기 전에 보내 주세요",
-    })
-  }
-  rows.push({
-    label: "계약",
-    date: beforeOpen(
-      schedule?.contractDaysBefore ?? DEFAULT_CONTRACT_DAYS_BEFORE
-    ),
-    note: "전자 서명",
-  })
-
-  const timing = content.content?.postTiming
-  const posting =
-    timing === "OPEN_DAY"
-      ? start
-        ? `${start.format("MM.DD")} 오픈 당일`
-        : "오픈 당일"
-      : timing === "DAY_BEFORE"
-        ? start
-          ? `${start.subtract(1, "day").format("MM.DD")} 오픈 하루 전`
-          : "오픈 하루 전"
-        : timing === "FREE"
-          ? "공구 기간 안에"
-          : "협의"
-  const teaser = content.content?.teaserStory
-  const teaserNote =
-    teaser && teaser in TEASER_LABEL
-      ? start
-        ? `예고 스토리 ${start
-            .subtract(teaser === "TWO_DAYS_BEFORE" ? 2 : 1, "day")
-            .format("MM.DD")}`
-        : `예고 스토리 ${TEASER_LABEL[teaser]}`
-      : null
-  rows.push({ label: "콘텐츠 게시", date: posting, note: teaserNote })
-
-  if (period) {
-    const days =
-      start && end ? end.diff(start, "day") + 1 : (period.days ?? null)
-    rows.push({
-      label: "공구 오픈 ~ 마감",
-      date:
-        start && end
-          ? `${start.format("MM.DD")} ~ ${end.format("MM.DD")}`
-          : "날짜는 협의",
-      note: days == null ? null : `${days}일`,
-    })
-  }
-  rows.push({
-    label: "리워드 지급",
-    date: "공구 종료 후",
-    note: "정산이 확정되면 지급",
-  })
-  return rows
-}
-
 /** 사본 → 문서(S19) */
 export function buildProposalDocument(
   content: ProposalSnapshotContent,
-  detail: Pick<ProposalSendDetail, "sentAt" | "replyDeadlineAt">
+  detail: Pick<ProposalSendDetail, "sentAt">
 ): ProposalDocument {
   const brand = content.brand
   const items = content.items ?? []
@@ -406,13 +223,11 @@ export function buildProposalDocument(
       kv("대표 실적", brand?.achievements),
       kv("공식 채널", stripScheme(brand?.siteUrl))
     ),
-    products: items.map(item => ({
-      name: item.name ?? "",
-      tagline: null,
-      points: (item.features ?? []).filter(
-        feature => feature && feature.trim() !== ""
-      ),
-    })),
+    products: items.flatMap(item =>
+      item.introduction?.trim()
+        ? [{ name: item.name ?? "", introduction: item.introduction.trim() }]
+        : []
+    ),
     prices,
     priceNote: items.some(item => item.optionPricesDiffer)
       ? "옵션마다 가격이 달라요. 표의 공구가는 기본 옵션 기준이에요."
@@ -421,12 +236,7 @@ export function buildProposalDocument(
       items.length === 0
         ? []
         : kvs(
-            kv(
-              "가격 조건",
-              content.priceNegotiable
-                ? "공구가 · 리워드율은 협의할 수 있어요"
-                : null
-            ),
+            kv("가격 조건", PRICE_CONDITION),
             kv("소비자 혜택", content.consumerBenefit)
           ),
     conditions: kvs(
@@ -435,7 +245,9 @@ export function buildProposalDocument(
         : {
             label: "리워드율",
             value: `공구가의 ${range(conditions.rewardRateMin, conditions.rewardRateMax)}%`,
-            sub: "상품별 리워드율은 위 표",
+            sub: content.priceNegotiable
+              ? "상품별 리워드율은 위 표 · 협의할 수 있어요"
+              : "상품별 리워드율은 위 표",
           },
       conditions?.fixedFeeAmount == null || conditions.fixedFeeAmount <= 0
         ? null
@@ -446,10 +258,12 @@ export function buildProposalDocument(
           },
       periodKv(conditions?.period ?? null),
       sampleKv(conditions?.sample ?? null),
-      { label: "판매 방식", value: SALES_IN_SHOWROOM }
+      sampleFeeKv(conditions?.sample ?? null),
+      {
+        label: "판매 방식",
+        value: SALE_METHOD_LABEL[content.saleMethod ?? "SHOWROOM"],
+      }
     ),
-    schedule: scheduleRows(content, detail.replyDeadlineAt),
-    contentGuide: contentGuide(content.content ?? null),
     shipping: shippingRows(content.shipping ?? null),
     remarks: content.note?.trim() ? content.note.trim() : null,
   }

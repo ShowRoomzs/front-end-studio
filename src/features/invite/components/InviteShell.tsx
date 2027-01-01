@@ -12,27 +12,32 @@ import { Wordmark } from "@/common/components/Auth/Wordmark"
 export function InviteShell({
   children,
   footer,
+  footerClassName,
   flush = false,
   overlay,
 }: {
   children: ReactNode
   /** 아래 고정 버튼 줄 */
   footer?: ReactNode
+  footerClassName?: string
   /** I1 제안서처럼 본문 여백 없이 섹션이 가장자리까지 닿을 때 */
   flush?: boolean
   /** 바텀 시트처럼 화면 위에 얹는 것 */
   overlay?: ReactNode
 }) {
   return (
-    <div className="flex min-h-dvh justify-center bg-white text-sz-n-900">
+    <div className="flex min-h-dvh justify-center bg-white [line-height:normal] text-sz-n-900">
       <div className="flex min-h-dvh w-full max-w-[480px] flex-col">
-        <main
-          className={cn("flex flex-1 flex-col", !flush && "px-6 pt-2 pb-2.5")}
-        >
+        <main className={cn("flex-1", !flush && "px-6 pt-2 pb-2.5")}>
           {children}
         </main>
         {footer && (
-          <footer className="sticky bottom-0 z-10 border-t border-sz-n-100 bg-white px-6 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
+          <footer
+            className={cn(
+              "sticky bottom-0 z-10 border-t border-sz-n-100 bg-white px-6 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]",
+              footerClassName
+            )}
+          >
             {footer}
           </footer>
         )}
@@ -56,14 +61,17 @@ export function InviteTopBar() {
   )
 }
 
-/** 시안 `.bnr` — I2 · I3 · I4 위 초대 띠 */
+/** 시안 `.bnr` — I2 ~ I4 · I6 위 초대 띠 */
 export function InviteBanner({
   brandName,
   brandImageUrl,
+  productSummary,
   className,
 }: {
   brandName: string
   brandImageUrl: string | null
+  /** 둘째 줄 「수분 크림 60ml 외 2종」 */
+  productSummary: string
   className?: string
 }) {
   return (
@@ -78,16 +86,16 @@ export function InviteBanner({
         <b className="block truncate text-[13px] font-semibold text-sz-n-900">
           {brandName}의 공구 제안
         </b>
-        <span className="mt-px block text-[12px] text-sz-n-600">
-          신청을 마치면 요청함에 들어가 있어요
+        <span className="mt-px block truncate text-[12px] text-sz-n-600">
+          {productSummary}
         </span>
       </div>
     </div>
   )
 }
 
-/** 시안 `.done` — 56px 회색 원 + 체크 */
-export function DoneMark() {
+/** 시안 `.done` — 56px 회색 원 + 체크(거절은 ✕) */
+export function DoneMark({ kind = "done" }: { kind?: "done" | "declined" }) {
   return (
     <div className="mx-auto mt-11 mb-1 flex h-14 w-14 items-center justify-center rounded-full bg-sz-n-100">
       <svg
@@ -102,7 +110,11 @@ export function DoneMark() {
         className="text-sz-n-900"
         aria-hidden
       >
-        <path d="M5 12.5l4.5 4.5L19 7.5" />
+        <path
+          d={
+            kind === "done" ? "M5 12.5l4.5 4.5L19 7.5" : "M7 7l10 10M17 7L7 17"
+          }
+        />
       </svg>
     </div>
   )

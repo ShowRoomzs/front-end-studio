@@ -1,5 +1,8 @@
 import { apiInstance } from "@/common/lib/apiInstance"
-import { proposalPeriodText } from "@/common/utils/proposalContent"
+import {
+  proposalPeriodText,
+  type SaleMethod,
+} from "@/common/utils/proposalContent"
 import type { ConnectionRequestAttachment } from "@/features/connections/services/connectionService"
 import {
   buildProposalDocument,
@@ -68,7 +71,9 @@ export interface ProposalSendDetail {
 export interface ProposalSendSummaryItem {
   sendId: number
   proposalId: number
-  title: string
+  /** 「글로우 세럼 50ml 공구 제안」 */
+  name: string
+  saleMethod: SaleMethod
   sentAt: string
   channel: ProposalSendChannel
   status: ProposalSendStatus
@@ -122,17 +127,12 @@ export interface ProposalDocument {
   manager: string | null
   greeting: string | null
   brandIntro: Array<ProposalKv>
-  products: Array<{
-    name: string
-    tagline: string | null
-    points: Array<string>
-  }>
+  /** 상품 소개를 적은 상품만 */
+  products: Array<{ name: string; introduction: string }>
   prices: Array<ProposalPriceRow>
   priceNote: string | null
   priceExtras: Array<ProposalKv>
   conditions: Array<ProposalKv>
-  schedule: Array<{ label: string; date: string; note: string | null }>
-  contentGuide: Array<ProposalKv>
   shipping: Array<ProposalKv>
   remarks: string | null
 }
@@ -155,6 +155,8 @@ export interface ReceivedProposal {
   productCount: number
   /** 희망 공구 기간 — 「1월 12일 ~ 1월 18일 (7일)」 */
   period: string | null
+  /** 공구 전용 링크로 판매하면 SHOWROOMZ에서 계약하지 않는다 */
+  saleMethod: SaleMethod
   /** 패널 요약 · 확인 창 3줄 */
   summary: {
     product: string
@@ -205,7 +207,7 @@ export function toReceivedProposal(
   const status = toStatus(detail.status)
   return {
     sendId: detail.sendId,
-    title: content.title ?? "",
+    title: content.name ?? "",
     brandName: detail.brand?.name ?? content.brand?.name ?? "",
     source: detail.channel === "CONNECTION_REQUEST" ? "REQUEST" : "THREAD",
     receivedAt: detail.sentAt,
@@ -216,6 +218,7 @@ export function toReceivedProposal(
     answerInRequestInbox: detail.actions.answerInRequestInbox,
     productCount: content.items?.length ?? 0,
     period: proposalPeriodText(content.conditions?.period),
+    saleMethod: content.saleMethod ?? "SHOWROOM",
     summary: buildProposalSummary(content),
     files: (detail.attachments ?? []).map(toProposalFile),
     document: buildProposalDocument(content, detail),
@@ -249,7 +252,7 @@ export const proposalService = {
 
   /**
    * 제안서 PDF 내려받기 — 스튜디오 판(회신 방법 없음). 파일 이름은 서버 헤더를 먼저 읽고, 비어 오면 서버 규칙
-   * 「{브랜드}_{제목}_제안서.pdf」(`ProposalPdfService.filename`)로 만든다.
+   * 「{브랜드}_{이름}_제안서.pdf」(`ProposalPdfService.filename`)로 만든다.
    */
   downloadPdf: async (
     proposal: Pick<ReceivedProposal, "sendId" | "brandName" | "title">

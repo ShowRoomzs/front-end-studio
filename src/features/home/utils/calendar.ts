@@ -21,6 +21,16 @@ import type {
 
 const WEEKS = 6
 
+/** 서버 기한과 같은 할 일 — 할 일 목록에 있으면 달력에 두 번 그리지 않는다 */
+const DEADLINE_TODO_KINDS: Record<
+  CalendarDeadline["kind"],
+  Array<HomeTodo["kind"]>
+> = {
+  SIGN_DUE: ["CONTRACT_SIGN"],
+  EXTENSION_RESPOND_DUE: ["EXTENSION_RESPOND"],
+  POST_DUE: ["GROUP_BUY_POST_WRITE", "GROUP_BUY_POST_RESUBMIT"],
+}
+
 export interface CalendarDay {
   key: string
   /** 「20」 · 다른 달 1일은 「9.1」 */
@@ -129,16 +139,22 @@ export function buildDues(
     })
   })
   deadlines.forEach(deadline => {
-    const kind =
-      deadline.kind === "SIGN_DUE" ? "CONTRACT_SIGN" : "EXTENSION_RESPOND"
-    if (todos.some(t => t.kind === kind && t.target.id === deadline.targetId)) {
+    const kinds = DEADLINE_TODO_KINDS[deadline.kind]
+    if (
+      todos.some(
+        t => kinds.includes(t.kind) && t.target.id === deadline.targetId
+      )
+    ) {
       return
     }
     dues.push({
       key: `${deadline.kind}-${deadline.targetId}`,
       date: deadline.date,
       time: null,
-      label: TODO_CHIP_LABEL[kind],
+      label:
+        deadline.kind === "POST_DUE"
+          ? deadline.label.split(" · ")[0]
+          : TODO_CHIP_LABEL[kinds[0]],
       sub: deadline.label.split(" · ").slice(1).join(" · ") || null,
       todoKey: null,
       deadline,

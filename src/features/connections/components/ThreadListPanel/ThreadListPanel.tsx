@@ -131,7 +131,7 @@ function Row(props: RowProps) {
   )
 }
 
-/** 요청 줄 미리보기 — 대기 줄은 붙은 제안서 제목(없으면 「연결 요청이 왔어요」), 처리함은 결과 */
+/** 요청 줄 미리보기 — 대기 줄은 「제안서 · {이름}」(없으면 「연결 요청이 왔어요」), 처리함은 결과 */
 const REQUEST_STATUS_TEXT: Record<ConnectionRequestItem["status"], string> = {
   PENDING: "연결 요청이 왔어요",
   ACCEPTED: "수락함",
@@ -141,8 +141,8 @@ const REQUEST_STATUS_TEXT: Record<ConnectionRequestItem["status"], string> = {
 }
 
 const requestPreview = (request: ConnectionRequestItem) =>
-  request.status === "PENDING" && request.proposalTitle
-    ? request.proposalTitle
+  request.status === "PENDING" && request.proposalName
+    ? `제안서 · ${request.proposalName}`
     : REQUEST_STATUS_TEXT[request.status]
 
 /**

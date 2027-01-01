@@ -1,46 +1,30 @@
-import dayjs, { type Dayjs } from "dayjs"
+import dayjs from "dayjs"
 
 import { parseServerDateTime } from "@/common/utils/formatDate"
 import {
+  PRICE_CONDITION,
   proposalPeriodText,
-  SALES_IN_SHOWROOM,
+  SALE_METHOD_LABEL,
   SAMPLE_PROVIDE_LABEL,
+  sampleFeeParts,
 } from "@/common/utils/proposalContent"
 import type {
-  InviteDetail,
+  InviteAnswer,
+  InviteHead,
   InviteRow,
+  InviteView,
   ProposalInviteViewDto,
   ProposalSnapshotDto,
 } from "@/features/invite/types/invite"
 
 /*
-  보낸 때 사본(`ProposalSnapshotContent`) → 01m I1 제안서 줄.
-  문장은 시안 01m I1(= 파트너센터 03a P3a 제안서 문서)과 같게 쓴다 — 파트너센터 `snapshotToContent` ·
-  `buildSchedule` · `ProposalDocument`와 같은 규칙(비운 선택 칸은 줄째 빠짐 · 일정 간격은 직접 정한 값만 쓰고 아니면 기본값).
+  조회 응답(`ProposalInviteViewResponse`) → 01m 화면 값. 비운 선택 칸은 줄째 빠진다.
 */
-
-/** 일정 기본 간격 — 파트너센터 `SCHEDULE_DEFAULTS`와 같다 */
-const SCHEDULE_DEFAULTS = { sample: 3, draft: 4, contract: 3 } as const
-
-const POST_TIMING_LABEL = {
-  OPEN_DAY: "오픈 당일",
-  DAY_BEFORE: "오픈 하루 전",
-  FREE: "공구 기간 안에 자유롭게",
-} as const
-
-const TEASER_LABEL = {
-  TWO_DAYS_BEFORE: "오픈 2일 전",
-  DAY_BEFORE: "오픈 하루 전",
-} as const
-
-const PRICE_DISCLOSURE_LABEL = {
-  ALLOWED: "게시물에 적어도 돼요",
-  LINK_ONLY: "링크에서만 보여 주세요",
-} as const
 
 const num = (n: number) => n.toLocaleString("ko-KR")
 const won = (n: number) => `${num(n)}원`
-const mmdd = (date: Dayjs | string) => dayjs(date).format("MM.DD")
+/** 날짜(KST · YYYY-MM-DD) → 「12.29」 */
+export const mmddOf = (date: string) => dayjs(date).format("MM.DD")
 
 /** 옵션 이름 요약 — 셋까지는 모두, 넘으면 「… 외 N개」(파트너센터 `optionSummary`) */
 function optionSummary(names: string[]): string | null {
@@ -103,40 +87,16 @@ const keyRow = (
   rest = ""
 ): InviteRow[] => (value ? [{ label, value, rest, isKey: true }] : [])
 
-/** 공용 링크는 기한 대신 「받은 날부터 N일」 */
-function replyText(
-  replyDeadline: string | null,
-  replyDays: number | null
-): string | null {
-  if (replyDeadline) return `${mmdd(replyDeadline)}까지`
-  if (replyDays) return `받은 날부터 ${replyDays}일`
-  return null
-}
-
-function buildRows(
+function conditionRowsOf(
   snapshot: ProposalSnapshotDto,
-  replyDeadline: string | null,
-  replyDays: number | null
-) {
+  saleMethod: InviteHead["saleMethod"]
+): InviteRow[] {
   const conditions = snapshot.conditions ?? {}
-  const period = conditions.period ?? {}
-  const sample = conditions.sample
-  const schedule = snapshot.schedule ?? {}
-  const guide = snapshot.content ?? {}
-
-  const start =
-    period.type === "DATES" && period.start ? dayjs(period.start) : null
-  const end = period.type === "DATES" && period.end ? dayjs(period.end) : null
-  const days =
-    period.type === "DAYS"
-      ? (period.days ?? null)
-      : start && end
-        ? end.diff(start, "day") + 1
-        : null
-
-  // 4 진행 조건
+  const { period, sample } = conditions
   const range = rateRange(snapshot)
-  const conditionRows: InviteRow[] = [
+  const provide = SAMPLE_PROVIDE_LABEL[sample?.type ?? ""]
+  const fee = sampleFeeParts(sample)
+  return [
     ...keyRow(
       "리워드율",
       range && `공구가의 ${range}`,
@@ -150,117 +110,21 @@ function buildRows(
     ...keyRow(
       "희망 공구 기간",
       proposalPeriodText(period),
-      period.negotiable ? " · 조율 가능" : ""
+      period?.negotiable ? " · 조율 가능" : ""
     ),
     ...row(
       "샘플 제공",
-      SAMPLE_PROVIDE_LABEL[sample?.type ?? ""] &&
-        [SAMPLE_PROVIDE_LABEL[sample?.type ?? ""], sample?.composition]
-          .filter(Boolean)
-          .join(" · ")
+      provide && [provide, sample?.composition].filter(Boolean).join(" · ")
     ),
-    { label: "판매 방식", value: SALES_IN_SHOWROOM },
+    ...row("샘플 비용", fee && fee.filter(Boolean).join(" · ")),
+    { label: "판매 방식", value: SALE_METHOD_LABEL[saleMethod ?? "SHOWROOM"] },
   ]
+}
 
-  // 5 진행 일정(예정) — 간격은 직접 정한 값만 쓰고 아니면 기본값(파트너센터 `scheduleValue`)
-  const beforeOpen = (n: number) =>
-    start ? `${mmdd(start.subtract(n, "day"))}까지` : `오픈 ${n}일 전까지`
-  const sampleDays =
-    (schedule.sampleOffsetCustom ? schedule.sampleOffsetDays : undefined) ??
-    SCHEDULE_DEFAULTS.sample
-  const draftDays =
-    (schedule.draftCustom ? schedule.draftDaysBefore : undefined) ??
-    SCHEDULE_DEFAULTS.draft
-  const contractDays =
-    (schedule.contractCustom ? schedule.contractDaysBefore : undefined) ??
-    SCHEDULE_DEFAULTS.contract
-  const postTiming = guide.postTiming ?? "OPEN_DAY"
-  const postWhen = !period.type
-    ? null
-    : postTiming === "FREE"
-      ? "공구 기간 안에"
-      : start
-        ? `${mmdd(postTiming === "DAY_BEFORE" ? start.subtract(1, "day") : start)} ${POST_TIMING_LABEL[postTiming]}`
-        : POST_TIMING_LABEL[postTiming]
-  const teaser =
-    guide.teaserStory && guide.teaserStory !== "NONE"
-      ? start
-        ? `예고 스토리 ${mmdd(start.subtract(guide.teaserStory === "TWO_DAYS_BEFORE" ? 2 : 1, "day"))}`
-        : `예고 스토리 ${TEASER_LABEL[guide.teaserStory]}`
-      : null
-  const scheduleRows: InviteRow[] = [
-    ...row("회신", replyText(replyDeadline, replyDays)),
-    ...row(
-      "샘플 발송",
-      sample?.type && sample.type !== "NONE"
-        ? `${sample.type === "AFTER_CONFIRM" ? "계약 뒤" : "회신 뒤"} ${sampleDays}일 안`
-        : null
-    ),
-    ...row("초안 공유", guide.preReview ? beforeOpen(draftDays) : null),
-    { label: "계약", value: beforeOpen(contractDays) },
-    ...row(
-      "콘텐츠 게시",
-      postWhen && (teaser ? `${postWhen} · ${teaser}` : postWhen)
-    ),
-    ...row(
-      "공구",
-      start && end
-        ? `${mmdd(start)} ~ ${mmdd(end)}`
-        : period.type === "DAYS" && days
-          ? `${days}일 · 날짜 협의`
-          : null
-    ),
-    { label: "리워드 지급", value: "공구 종료 후" },
-  ]
-
-  // 6 콘텐츠 가이드
-  const quantity = [
-    guide.feed ? `피드 ${guide.feed}` : null,
-    guide.reels ? `릴스 ${guide.reels}` : null,
-    guide.story ? `스토리 ${guide.story}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ")
-  const contentGuideRows: InviteRow[] = [
-    { label: "수량", value: quantity || "—" },
-    ...row(
-      "게시 유지",
-      guide.postRetentionDays
-        ? `공구 종료 후 ${guide.postRetentionDays}일`
-        : null
-    ),
-    ...row("강조할 점", guide.highlights),
-    ...row("꼭 넣을 것", guide.mustInclude),
-    {
-      label: "구매 링크",
-      value: "스토리 링크 스티커 · 프로필 링크에 쇼룸 링크",
-    },
-    ...row(
-      "초안 수정",
-      guide.preReview
-        ? guide.revisionCount
-          ? `초안 확인 뒤 수정 요청 ${guide.revisionCount}회`
-          : "초안 확인 뒤 수정 요청"
-        : null
-    ),
-    ...row("피할 표현", guide.avoidExpressions),
-    {
-      label: "가격 공개",
-      value: PRICE_DISCLOSURE_LABEL[guide.priceDisclosure ?? "ALLOWED"],
-    },
-    ...row(
-      "2차 활용",
-      guide.secondaryUse
-        ? guide.secondaryUseMonths
-          ? `${guide.secondaryUseMonths}개월`
-          : "브랜드 채널 · 광고 · 상세페이지"
-        : null
-    ),
-  ]
-
-  // 7 배송
-  const shipping = snapshot.shipping
-  const shippingRows: InviteRow[] = [
+function shippingRowsOf(
+  shipping: ProposalSnapshotDto["shipping"]
+): InviteRow[] {
+  return [
     { label: "배송비", value: shippingFeeLabel(shipping) },
     ...row(
       "발송 기한",
@@ -273,85 +137,83 @@ function buildRows(
       shipping?.preparedQuantity ? `${num(shipping.preparedQuantity)}개` : null
     ),
   ]
-
-  return { conditionRows, scheduleRows, contentGuideRows, shippingRows }
 }
 
-/** 조회 응답 → 화면 값. 닫힌 링크(CLOSED)는 null — I7 */
-export function inviteFromDto(
-  code: string,
-  dto: ProposalInviteViewDto
-): InviteDetail | null {
-  if (dto.state === "CLOSED" || !dto.brand || !dto.proposal || !dto.kind) {
+function answerOf(dto: ProposalInviteViewDto): InviteAnswer | null {
+  // CONTACT_LEFT(연락처로 수락)는 연락처 화면을 열 때 함께 붙인다 — 지금은 이 화면에서 연락처를 받지 않는다
+  if (dto.viewerState === "NONE" || dto.viewerState === "CONTACT_LEFT") {
     return null
   }
-  const snapshot = dto.proposal
-  const replyDeadline = dto.replyDeadlineAt
-    ? parseServerDateTime(dto.replyDeadlineAt).format("YYYY-MM-DD")
-    : null
-  const replyDays = dto.replyDays ?? snapshot.replyDays ?? null
-  const items = snapshot.items ?? []
-
   return {
-    code,
-    linkKind: dto.kind,
-    status: dto.state === "CLAIMED_BY_OTHER" ? "TAKEN" : "OPEN",
-    canDecline: dto.canDecline,
-    canApply: dto.canApply,
-    replyDeadline,
-    replyDays,
-    title: snapshot.title ?? "",
-    brand: { name: dto.brand.name, profileImageUrl: dto.brand.logoUrl },
-    brandIntro: snapshot.brand?.intro ?? "",
-    brandIntroRows: [
-      ...row("대표 실적", snapshot.brand?.achievements),
-      ...row("공식 채널", snapshot.brand?.siteUrl),
-    ],
-    productIntros: items
-      .map(item => ({
-        name: item.name ?? "",
-        imageUrl: item.thumbnailUrl ?? null,
-        points: (item.features ?? []).filter(line => line.trim()),
-      }))
-      .filter(item => item.points.length > 0),
-    productPrices: items.map(item => {
-      const options = item.options ?? []
-      const names =
-        options.length <= 1 && options.every(option => !option.name)
-          ? []
-          : options.map(option => option.name ?? "")
-      return {
-        name: item.name ?? "",
-        imageUrl: item.thumbnailUrl ?? null,
-        composition: optionSummary(names),
-        listPrice: item.regularPrice ?? null,
-        groupBuyPrice: item.groupBuyPrice ?? null,
-        variesByOption: item.optionPricesDiffer === true,
-        rewardRate:
-          item.rewardRate === undefined ? null : Number(item.rewardRate),
-        unitReward: item.unitReward ?? null,
-      }
-    }),
-    priceRows: [
-      { label: "가격 조건", value: "공구 기간 최저가" },
-      ...row("소비자 혜택", snapshot.consumerBenefit),
-    ],
-    ...buildRows(snapshot, replyDeadline, replyDays),
-    note: snapshot.note ?? null,
+    kind: dto.viewerState,
+    date: dto.answeredAt
+      ? parseServerDateTime(dto.answeredAt).format("MM.DD")
+      : null,
+    threadId: dto.threadId,
   }
 }
 
-/** 머리 · 요약 카드 「12.29까지 회신」 · 공용 링크 「받은 날부터 14일 안에 회신」 */
-export function inviteReplyHeadline(invite: InviteDetail): string | null {
-  if (invite.replyDeadline) return `${mmdd(invite.replyDeadline)}까지 회신`
-  if (invite.replyDays) return `받은 날부터 ${invite.replyDays}일 안에 회신`
-  return null
+/** 조회 응답 → 화면 값 */
+export function inviteFromDto(dto: ProposalInviteViewDto): InviteView {
+  if (dto.state === "NOT_FOUND" || !dto.brand) return { state: "notFound" }
+  const head: InviteHead = {
+    title: dto.proposalName ?? "",
+    brand: { name: dto.brand.name, profileImageUrl: dto.brand.logoUrl },
+    replyDeadline: dto.replyDeadlineAt
+      ? parseServerDateTime(dto.replyDeadlineAt).format("YYYY-MM-DD")
+      : null,
+    saleMethod: dto.saleMethod,
+    answer: answerOf(dto),
+  }
+  const snapshot = dto.proposal
+  if (dto.state !== "OPEN" || !snapshot) {
+    return { state: "closed", invite: head }
+  }
+
+  return {
+    state: "open",
+    invite: {
+      ...head,
+      brandIntro: snapshot.brand?.intro ?? "",
+      brandIntroRows: [
+        ...row("대표 실적", snapshot.brand?.achievements),
+        ...row(
+          "공식 채널",
+          snapshot.brand?.siteUrl
+            ?.replace(/^https?:\/\//, "")
+            .replace(/\/$/, "")
+        ),
+      ],
+      productPrices: (snapshot.items ?? []).map(item => {
+        const options = item.options ?? []
+        const names =
+          options.length <= 1 && options.every(option => !option.name)
+            ? []
+            : options.map(option => option.name ?? "")
+        return {
+          name: item.name ?? "",
+          imageUrl: item.thumbnailUrl ?? null,
+          introduction: item.introduction?.trim() || null,
+          composition: optionSummary(names),
+          listPrice: item.regularPrice ?? null,
+          groupBuyPrice: item.groupBuyPrice ?? null,
+          variesByOption: item.optionPricesDiffer === true,
+          rewardRate:
+            item.rewardRate === undefined ? null : Number(item.rewardRate),
+          unitReward: item.unitReward ?? null,
+        }
+      }),
+      priceRows: [
+        { label: "가격 조건", value: PRICE_CONDITION },
+        ...row("소비자 혜택", snapshot.consumerBenefit),
+      ],
+      conditionRows: conditionRowsOf(snapshot, head.saleMethod),
+      shippingRows: shippingRowsOf(snapshot.shipping),
+      note: snapshot.note ?? null,
+    },
+  }
 }
 
-/** 회신 기한 날짜(KST · YYYY-MM-DD) → 「12.29」 */
-export const mmddOf = (date: string) => mmdd(date)
-
-/** 요약 카드 「회신 기한」 값 */
-export function inviteReplyValue(invite: InviteDetail): string {
-  return replyText(invite.replyDeadline, invite.replyDays) ?? "—"
-}
+/** 초대 띠 둘째 줄 — 제안서 이름에서 상품만(「수분 크림 60ml 외 2종」) */
+export const productSummaryOf = (invite: InviteHead) =>
+  invite.title.replace(/ 공구 제안$/, "")
