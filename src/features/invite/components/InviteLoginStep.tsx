@@ -22,10 +22,11 @@ import {
   InviteTopBar,
 } from "@/features/invite/components/InviteShell"
 import type { InviteDetail } from "@/features/invite/types/invite"
+import { productSummaryOf } from "@/features/invite/utils/inviteView"
 
 /**
  * I2 로그인 — 01 로그인과 같은 소셜 4종(카카오 → 네이버 → Apple → Google) + 위에 초대 띠.
- * 로그인하지 않은 사람이 [수락]을 누르면 여기로 온다(공구 전용 링크 제안은 연락처 I6으로 간다).
+ * 로그인하지 않은 사람이 [수락]을 누르면 여기로 온다.
  *
  * 로그인 결과를 판정하는 규칙(resolveLoginResult)은 01 로그인과 같고, 결과에 따른 이동만
  * 초대 화면(InvitePage)이 정한다 — 승인 → 바로 수락 I5 / 신청 이력 없음 → I3 / 심사 중 → I4 / 반려 → 01 C 모달.
@@ -93,7 +94,7 @@ export function InviteLoginStep({
       <InviteBanner
         brandName={invite.brand.name}
         brandImageUrl={invite.brand.profileImageUrl}
-        productSummary={invite.productSummary}
+        productSummary={productSummaryOf(invite)}
       />
       <h1 className="mt-3.5 mb-2 text-[20px] leading-[1.38] font-bold tracking-[-0.4px]">
         로그인하고 수락을 마쳐 주세요

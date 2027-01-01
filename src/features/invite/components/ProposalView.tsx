@@ -158,6 +158,12 @@ function ProductRow({
             옵션 {product.options.length}개
           </span>
         )}
+        {/* 상세를 열 수 없으면 상품 소개를 볼 곳이 없어 여기에 둔다 */}
+        {detailId === null && product.intro && (
+          <span className="mt-0.5 block text-[12.5px] leading-[1.65] whitespace-pre-line text-sz-n-600">
+            {product.intro}
+          </span>
+        )}
       </span>
       {detailId !== null && (
         <ChevronRight

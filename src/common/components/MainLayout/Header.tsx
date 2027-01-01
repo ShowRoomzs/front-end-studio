@@ -8,10 +8,12 @@ interface HeaderProps {
   title?: string
   /** 메뉴 아래 화면명 (시안 `.crumb-s`) — 없으면 crumb는 메뉴 라벨 하나로 끝난다 */
   subtitle?: string | null
+  /** 하위 이름을 「메뉴 › 이름」으로 같은 굵기로 잇는다(시안 09 성과 상세) */
+  isCrumbPath?: boolean
+  /** 메뉴와 하위 이름 사이 기호 — 시안 08 게시물만 「›」 */
+  separator?: "/" | "›"
   /** 프로필 칩 이름 — 쇼룸 프로필 조회 전에 쓰는 경량 값 */
   showroomName?: string
-  isSidebarOpen: boolean
-  onToggleSidebar: () => void
   /** 계정 이용 정지(ui-studio-13) — 프로필 칩 활동명 옆 「정지」 */
   isSuspended?: boolean
 }
@@ -27,9 +29,9 @@ export default function Header(props: HeaderProps) {
   const {
     title,
     subtitle,
+    isCrumbPath = false,
+    separator = "/",
     showroomName,
-    isSidebarOpen,
-    onToggleSidebar,
     isSuspended = false,
   } = props
   const [openMenu, setOpenMenu] = useState<"bell" | "profile" | null>(null)
@@ -40,34 +42,14 @@ export default function Header(props: HeaderProps) {
       style={{ height: `${HEADER_HEIGHT}px` }}
     >
       <div className="flex min-w-0 items-center gap-2.5">
-        <button
-          type="button"
-          onClick={onToggleSidebar}
-          className="-ml-2 shrink-0 cursor-pointer rounded-[6px] p-1.5 text-sz-n-500 transition-colors hover:bg-sz-n-100 hover:text-sz-n-700"
-          aria-label={isSidebarOpen ? "사이드바 접기" : "사이드바 펼치기"}
-        >
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M4 6h16M4 12h16M4 18h16"
-            />
-          </svg>
-        </button>
-
         {/* 시안 `.crumb` — 16px/600 */}
         <div className="min-w-0 truncate text-[16px] font-semibold text-sz-n-900">
           {title}
-          {subtitle && (
+          {subtitle && isCrumbPath && ` › ${subtitle}`}
+          {subtitle && !isCrumbPath && (
             // 시안 `.crumb .c-sub` — 12px/400 --n-500 · 「/ 계약서」
             <span className="ml-1.5 text-[12px] font-normal text-sz-n-500">
-              / {subtitle}
+              {separator} {subtitle}
             </span>
           )}
         </div>
@@ -75,7 +57,9 @@ export default function Header(props: HeaderProps) {
 
       {/* 시안 `.sz-tr` — 벨 · 세로선 · 프로필 간격 14px */}
       <div className="relative flex shrink-0 items-center gap-3.5">
+        {/* 시안 03 H1a — 알림 창은 종이 아니라 머리말 오른쪽 끝에 맞춘다 */}
         <NotificationBell
+          className="static"
           open={openMenu === "bell"}
           onOpenChange={open => setOpenMenu(open ? "bell" : null)}
         />

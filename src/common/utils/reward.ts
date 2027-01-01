@@ -40,20 +40,6 @@ export function unitRewardText(item: RewardItem): string | null {
   )
 }
 
-/** 여러 상품을 합친 1개당 리워드의 범위 — 「1,630원 ~ 11,010원」 */
-export function totalUnitRewardText(
-  items: ReadonlyArray<Omit<RewardItem, "myRewardRate">>
-): string | null {
-  return rewardRangeText(
-    items.flatMap(item => {
-      const amounts = (item.options ?? [])
-        .map(option => option.unitReward)
-        .filter(amount => amount != null)
-      return amounts.length > 0 ? amounts : [item.unitReward]
-    })
-  )
-}
-
 /** 리워드율로 서명한 상품인가 */
 export function isRateReward(item: RewardItem): boolean {
   return item.myRewardRate !== null && item.myRewardRate !== undefined

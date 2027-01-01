@@ -149,36 +149,3 @@ export function InviteSummaryCard({
     </div>
   )
 }
-
-/**
- * 시안 `.dim` · `.sheet` — 아래에서 올라오는 창. `onDismiss`가 없으면 안의 버튼으로만 닫힌다.
- */
-export function InviteSheet(props: {
-  title: string
-  onDismiss?: () => void
-  children: ReactNode
-}) {
-  const { title, onDismiss, children } = props
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <div
-        aria-hidden
-        onClick={onDismiss}
-        className="absolute inset-0 bg-[rgba(26,27,31,0.45)]"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onKeyDown={event => {
-          if (event.key === "Escape") onDismiss?.()
-        }}
-        className="relative w-full max-w-[480px] rounded-t-[20px] bg-white px-6 pt-2.5 pb-[calc(24px+env(safe-area-inset-bottom))] [line-height:normal] text-sz-n-900"
-      >
-        <div className="mx-auto mb-3.5 h-[5px] w-9 rounded-[3px] bg-sz-n-300" />
-        <h3 className="mb-1.5 text-[19px] font-bold">{title}</h3>
-        {children}
-      </div>
-    </div>
-  )
-}

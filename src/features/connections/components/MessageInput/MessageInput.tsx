@@ -128,12 +128,15 @@ export default function MessageInput(props: MessageInputProps) {
 
       {(isOverCount || isOverSize) && (
         <div className="flex items-center gap-1.5 pb-2 text-[11px] font-medium text-sz-danger-text">
-          <span>⚠</span>
-          <span>
-            {isOverCount
-              ? `첨부는 최대 ${ATTACHMENT_COUNT_MAX}개까지 보낼 수 있어요`
-              : "최대 500MB를 넘었어요. 일부 파일을 빼거나 나눠서 보내 주세요."}
-          </span>
+          {isOverCount ? (
+            <span>
+              첨부는 최대 <b>{ATTACHMENT_COUNT_MAX}개</b>까지 보낼 수 있어요.
+            </span>
+          ) : (
+            <span>
+              최대 500MB를 넘었어요. 일부 파일을 빼거나 나눠서 보내 주세요.
+            </span>
+          )}
         </div>
       )}
 

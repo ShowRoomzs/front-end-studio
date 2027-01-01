@@ -185,7 +185,9 @@ export const postService = {
   createPost: async (request: SavePostRequest) => {
     const { data } = await apiInstance.post<PostIdResponse>(
       "/creator/posts",
-      request
+      request,
+      // 실패는 화면이 「무엇이 · 쓴 내용은 남았는지」까지 알린다(notifySaveFailure)
+      { suppressErrorToast: true }
     )
     return data
   },
@@ -199,7 +201,8 @@ export const postService = {
   updatePost: async (postId: number, request: SavePostRequest) => {
     const { data } = await apiInstance.put<PostIdResponse>(
       `/creator/posts/${postId}`,
-      request
+      request,
+      { suppressErrorToast: true }
     )
     return data
   },

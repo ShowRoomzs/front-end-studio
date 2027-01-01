@@ -400,6 +400,8 @@ export function StudioPanel(props: {
             <SuspendedTooltip
               key="accept"
               active={acceptBlocked}
+              // 아래에 두면 [연장 거절]을 가린다(시안 13 S4a)
+              placement="left"
               className="flex w-full"
             >
               <Button

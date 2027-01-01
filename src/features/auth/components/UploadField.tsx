@@ -95,7 +95,7 @@ export function UploadField({
         className={cn(
           "flex items-center justify-between gap-3 rounded-[8px] border p-3.5",
           error
-            ? "border-solid border-sz-danger-text bg-sz-danger-bg"
+            ? "border-dashed border-sz-danger-text bg-sz-danger-bg"
             : uploaded
               ? "border-solid border-sz-n-300 bg-white"
               : "border-dashed border-sz-n-300 bg-sz-n-50"

@@ -94,7 +94,7 @@ function SignBox(props: {
           "text-[11px] not-italic",
           tone === "done" && "font-semibold text-sz-success-text",
           tone === "me" && "font-semibold text-sz-accent-600",
-          tone === "idle" && "text-sz-n-500"
+          tone === "idle" && "text-sz-n-900"
         )}
       >
         {state}
@@ -528,14 +528,10 @@ export default function ContractPanel(props: ContractPanelProps) {
             </Button>
           )}
           {view === "conclusionPending" && (
-            <Button
-              type="button"
-              variant="outline"
-              className="h-[34px] w-full"
-              disabled
-            >
+            // 시안 `.ck-dis` — 누를 것이 없어 버튼이 아니라 글자다
+            <span className="mt-0.5 text-center text-[11px] text-sz-n-400">
               계약서 PDF · 성립 처리 시 발급
-            </Button>
+            </span>
           )}
           {permissions.canDecline && (
             <PanelQuietAction onClick={onDecline}>
@@ -553,12 +549,9 @@ export default function ContractPanel(props: ContractPanelProps) {
             groupBuyOpenedAt: groupBuy?.openedAt,
           }),
           detail.signature,
-          myName === "나" ? undefined : myName,
           { status: detail.status, closure: detail.closure }
         ).map(item => ({
-          label: item.processorName
-            ? `${item.label} · ${item.processorName}`
-            : item.label,
+          label: item.label,
           at: item.processedAt ? formatMonthDayTime(item.processedAt) : "—",
         }))}
       />

@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils"
-import type { ReactNode } from "react"
+import { createContext, useContext, type ReactNode } from "react"
 
 /*
   K3 상세 레이아웃 — DS v1.4 「3. 상세 화면 — 왼쪽 카드 + 오른쪽 고정 패널」.
@@ -38,15 +38,20 @@ import type { ReactNode } from "react"
   ```
 */
 
+/** 라벨 · 값 행 크기 — 06 계약은 12px(sm) · 07 공구는 13px(md) */
+const RowSizeContext = createContext<"sm" | "md">("sm")
+
 /** 왼쪽 카드 열 + 오른쪽 고정 패널(320 · 이슈 300) · 간격 16 */
 export function DetailLayout(props: {
   children: ReactNode
   panel: ReactNode
   /** 이슈 스레드는 300 */
   panelWidth?: 320 | 300
+  /** 왼쪽 카드 라벨 · 값 행 크기 — 기본 12px(06) · `md` 13px(07 `.ck-r`) */
+  rowSize?: "sm" | "md"
   className?: string
 }) {
-  const { children, panel, panelWidth = 320, className } = props
+  const { children, panel, panelWidth = 320, rowSize = "sm", className } = props
   return (
     <div
       className={cn(
@@ -57,7 +62,9 @@ export function DetailLayout(props: {
         className
       )}
     >
-      <div className="flex min-w-0 flex-col gap-3">{children}</div>
+      <RowSizeContext value={rowSize}>
+        <div className="flex min-w-0 flex-col gap-3">{children}</div>
+      </RowSizeContext>
       {/* 시안 `.ck-side` — 본문이 스크롤돼도 패널은 위에 붙어 있다 */}
       <aside className="sticky top-4 flex min-w-0 flex-col gap-3">
         {panel}
@@ -111,7 +118,7 @@ export function K3Card(props: {
         </div>
       )}
       {conclusion !== undefined && (
-        <p className="m-0 px-5 pt-1.5 text-[15px] font-semibold leading-[1.5] text-sz-n-900">
+        <p className="m-0 px-5 pt-3 text-[15px] font-semibold leading-[1.45] text-sz-n-900">
           {conclusion}
         </p>
       )}
@@ -145,8 +152,15 @@ export function K3Foot({ children }: { children: ReactNode }) {
 
 /** 라벨 · 값 행 묶음(시안 `.ck-g` · `.ck-gt`) — 묶음 제목은 11/600 회색 */
 export function K3Group(props: { title?: ReactNode; children: ReactNode }) {
+  const md = useContext(RowSizeContext) === "md"
   return (
-    <div className="border-t border-sz-n-100 py-2 first:border-t-0">
+    <div
+      className={cn(
+        "border-t border-sz-n-100",
+        // 07 — 카드 제목과 행 사이에도 가는 줄이 있다
+        md ? "pb-2 pt-1" : "py-2 first:border-t-0"
+      )}
+    >
       {props.title !== undefined && (
         <div className="px-[18px] pb-0.5 pt-2.5 text-[11px] font-semibold tracking-[.2px] text-sz-n-500">
           {props.title}
@@ -169,9 +183,15 @@ export function K3Row(props: {
   tip?: string
 }) {
   const { label, children, sub, tip } = props
+  const md = useContext(RowSizeContext) === "md"
   return (
-    <div className="grid grid-cols-[140px_minmax(0,1fr)_20px] items-start gap-3 px-[18px] py-[9px] text-[12px]">
-      <span className="text-sz-n-500">{label}</span>
+    <div
+      className={cn(
+        "grid grid-cols-[140px_minmax(0,1fr)_20px] items-start gap-3 py-[9px]",
+        md ? "px-5 text-[13px]" : "px-[18px] text-[12px]"
+      )}
+    >
+      <span className={md ? "text-sz-n-600" : "text-sz-n-500"}>{label}</span>
       <span className="font-medium tabular-nums text-sz-n-900">
         {children}
         {sub !== undefined && (
@@ -245,13 +265,27 @@ export function DueBadge(props: {
   )
 }
 
-/** 상태 문장(시안 `.ck-st`) — (D-N 배지) · 문장 16/600 · 보조 12 회색 */
+/**
+ * 상태 문장(시안 `.ck-st`) — (D-N 배지) · 문장 16/600 · 보조 12 회색.
+ * `size="sm"`는 09 성과 `.rp .st`(13/600 · 배지 없음).
+ */
 export function PanelStatus(props: {
   title: ReactNode
   sub?: ReactNode
   due?: ReactNode
+  size?: "md" | "sm"
 }) {
-  const { title, sub, due } = props
+  const { title, sub, due, size = "md" } = props
+  if (size === "sm") {
+    return (
+      <div className="text-[12px] leading-[1.5] text-sz-n-600">
+        <b className="mb-0.5 block text-[13px] font-semibold leading-[1.6] text-sz-n-900">
+          {title}
+        </b>
+        {sub}
+      </div>
+    )
+  }
   return (
     <div className="flex flex-col items-start gap-1">
       {due}
@@ -265,21 +299,26 @@ export function PanelStatus(props: {
   )
 }
 
-/** 핵심 금액(패널) — 라벨 11 · 금액 22/600 인디고 · 보조 한 줄 */
+/**
+ * 핵심 금액(시안 10 `.amt` · 09 `.rp .big`) — 라벨 12 · 금액 24/700 검정 · 아래 내역 줄.
+ * 10은 위에 가는 줄이 있고 09는 없다(`divider={false}`).
+ */
 export function PanelAmount(props: {
   label: ReactNode
   amount: ReactNode
   sub?: ReactNode
+  divider?: boolean
 }) {
+  const { label, amount, sub, divider = true } = props
   return (
-    <div className="mt-3.5 rounded-[6px] border border-sz-accent-100 bg-sz-accent-50 px-4 py-3.5">
-      <div className="text-[11px] text-sz-n-600">{props.label}</div>
-      <div className="mt-0.5 text-[22px] font-semibold leading-[1.3] tabular-nums text-sz-accent-600">
-        {props.amount}
+    <div className={divider ? "mt-3.5 border-t border-sz-n-100 pt-3" : "mt-3"}>
+      <div className="text-[12px] text-sz-n-600">{label}</div>
+      <div className="mb-1 mt-0.5 text-[24px] font-bold leading-[1.6] tabular-nums text-sz-n-900">
+        {amount}
       </div>
-      {props.sub !== undefined && (
-        <div className="mt-1 text-[11px] leading-[1.6] text-sz-n-600 [&_b]:text-sz-n-900">
-          {props.sub}
+      {sub !== undefined && (
+        <div className="text-[12px] leading-[1.6] text-sz-n-600 [&_b]:text-sz-n-900">
+          {sub}
         </div>
       )}
     </div>
@@ -305,7 +344,7 @@ export function PanelSteps(props: {
           aria-current={step.state === "current" ? "step" : undefined}
           className={cn(
             "relative flex justify-between py-1 pl-5 text-[12px] text-sz-n-500",
-            "before:absolute before:left-0.5 before:top-2.5 before:size-[9px] before:rounded-full before:border-[1.5px] before:border-sz-n-300 before:bg-white",
+            "before:absolute before:left-0.5 before:top-2.5 before:size-3 before:rounded-full before:border-[1.5px] before:border-sz-n-300 before:bg-white",
             step.state === "done" &&
               "text-sz-n-700 before:border-sz-success-text before:bg-sz-success-text",
             step.state === "current" &&
@@ -324,7 +363,9 @@ export function PanelSteps(props: {
             <span
               className={cn(
                 "text-[11px]",
-                step.state === "warning" ? "font-semibold" : "font-normal"
+                step.state === "warning" || step.state === "current"
+                  ? "font-semibold"
+                  : "font-normal"
               )}
             >
               {step.meta}
@@ -389,7 +430,7 @@ export function PanelHistory(props: {
       <div className="pb-2 text-[11px] font-semibold tracking-[.2px] text-sz-n-500">
         {title}
       </div>
-      <ul className="m-0 list-none p-0">
+      <ul className="mx-0 mb-0 mt-2 list-none p-0">
         {items.map((item, index) => (
           <li
             key={index}

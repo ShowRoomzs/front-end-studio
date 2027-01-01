@@ -10,6 +10,8 @@ type FormFieldProps = {
   showError?: boolean
   /** 컨트롤 아래 도움말 (시안 `.help`) */
   help?: string
+  /** 에러가 나도 도움말을 에러 아래에 남긴다(시안 02 E 주민등록번호) */
+  keepHelp?: boolean
   children: ReactNode
 }
 
@@ -20,6 +22,7 @@ export function FormField({
   error,
   showError = true,
   help,
+  keepHelp = false,
   children,
 }: FormFieldProps) {
   const visible = showError && !!error
@@ -43,6 +46,11 @@ export function FormField({
           className="mt-1.5 text-[12px] leading-[1.6] break-keep text-sz-danger-text group-data-mobile/auth:text-[12.5px] group-data-mobile/auth:tracking-[-0.1px]"
         >
           {error}
+        </p>
+      )}
+      {help && visible && keepHelp && (
+        <p className="mt-1.5 text-[12px] leading-[1.6] break-keep text-sz-n-500">
+          {help}
         </p>
       )}
     </div>

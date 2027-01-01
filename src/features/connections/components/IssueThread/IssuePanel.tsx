@@ -281,7 +281,7 @@ export default function IssuePanel(props: IssuePanelProps) {
           <div className="pt-4 pb-2 text-[11px] font-semibold tracking-[.2px] text-sz-n-500">
             이력
           </div>
-          <ul className="m-0 list-none p-0">
+          <ul className="m-0 mt-2 list-none p-0">
             {history.map((item, index) => (
               <li
                 key={index}

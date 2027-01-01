@@ -84,8 +84,7 @@ export const SUSPENSION_REASON_OPTIONS: Array<{
 
 /** 제17조① 호수 — 시안 B13 「중단 사유」 */
 export const SUSPENSION_CLAUSE_TEXT: Record<string, string> = {
-  ART17_1_LAW:
-    "관련 법령 위반 또는 위반 우려가 명백한 경우(화장품법 · 표시광고법 · 전자상거래법)",
+  ART17_1_LAW: "법령 위반 우려",
   ART17_2_IP_DEFECT: "지식재산권 침해 또는 상품의 중대한 하자·위해성",
   ART17_3_BREACH: "게시물 무단 변경 · 공급불능 · 중대 의무 불이행",
   ART17_4_DISPUTE: "분쟁 심화로 거래 이행 불가 · 플랫폼 신용·명예 훼손",

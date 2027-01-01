@@ -1,6 +1,7 @@
 import { apiInstance } from "@/common/lib/apiInstance"
 import { seenSnapshot } from "@/common/utils/proposalUpdate"
 import type { BaseParams, PageResponse } from "@/common/types/page"
+import type { SaleMethod } from "@/common/utils/proposalContent"
 
 /**
  * 연결 요청 1건의 상태 — 백엔드 `ConnectionRequestStatus`(61 설계서 1-2).
@@ -28,8 +29,8 @@ export interface ConnectionRequestItem {
      */
     available: boolean
   }
-  /** 붙은 제안서 제목 — 없으면 null(미리보기 「연결 요청이 왔어요」) */
-  proposalTitle: string | null
+  /** 붙은 제안서 이름 — 없으면 null(미리보기 「연결 요청이 왔어요」) */
+  proposalName: string | null
   requestedAt: string
   /** 회신 기한 — 제안서가 붙었을 때만 */
   replyDeadlineAt: string | null
@@ -67,13 +68,10 @@ export interface ConnectionRequestDetail {
   /** 붙은 제안서 요약 — 없으면 null. 문서는 `GET /v1/creator/proposal-sends/{sendId}` */
   proposal: {
     sendId: number
-    title: string
+    name: string
     productCount: number
-    /** DATES(날짜 지정) · DAYS(일수만) */
-    periodType: string
-    periodStart: string | null
-    periodEnd: string | null
     periodText: string | null
+    saleMethod: SaleMethod
   } | null
   /** 수락해 연결된 대화방 id */
   threadId: number | null

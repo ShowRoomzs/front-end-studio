@@ -1,7 +1,9 @@
-import { DS_SELECT_CLASS } from "@/common/styles/formControls"
+import {
+  SELECT_SM_CHEVRON_STYLE,
+  SELECT_SM_CLASS,
+} from "@/common/styles/formControls"
 import { usePaginationInfo } from "@/common/hooks/usePaginationInfo"
 import { useParams } from "@/common/hooks/useParams"
-import { SELECT_CHEVRON_STYLE } from "@/features/contracts/constants/params"
 import {
   GroupBuyEmptyState,
   GroupBuyStatusTabs,
@@ -27,8 +29,6 @@ import type {
 import { useCallback } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import GuideButton from "@/features/guide/components/GuideButton"
-
-const SELECT_SM_CLASS = DS_SELECT_CLASS
 
 /**
  * A1·A2 — 공구 목록(쇼룸 스튜디오). 공구는 계약 체결 시 자동 생성되어 [+ 공구 생성]이 없다.
@@ -130,7 +130,7 @@ export default function GroupBuyListPage() {
                     page: 1,
                   })
                 }
-                style={SELECT_CHEVRON_STYLE}
+                style={SELECT_SM_CHEVRON_STYLE}
                 className={SELECT_SM_CLASS}
               >
                 {GROUP_BUY_SORT_OPTIONS.map(option => (
@@ -145,7 +145,7 @@ export default function GroupBuyListPage() {
                 onChange={event =>
                   updateParams({ size: Number(event.target.value), page: 1 })
                 }
-                style={SELECT_CHEVRON_STYLE}
+                style={SELECT_SM_CHEVRON_STYLE}
                 className={SELECT_SM_CLASS}
               >
                 {GROUP_BUY_PAGE_SIZES.map(size => (

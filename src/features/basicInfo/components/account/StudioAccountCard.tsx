@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import { useState } from "react"
 import { Link } from "react-router-dom"
 
@@ -135,7 +136,7 @@ export default function StudioAccountCard(props: { account: AccountResponse }) {
             <b className="mb-0.5 block text-[11px] font-medium text-sz-n-500">
               반려 사유 · 운영팀
             </b>
-            {rejection.note ?? rejection.reasonLabel}
+            {rejection.note ?? statusText(rejection.reasonLabel)}
           </div>
         </>
       )
@@ -203,7 +204,8 @@ export default function StudioAccountCard(props: { account: AccountResponse }) {
         </div>
       </Field>
 
-      <div className="mt-4 border-t border-sz-n-100 pt-4">
+      {/* 시안 `.sec` — 구분선은 카드 끝에서 끝까지 */}
+      <div className="-mx-[18px] mt-[18px] border-t border-sz-n-200 px-[18px] pt-[18px]">
         {renderSection()}
       </div>
 

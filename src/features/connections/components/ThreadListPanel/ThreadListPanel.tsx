@@ -67,7 +67,6 @@ interface RowProps {
   name: ReactNode
   time: string
   preview: ReactNode
-  previewClassName?: string
   unread?: number
   isActive?: boolean
   onClick?: () => void
@@ -80,7 +79,6 @@ function Row(props: RowProps) {
     name,
     time,
     preview,
-    previewClassName,
     unread = 0,
     isActive = false,
     onClick,
@@ -94,12 +92,7 @@ function Row(props: RowProps) {
         <span className="shrink-0 text-[11px] text-sz-n-400">{time}</span>
       </div>
       <div className="mt-[3px] flex items-center justify-between gap-2">
-        <span
-          className={cn(
-            "min-w-0 flex-1 truncate text-[12px] text-sz-n-500",
-            previewClassName
-          )}
-        >
+        <span className="min-w-0 flex-1 truncate text-[12px] text-sz-n-500">
           {preview}
         </span>
         <UnreadBadge count={unread} />
@@ -131,7 +124,7 @@ function Row(props: RowProps) {
   )
 }
 
-/** 요청 줄 미리보기 — 대기 줄은 붙은 제안서 제목(없으면 「연결 요청이 왔어요」), 처리함은 결과 */
+/** 요청 줄 미리보기 — 대기 줄은 「제안서 · {이름}」(없으면 「연결 요청이 왔어요」), 처리함은 결과 */
 const REQUEST_STATUS_TEXT: Record<ConnectionRequestItem["status"], string> = {
   PENDING: "연결 요청이 왔어요",
   ACCEPTED: "수락함",
@@ -141,8 +134,8 @@ const REQUEST_STATUS_TEXT: Record<ConnectionRequestItem["status"], string> = {
 }
 
 const requestPreview = (request: ConnectionRequestItem) =>
-  request.status === "PENDING" && request.proposalTitle
-    ? request.proposalTitle
+  request.status === "PENDING" && request.proposalName
+    ? `제안서 · ${request.proposalName}`
     : REQUEST_STATUS_TEXT[request.status]
 
 /**
@@ -172,11 +165,8 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
   const isConnected = activeTab === "connected"
   const operatorThreads = threads.filter(thread => thread.operatorChannel)
   const brandThreads = threads.filter(thread => !thread.operatorChannel)
-  const brandCount = new Set(
-    brandThreads
-      .filter(thread => thread.kind === "CONNECTION")
-      .map(thread => thread.counterpartName)
-  ).size
+  // 아래에 보이는 줄 수 그대로 — 이슈도 한 줄로 센다(시안 05 T1)
+  const brandCount = brandThreads.length
   const hasRequests = pendingRequests.length + resolvedRequests.length > 0
 
   const renderThread = (thread: ThreadListItem) => {
@@ -222,11 +212,8 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
         />
       }
       name={request.brand.name}
-      time={formatListTime(request.requestedAt)}
+      time={formatListTime(request.closedAt ?? request.requestedAt)}
       preview={requestPreview(request)}
-      previewClassName={
-        request.status === "ACCEPTED" ? "text-sz-success-text" : undefined
-      }
       isActive={request.requestId === selectedRequestId}
       onClick={() => onSelectRequest(request.requestId)}
     />
@@ -239,6 +226,7 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
           value={keyword}
           onChange={event => onKeywordChange(event.target.value)}
           placeholder="브랜드명 검색"
+          className="h-9 px-3"
         />
 
         {/* 세그먼트 탭(시안 04 A1 ② `.cs-tabs`) — 요청함 옆은 파란 숫자만(③) */}
@@ -298,16 +286,10 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
                 {brandThreads.map(renderThread)}
               </>
             ) : (
-              <div className="mt-1.5 border-t border-sz-n-100 p-3.5 text-center text-[12px] leading-[1.7] text-sz-n-400">
-                {keyword.trim() ? (
-                  "검색한 브랜드가 없어요"
-                ) : (
-                  <>
-                    연결된 브랜드가 없어요
-                    <br />
-                    브랜드가 요청하면 요청함에 표시돼요
-                  </>
-                )}
+              <div className="mt-1.5 border-t border-sz-n-100 p-3.5 text-center text-[12px] leading-[1.7] text-sz-n-500">
+                {keyword.trim()
+                  ? "검색한 브랜드가 없어요"
+                  : "연결된 브랜드가 없어요"}
               </div>
             )}
           </>
@@ -332,7 +314,7 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
         )}
 
         {!isLoading && !isConnected && !hasRequests && (
-          <div className="px-5 py-10 text-center text-[12px] text-sz-n-400">
+          <div className="flex h-full items-center justify-center px-5 py-10 text-center text-[12px] text-sz-n-400">
             받은 요청이 없어요
           </div>
         )}

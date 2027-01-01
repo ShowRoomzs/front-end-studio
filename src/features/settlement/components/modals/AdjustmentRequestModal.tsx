@@ -10,7 +10,6 @@ import {
   MHint,
   MLabel,
   MTextarea,
-  MWarn,
 } from "@/features/groupBuy/components/shared/GbParts"
 import {
   B,
@@ -112,6 +111,7 @@ export default function AdjustmentRequestModal(props: {
   return (
     <GbModal
       title="정산 조정을 요청할까요?"
+      titleSize="lg"
       onClose={onClose}
       footer={
         <>
@@ -132,7 +132,8 @@ export default function AdjustmentRequestModal(props: {
         </>
       }
     >
-      <MWarn>
+      {/* 시안 `.mbox` */}
+      <div className="rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-2.5 leading-[1.6]">
         {detail.settlement.groupBuyTitle} · {detail.settlement.brandName}
         <br />
         계약 리워드 <B className="text-sz-n-900">
@@ -141,25 +142,32 @@ export default function AdjustmentRequestModal(props: {
         · 확인 기간{" "}
         <B className="text-sz-n-900">{formatMonthDayTime(reviewEndsAt)}</B>
         까지
-      </MWarn>
+      </div>
 
       <MLabel required>조정할 리워드 금액</MLabel>
-      <input
-        className={cn(
-          INPUT_CLASS,
-          "w-full text-right tabular-nums",
-          fieldErrors.amount && INPUT_ERROR_CLASS
+      <div className="relative">
+        <input
+          className={cn(
+            INPUT_CLASS,
+            "h-9 w-full pr-[21px] text-right tabular-nums",
+            fieldErrors.amount && INPUT_ERROR_CLASS
+          )}
+          inputMode="numeric"
+          value={amountText}
+          onChange={event => {
+            setAmountText(formatAmountInput(event.target.value))
+            if (fieldErrors.amount) onEditField("amount")
+          }}
+          aria-label="조정할 리워드 금액(원)"
+          aria-required
+          aria-invalid={!!fieldErrors.amount}
+        />
+        {amountText && (
+          <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-[13px] text-sz-n-900">
+            원
+          </span>
         )}
-        inputMode="numeric"
-        value={amountText}
-        onChange={event => {
-          setAmountText(formatAmountInput(event.target.value))
-          if (fieldErrors.amount) onEditField("amount")
-        }}
-        aria-label="조정할 리워드 금액"
-        aria-required
-        aria-invalid={!!fieldErrors.amount}
-      />
+      </div>
       {/* 상한(브랜드 수취액) 안내는 두지 않는다(rev.5 ②) — 범위 밖이면 버튼만 비활성 */}
       {fieldErrors.amount && (
         <div role="alert" className="mt-[5px] text-[11px] text-sz-danger-text">
@@ -172,7 +180,6 @@ export default function AdjustmentRequestModal(props: {
           {/* 현금영수증은 부가세 구분 없이 리워드 전액이라 나눌 줄이 없다 */}
           {evidence === "CASH_RECEIPT" ? null : evidence === "TAX_INVOICE" ? (
             <MRow
-              kind="sub"
               label={`부가세 ${formatRatio(detail.breakdown.creatorVatRate)} · ${
                 vatInclusive ? "리워드에 포함" : "세금계산서 별도"
               } · 자동 계산`}
@@ -185,7 +192,6 @@ export default function AdjustmentRequestModal(props: {
             </MRow>
           ) : (
             <MRow
-              kind="sub"
               label={`원천징수 ${formatRatio(
                 detail.breakdown.withholdingIncomeRate +
                   detail.breakdown.withholdingLocalRate
@@ -197,7 +203,7 @@ export default function AdjustmentRequestModal(props: {
           <MRow kind="tot" label="요청 시 실지급액">
             {computed ? formatWon(computed.creatorNetAmount) : dash}
           </MRow>
-          <MRow kind="sub" label="지금 실지급액 대비">
+          <MRow label="지금 실지급액 대비">
             {computed && original
               ? formatSignedWon(
                   computed.creatorNetAmount - original.creatorNetAmount

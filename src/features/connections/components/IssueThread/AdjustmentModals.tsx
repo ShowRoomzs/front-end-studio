@@ -10,7 +10,7 @@ import type {
   AdjustmentProposal,
   AdjustmentView,
 } from "@/features/connections/services/adjustmentService"
-import { formatDeadline, formatWon } from "@/features/connections/utils/format"
+import { formatMonthDay, formatWon } from "@/features/connections/utils/format"
 import Btn from "@/features/contracts/components/shared/Btn"
 import { INPUT_CLASS } from "@/features/contracts/components/shared/styles"
 import { cn } from "@/lib/utils"
@@ -23,41 +23,18 @@ const REASON_MAX = 1000
 /** 시안 `.mdl-tgt` — 무엇에 대한 결정인지 먼저 보여 주는 회색 상자 */
 function Target(props: { children: ReactNode }) {
   return (
-    <div className="mb-3.5 rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-[9px] text-[11px] leading-[1.7] text-sz-n-600 [&_b]:text-sz-n-900">
+    <div className="rounded-[6px] bg-sz-n-50 px-3 py-2.5 text-[12px] leading-[1.6] text-sz-n-700 [&_b]:text-sz-n-900">
       {props.children}
     </div>
   )
 }
 
-/** 시안 `.mdl-p` */
-function Para(props: { children: ReactNode; className?: string }) {
+/** 시안 `.mli` — 결과를 한 줄씩 */
+function Results(props: { children: ReactNode }) {
   return (
-    <p
-      className={cn(
-        "m-0 text-[12px] leading-[1.7] text-sz-n-700 [&_b]:text-sz-n-900",
-        props.className
-      )}
-    >
+    <ul className="mt-3 mb-0 list-disc pl-[18px] text-[12px] leading-[1.8] text-sz-n-700 [&_b]:text-sz-n-900">
       {props.children}
-    </p>
-  )
-}
-
-/** 「글로우 크림 앵콜 공구 · 원래 리워드 X」 / 「상대 요청 Y · 합의 기한 Z」 */
-function DecisionTarget(props: {
-  view: AdjustmentView
-  proposal: AdjustmentProposal
-}) {
-  const { view, proposal } = props
-  return (
-    <Target>
-      {view.groupBuy.title} · 원래 리워드{" "}
-      <b>{formatWon(view.originalRewardAmount)}</b>
-      <br />
-      상대 {proposalNoun(proposal.seq)}{" "}
-      <b>{formatWon(proposal.rewardAmount)}</b> · 합의 기한{" "}
-      <b>{formatDeadline(view.deadlineAt)}</b>
-    </Target>
+    </ul>
   )
 }
 
@@ -95,7 +72,7 @@ export function CounterModal(props: {
       bodyClassName="p-5"
       footer={
         <>
-          <Btn variant="secondary" onClick={onClose}>
+          <Btn variant="ghost" onClick={onClose}>
             닫기
           </Btn>
           <Btn
@@ -109,38 +86,57 @@ export function CounterModal(props: {
         </>
       }
     >
-      <DecisionTarget view={view} proposal={proposal} />
+      <Target>
+        {view.groupBuy.title} · 원래 리워드{" "}
+        <b>{formatWon(view.originalRewardAmount)}</b> · {COUNTERPART_LABEL}{" "}
+        {proposalNoun(proposal.seq)} <b>{formatWon(proposal.rewardAmount)}</b> ·
+        합의 기한 <b>{formatMonthDay(view.deadlineAt)}</b>
+      </Target>
+      <div className="h-3.5" aria-hidden />
       <ModalLabel required>제안할 리워드 금액</ModalLabel>
-      <input
-        aria-label="제안할 리워드 금액"
-        inputMode="numeric"
-        autoFocus
-        className={cn(INPUT_CLASS, "w-full text-right tabular-nums")}
-        value={amount === null ? "" : amount.toLocaleString("ko-KR")}
-        onChange={event =>
-          setDigits(
-            event.target.value
-              .replace(/\D/g, "")
-              .replace(/^0+(?=\d)/, "")
-              .slice(0, MAX_DIGITS)
-          )
-        }
-      />
-      <div className="mt-3">
-        <ModalLabel>사유</ModalLabel>
+      {/* 「원」은 글자만 — 10 C1 조정 요청 창과 같은 칸 */}
+      <div className="relative">
+        <input
+          aria-label="제안할 리워드 금액"
+          inputMode="numeric"
+          autoFocus
+          className={cn(
+            INPUT_CLASS,
+            "h-9 w-full pr-[21px] text-right tabular-nums"
+          )}
+          value={amount === null ? "" : amount.toLocaleString("ko-KR")}
+          onChange={event =>
+            setDigits(
+              event.target.value
+                .replace(/\D/g, "")
+                .replace(/^0+(?=\d)/, "")
+                .slice(0, MAX_DIGITS)
+            )
+          }
+        />
+        {amount !== null && (
+          <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-[13px] text-sz-n-900">
+            원
+          </span>
+        )}
+      </div>
+      <div className="mt-3.5">
+        <ModalLabel>
+          사유 <span className="font-normal text-sz-n-400">(선택)</span>
+        </ModalLabel>
         <textarea
           aria-label="사유"
-          className="min-h-[96px] w-full resize-none rounded-[6px] border border-sz-n-300 bg-white px-2.5 py-1.5 text-[13px] leading-[1.6] text-sz-n-900 outline-none placeholder:text-sz-n-400 focus:border-sz-accent-500 focus:ring-[3px] focus:ring-sz-accent-50"
+          className="block min-h-[72px] w-full resize-none rounded-[6px] border border-sz-n-300 bg-white px-2.5 py-2 text-[13px] leading-[1.6] text-sz-n-900 outline-none placeholder:text-sz-n-400 focus:border-sz-accent-500 focus:ring-[3px] focus:ring-sz-accent-50"
           placeholder="제안 금액의 근거를 적어주세요."
           maxLength={REASON_MAX}
           value={reason}
           onChange={event => setReason(event.target.value)}
         />
       </div>
-      <Para className="mt-3">
-        제안하면 <b>{COUNTERPART_LABEL}가 응답할 차례</b>가 돼요. 합의 기한은{" "}
-        <b>늘어나지 않아요</b>.
-      </Para>
+      <p className="mt-2.5 mb-0 text-[11px] text-sz-n-500">
+        제안하면 {COUNTERPART_LABEL}가 답할 차례가 돼요 · 합의 기한은 늘어나지
+        않아요
+      </p>
     </ModalShell>
   )
 }
@@ -166,7 +162,7 @@ export function AcceptModal(props: {
       bodyClassName="p-5"
       footer={
         <>
-          <Btn variant="secondary" onClick={onClose}>
+          <Btn variant="ghost" onClick={onClose}>
             닫기
           </Btn>
           <Btn
@@ -180,24 +176,32 @@ export function AcceptModal(props: {
         </>
       }
     >
-      <DecisionTarget view={view} proposal={proposal} />
-      <Para>
-        동의하면 <b>되돌릴 수 없어요</b>.
-        <br />· 내 리워드가{" "}
-        <b>
-          {formatWon(view.originalRewardAmount)} →{" "}
-          {formatWon(proposal.rewardAmount)}
-        </b>
-        으로 바뀌고 <b>보류가 풀려요</b>
-        <br />· 이슈가 바로 종료되고 같은 사안으로 다시 요청할 수 없어요
-      </Para>
+      <Target>
+        {view.groupBuy.title} · 원래 리워드{" "}
+        <b>{formatWon(view.originalRewardAmount)}</b> → {COUNTERPART_LABEL}{" "}
+        {proposalNoun(proposal.seq)} <b>{formatWon(proposal.rewardAmount)}</b>
+      </Target>
+      <Results>
+        <li>
+          동의하면 <b>되돌릴 수 없어요</b>
+        </li>
+        <li>
+          내 리워드가{" "}
+          <b>
+            {formatWon(view.originalRewardAmount)} →{" "}
+            {formatWon(proposal.rewardAmount)}
+          </b>
+          으로 바뀌고 보류가 풀려요
+        </li>
+        <li>이슈가 바로 종료되고 같은 사안으로 다시 요청할 수 없어요</li>
+      </Results>
     </ModalShell>
   )
 }
 
 /**
  * 시안 C4 — 요청 철회(기-14). 요청한 쪽만 · 상대 응답 전에만 할 수 있다. 입력 없음(확인만).
- * 결과를 먼저 말한다 — 원래 금액으로 바로 확정 · 보류 해제 · 종결 · 같은 사안 재요청 불가 · 지급 예정일 재계산.
+ * 결과를 먼저 말한다 — 원래 금액으로 바로 확정 · 보류 해제 · 종결 · 같은 사안 재요청 불가.
  * 내가 낸 요청을 거두는 것이라 위험색을 쓰지 않는다.
  */
 export function WithdrawModal(props: {
@@ -217,7 +221,7 @@ export function WithdrawModal(props: {
       bodyClassName="p-5"
       footer={
         <>
-          <Btn variant="secondary" onClick={onClose}>
+          <Btn variant="ghost" onClick={onClose}>
             닫기
           </Btn>
           <Btn
@@ -235,17 +239,16 @@ export function WithdrawModal(props: {
         {view.groupBuy.title} · {view.counterpart.name}
         <br />
         원래 리워드 <b>{formatWon(view.originalRewardAmount)}</b> · 내{" "}
-        {proposalNoun(proposal.seq)} <b>{formatWon(proposal.rewardAmount)}</b> ·
-        합의 기한 <b>{formatDeadline(view.deadlineAt)}</b>
+        {proposalNoun(proposal.seq)} <b>{formatWon(proposal.rewardAmount)}</b>
       </Target>
-      <Para>
-        철회하면{" "}
-        <b>원래 금액 {formatWon(view.originalRewardAmount)}으로 바로 확정</b>
-        돼요.
-        <br />· 정산 <b>보류가 풀리고</b> 이슈가 <b>종료</b>돼요
-        <br />· 같은 사안으로 <b>다시 조정을 요청할 수 없어요</b>
-        <br />· 지급 예정일은 확정일 기준으로 다시 계산돼요
-      </Para>
+      <Results>
+        <li>
+          원래 금액 <b>{formatWon(view.originalRewardAmount)}</b>으로 바로
+          확정돼요
+        </li>
+        <li>정산 보류가 풀리고 이슈가 종료돼요</li>
+        <li>같은 사안으로 다시 조정을 요청할 수 없어요</li>
+      </Results>
     </ModalShell>
   )
 }

@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import { Button } from "@/components/ui/button"
 import { SUSPENSION_BANNER_COPY as COPY } from "@/features/home/components/SuspensionBanner/bannerCopy"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
@@ -83,8 +84,10 @@ export default function SuspensionBanner(props: {
       </b>
       <span className="whitespace-nowrap">
         {COPY.reasonLabel}{" "}
-        <b className="font-medium text-sz-n-900">{sanction.reasonLabel}</b> ·{" "}
-        {periodText(sanction)}
+        <b className="font-medium text-sz-n-900">
+          {statusText(sanction.reasonLabel)}
+        </b>{" "}
+        · {periodText(sanction)}
       </span>
       <span className="ml-auto flex flex-none items-center gap-2.5">
         <button

@@ -3,5 +3,3 @@ export const HEADER_HEIGHT = 56
 
 /** 시안 `--pt-sidebar-w:240px` */
 export const SIDEBAR_WIDTH = 240
-
-export const SIDEBAR_STORAGE_KEY = "studio-sidebar-open"

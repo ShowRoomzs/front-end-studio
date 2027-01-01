@@ -1,5 +1,5 @@
 import Btn from "@/features/contracts/components/shared/Btn"
-import { INPUT_CLASS } from "@/features/contracts/components/shared/styles"
+import { SEARCH_INPUT_CLASS } from "@/common/styles/formControls"
 import { cn } from "@/lib/utils"
 
 interface ContractToolbarProps {
@@ -15,7 +15,7 @@ export default function ContractToolbar(props: ContractToolbarProps) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <input
-        className={cn(INPUT_CLASS, "w-[280px]")}
+        className={cn(SEARCH_INPUT_CLASS, "w-[280px]")}
         placeholder="공구명 · 브랜드명 검색"
         value={keyword}
         onChange={event => onKeywordChange(event.target.value)}

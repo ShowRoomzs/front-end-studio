@@ -219,6 +219,10 @@ export default function CropModal(props: {
               max={ZOOM_MAX}
               step={0.01}
               value={crop.zoom}
+              // 시안 `.slider i` — 지나온 만큼 파란 줄
+              style={{
+                background: `linear-gradient(to right, var(--color-sz-accent-500) ${((crop.zoom - 1) / (ZOOM_MAX - 1)) * 100}%, var(--color-sz-n-200) ${((crop.zoom - 1) / (ZOOM_MAX - 1)) * 100}%)`,
+              }}
               onChange={event =>
                 patchCrop(
                   current.id,
@@ -226,7 +230,7 @@ export default function CropModal(props: {
                   crop
                 )
               }
-              className="h-[3px] flex-1 cursor-pointer appearance-none rounded-[2px] bg-sz-n-200 accent-sz-accent-500"
+              className="h-[3px] flex-1 cursor-pointer appearance-none rounded-[2px] [&::-moz-range-thumb]:size-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border [&::-moz-range-thumb]:border-sz-n-300 [&::-moz-range-thumb]:bg-white [&::-webkit-slider-thumb]:size-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-sz-n-300 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_1px_3px_rgba(26,27,31,0.18)]"
             />
             <span className="w-10 shrink-0 text-right text-[11px] text-sz-n-500 tabular-nums">
               {Math.round(crop.zoom * 100)}%

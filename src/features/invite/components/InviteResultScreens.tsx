@@ -14,9 +14,9 @@ import {
   inviteLeadClass,
   inviteTitleClass,
 } from "@/features/invite/styles"
-import type { InviteDetail, InviteHead } from "@/features/invite/types/invite"
+import type { InviteAnswer, InviteHead } from "@/features/invite/types/invite"
 import { withSubjectParticle } from "@/features/invite/utils/formatInvite"
-import { mmddOf } from "@/features/invite/utils/inviteView"
+import { mmddOf, productSummaryOf } from "@/features/invite/utils/inviteView"
 import { cn } from "@/lib/utils"
 
 /** 시안 `.steps` 한 줄 — 끝남(d) · 지금(c) · 앞으로 */
@@ -34,7 +34,7 @@ export function InviteAppliedScreen({
   invite,
   onClose,
 }: {
-  invite: InviteDetail
+  invite: InviteHead
   onClose: () => void
 }) {
   return (
@@ -52,7 +52,7 @@ export function InviteAppliedScreen({
       <InviteBanner
         brandName={invite.brand.name}
         brandImageUrl={invite.brand.profileImageUrl}
-        productSummary={invite.productSummary}
+        productSummary={productSummaryOf(invite)}
       />
       <h1 className={cn(inviteTitleClass, "mt-[22px] text-[22px]")}>
         신청을 마쳤어요
@@ -109,8 +109,9 @@ export function InviteAppliedScreen({
   )
 }
 
-/** 오늘(KST) 「12.16」 — 방금 한 수락 · 거절의 날짜 */
-const todayText = () =>
+/** 거절한 날 · 수락한 날 「12.16」 — 다시 연 링크는 서버가 아는 날, 방금 답했으면 오늘(KST) */
+const answeredDate = (invite: InviteHead, kind: InviteAnswer["kind"]) =>
+  (invite.answer?.kind === kind && invite.answer.date) ||
   parseServerDateTime(new Date().toISOString()).format("MM.DD")
 
 /** I5 · I1b 카드 머리 — 브랜드 */
@@ -134,7 +135,7 @@ function BrandHead({
 
 /** I1b 거절한 뒤 — 회신 기한 안에는 다시 수락할 수 있다. 브랜드에 누가 거절했는지 알리지 않는다 */
 export function InviteDeclinedScreen(props: {
-  invite: InviteDetail
+  invite: InviteHead
   onReview: () => void
 }) {
   const { invite, onReview } = props
@@ -165,7 +166,7 @@ export function InviteDeclinedScreen(props: {
         head={<BrandHead brand={invite.brand} />}
         rows={[
           { label: "제안서", value: invite.title },
-          { label: "거절한 날", value: todayText() },
+          { label: "거절한 날", value: answeredDate(invite, "DECLINED") },
         ]}
       />
     </InviteShell>
@@ -174,7 +175,7 @@ export function InviteDeclinedScreen(props: {
 
 /** I5 입점한 사람의 수락 — 연결까지 한 번에 됐다. 공구 전용 링크 제안은 계약을 하지 않아 계약 안내가 없다 */
 export function InviteAcceptedScreen(props: {
-  invite: InviteDetail
+  invite: InviteHead
   onOpen: () => void
 }) {
   const { invite, onOpen } = props
@@ -199,10 +200,10 @@ export function InviteAcceptedScreen(props: {
         head={<BrandHead brand={invite.brand} sub="연결됨" />}
         rows={[
           { label: "제안서", value: invite.title },
-          { label: "수락한 날", value: todayText() },
+          { label: "수락한 날", value: answeredDate(invite, "ACCEPTED") },
         ]}
       />
-      {invite.salesMethod === "SHOWROOM" && (
+      {invite.saleMethod === "SHOWROOM" && (
         <p className={inviteFineClass}>
           계약은 PC의 쇼룸 스튜디오에서 진행해 주세요.
         </p>
@@ -217,10 +218,10 @@ const introFooter = (
   </a>
 )
 
-/** I6c 연락처를 남김 — 공구 전용 링크 제안. 같은 브라우저에서 링크를 다시 열면 번호 줄 없이 이 화면이다 */
+/** I6c 연락처를 남긴 사람 — 공구 전용 링크 제안. 같은 브라우저로 링크를 다시 열어도 이 화면이다 */
 export function InviteContactDoneScreen(props: {
   brandName: string
-  /** 방금 남긴 번호 — 다시 연 때는 알 수 없어 null */
+  /** 방금 남겼으면 적은 번호, 다시 열었으면 서버가 가려 준 번호. 연락처를 지운 뒤에는 null */
   phone: string | null
 }) {
   const { brandName, phone } = props
@@ -229,7 +230,7 @@ export function InviteContactDoneScreen(props: {
       <InviteTopBar />
       <DoneMark />
       <div className="text-center">
-        <h1 className={cn(inviteTitleClass, "text-[22px]")}>
+        <h1 className={cn(inviteTitleClass, "text-[22px] leading-[1.38]")}>
           제안을 수락했어요
         </h1>
         {phone && (
@@ -242,7 +243,7 @@ export function InviteContactDoneScreen(props: {
   )
 }
 
-/** 연락처 화면을 아직 열지 않은 동안(`CONTACT_FORM_ENABLED`) — 수락되지 않았다(시안 없음) */
+/** 공구 전용 링크 제안인데 서버가 연락처를 받지 않는 동안 — 수락되지 않았다(시안 없음) */
 export function InviteContactLockedScreen(props: { onReview: () => void }) {
   return (
     <InviteShell

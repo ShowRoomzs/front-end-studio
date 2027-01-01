@@ -19,6 +19,7 @@ import {
   formatSignedWon,
   formatWon,
   formatWonOrDash,
+  pendingReturnCount,
 } from "@/features/performance/utils/format"
 import { cn } from "@/lib/utils"
 import { Download } from "lucide-react"
@@ -44,7 +45,7 @@ function AmountRow(props: {
   tone?: "plus"
 }) {
   return (
-    <div className="border-b border-sz-n-100 py-[7px] text-[13px] last:border-b-0">
+    <div className="border-b border-sz-n-100 py-[7px] text-[13px]">
       <div className="flex justify-between gap-3">
         <span className="text-sz-n-600">{props.label}</span>
         <b
@@ -61,12 +62,6 @@ function AmountRow(props: {
       )}
     </div>
   )
-}
-
-/** 서버 안내 문장의 첫 문장(「미처리 반품 3건이 남아 있습니다」) — 끝 마침표는 뗀다 */
-function firstSentence(text: string) {
-  const end = text.indexOf(". ")
-  return (end < 0 ? text : text.slice(0, end)).replace(/\.$/, "")
 }
 
 /** 패널 전체 폭 버튼 — 비활성 이유는 title로(비활성 버튼은 마우스를 받지 않아 감싼 칸이 받는다) */
@@ -113,6 +108,7 @@ export function PerformancePanel(props: {
     (reward.settlementId !== null || reward.settlementStatusLabel !== null)
   const ended = formatEventMonthDay(groupBuy.periodEndAt)
   const dates = stageDates(detail)
+  const pendingReturns = pendingReturnCount(detail)
   const threadId = reward.adjustmentThreadId ?? notice?.threadId ?? null
   const agreedOn = reward.adjustment
     ? formatEventMonthDay(reward.adjustment.agreedAt)
@@ -135,13 +131,13 @@ export function PerformancePanel(props: {
     : ""
   /**
    * 실지급 줄 보조문 — 서버 문장(「비사업자 · N% 원천징수는 SHOWROOMZ가 신고」)은 12.10에 폐기된 신고 주체
-   * 표기라 화면 문구로 바꾼다. 세율은 지급일에 따라 달라 적지 않는다(시안 09 「원천징수 후 금액」 · 「리워드 전액 · 부가세 포함」).
+   * 표기라 화면 문구로 바꾼다. 비사업자는 줄을 두지 않는다(시안 09 D1).
    */
   const payoutNote = business
     ? vatInclusive
       ? "리워드 전액 · 부가세 포함"
       : "판매 리워드 + 부가세"
-    : "원천징수 후 금액"
+    : undefined
 
   // ---------------------------------------------------------------- 상태 문장
 
@@ -169,8 +165,8 @@ export function PerformancePanel(props: {
     sub = "정산이 확정되면 리워드가 지급돼요"
   } else {
     title = "주문을 집계하고 있어요"
-    sub = notice
-      ? `${firstSentence(notice.text)} · 완료되면 정산 확인으로 넘어가요`
+    sub = pendingReturns
+      ? `미처리 반품 ${pendingReturns}건이 완료되면 정산 확인으로 넘어가요`
       : "주문 처리가 모두 완료되면 정산 확인으로 넘어가요"
   }
 
@@ -180,7 +176,7 @@ export function PerformancePanel(props: {
     stage === "CONFIRMED" && reward.totalRewardAmount !== null ? (
       formatWon(reward.totalRewardAmount)
     ) : (
-      <span className="text-[18px] text-sz-n-500">
+      <span className="block text-[18px] text-sz-n-500">
         {REWARD_STAGE_LABEL[stage]}
       </span>
     )
@@ -274,7 +270,7 @@ export function PerformancePanel(props: {
             label: "정산 확인",
             meta: agreedOn
               ? `조정 합의 ${agreedOn}`
-              : (dates.confirmedAt ?? undefined),
+              : (dates.collectedAt ?? dates.confirmedAt ?? undefined),
             state: "done",
           },
           {
@@ -310,7 +306,13 @@ export function PerformancePanel(props: {
               { label: "정산 완료", state: "todo" },
             ]
           : [
-              { label: "집계 중", meta: `${ended} 종료`, state: "current" },
+              {
+                label: "집계 중",
+                meta: pendingReturns
+                  ? `반품 ${pendingReturns}건 남음`
+                  : `${ended} 종료`,
+                state: "current",
+              },
               { label: "정산 확인", state: "todo" },
               { label: "정산 완료", state: "todo" },
             ]
@@ -369,12 +371,15 @@ export function PerformancePanel(props: {
   }
   if (reward.myRequest) {
     history.push({
-      label: `내 요청 ${formatWon(reward.myRequest.amount)}`,
+      label: "정산 조정 요청 · 내 요청",
       at: formatEventMonthDay(reward.myRequest.at),
     })
   }
   if ((settled || adjusting || reviewing) && dates.collectedAt) {
-    history.push({ label: "모든 주문 완료 · 집계 완료", at: dates.collectedAt })
+    history.push({
+      label: adjusting ? "모든 주문 완료" : "모든 주문 완료 · 집계 완료",
+      at: dates.collectedAt,
+    })
   }
   history.push({
     label:
@@ -387,8 +392,9 @@ export function PerformancePanel(props: {
   return (
     <>
       <PanelCard>
-        <PanelStatus title={title} sub={sub} />
+        <PanelStatus size="sm" title={title} sub={sub} />
         <PanelAmount
+          divider={false}
           // 사업자는 원천징수가 없어 「세전」이 아니라 판매 리워드 줄에 「부가세 포함」을 적는다
           label={
             business ? "내 리워드 · 계약 기준" : "내 리워드 · 세전 · 계약 기준"
@@ -423,7 +429,7 @@ export function PerformancePanel(props: {
               })
             }
           >
-            <Download className="size-3.5" aria-hidden />
+            <Download className="size-3" aria-hidden />
             {report.isPending ? "보고서 만드는 중…" : "성과 보고서 다운로드"}
           </PanelButton>
           {!adjusting && openThread && (

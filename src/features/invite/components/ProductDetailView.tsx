@@ -10,6 +10,11 @@ import { sanitizeProductHtml } from "@/features/invite/utils/productHtml"
 
 const sectionClass = "border-t-8 border-sz-n-100"
 const sectionTitleClass = "text-[14px] font-semibold"
+/** 에디터가 남긴 높이 없는 빈 문단 — 사진 사이에 끼면 틈이 생긴다 */
+const EMPTY_PARAGRAPH = /<p>\s*<\/p>/g
+/** 상품 설명 사진 — 좌우 여백(20px)을 넘어 화면 끝까지, 이어진 사진은 붙인다. 표 · 목록 · 인용 안의 사진은 그 칸에 맞춘다 */
+const PHOTO_CLASS =
+  "[&_:is(li,td,th,blockquote)_img]:mx-0 [&_:is(li,td,th,blockquote)_img]:w-full [&_img]:-mx-5 [&_img]:block [&_img]:h-auto [&_img]:w-[calc(100%+40px)] [&_img]:max-w-none [&_img+br]:hidden [&_p:has(img)]:mb-0 [&_p:has(img)+:not(:has(img))]:mt-3.5"
 
 /**
  * I1c 상품 상세 — 로그인 없이 보고 구매 버튼은 없다.
@@ -35,18 +40,17 @@ export function ProductDetailView({
     retry: false,
   })
   const photos = useMemo(() => {
-    const urls = [
-      data?.representativeImageUrl,
-      ...(data?.coverImageUrls ?? []),
-    ].filter((url): url is string => Boolean(url))
-    if (urls.length > 0) return [...new Set(urls)]
-    return [product.imageUrl]
-  }, [data, product.imageUrl])
+    const urls = data?.imageUrls ?? []
+    return urls.length > 0 ? urls : [product.imageUrl]
+  }, [data?.imageUrls, product.imageUrl])
   const description = useMemo(
-    () => sanitizeProductHtml(data?.description ?? "").trim(),
+    () =>
+      sanitizeProductHtml(data?.description ?? "")
+        .replace(EMPTY_PARAGRAPH, "")
+        .trim(),
     [data?.description]
   )
-  const notices = data?.productNoticeItems ?? []
+  const notices = data?.notice ?? []
 
   return (
     <div className="pb-[env(safe-area-inset-bottom)]">
@@ -141,7 +145,7 @@ export function ProductDetailView({
         <section className={`${sectionClass} px-5 pt-5 pb-6`}>
           <h2 className={`${sectionTitleClass} mb-2`}>상품 설명</h2>
           <div
-            className="text-[13.5px] leading-[1.75] break-words text-sz-n-700 [&_img]:block [&_img]:h-auto [&_img]:w-full [&_li]:ml-4 [&_ol]:list-decimal [&_p]:mb-3.5 [&_p:has(img)]:mb-0 [&_table]:w-full [&_td]:border [&_td]:border-sz-n-200 [&_td]:p-2 [&_th]:border [&_th]:border-sz-n-200 [&_th]:p-2 [&_ul]:list-disc"
+            className={`${PHOTO_CLASS} text-[13.5px] leading-[1.75] break-words text-sz-n-700 [&_li]:ml-4 [&_ol]:list-decimal [&_p]:mb-3.5 [&_table]:w-full [&_td]:border [&_td]:border-sz-n-200 [&_td]:p-2 [&_th]:border [&_th]:border-sz-n-200 [&_th]:p-2 [&_ul]:list-disc`}
             dangerouslySetInnerHTML={{ __html: description }}
           />
         </section>

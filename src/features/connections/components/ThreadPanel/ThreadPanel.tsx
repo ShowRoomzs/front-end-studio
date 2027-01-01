@@ -147,7 +147,8 @@ export default function ThreadPanel(props: ThreadPanelProps) {
 
   const { messages, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useGetThreadMessages(thread.threadId)
-  const { outgoing, send, retry, cancel } = useOutgoingMessages(thread.threadId)
+  const { outgoing, send, retry, cancel, cancelAttachment } =
+    useOutgoingMessages(thread.threadId)
   useMarkThreadRead(thread.threadId, thread.unreadCount)
 
   const isIssue = thread.kind === "SETTLEMENT_ADJUSTMENT"
@@ -446,12 +447,13 @@ export default function ThreadPanel(props: ThreadPanelProps) {
           onLoadOlder={() => void fetchNextPage()}
           onRetry={retry}
           onCancel={cancel}
+          onCancelAttachment={cancelAttachment}
           onClickImage={(images, index, senderLabel) =>
             setLightbox({ images, index, senderLabel })
           }
           onPlayVideo={setPlayingVideo}
           issueView={isIssue ? (issueView ?? null) : null}
-          renderMessage={message => {
+          renderMessage={(message, grouped) => {
             const card = message.card
             // S14 — 수락한 연결 요청 첫 카드(붙어 온 제안서 · 첨부)
             if (
@@ -478,9 +480,13 @@ export default function ThreadPanel(props: ThreadPanelProps) {
             if (card?.cardType === "PROPOSAL_SENT" && card.proposal) {
               const proposal = findProposal(card.proposal.sendId)
               return proposal ? (
-                <ThreadProposalCard proposal={proposal} {...proposalActions} />
+                <ThreadProposalCard
+                  proposal={proposal}
+                  grouped={grouped}
+                  {...proposalActions}
+                />
               ) : (
-                <SysLine>{card.proposal.title ?? card.title}</SysLine>
+                <SysLine>{card.proposal.name ?? card.title}</SysLine>
               )
             }
             // S14a — 답하기 전에 브랜드가 제안서를 수정함

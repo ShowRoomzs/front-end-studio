@@ -32,6 +32,9 @@ export const PROPOSAL_STATUS_TEXT: Record<ProposalStatus, string> = {
   WITHDRAWN: "거둬들임",
 }
 
+/** 공구 전용 링크로 파는 제안 — 계약서 안내 대신 쓴다(S16a) */
+export const EXTERNAL_LINK_TERMS = "계약과 리워드 지급은 브랜드와 직접 정해요."
+
 /** 받은 길 — 「연결 요청으로 받음」 · 「대화에서 받음」 */
 export function sourceText(proposal: ReceivedProposal) {
   return proposal.source === "REQUEST" ? "연결 요청으로 받음" : "대화에서 받음"
@@ -90,16 +93,16 @@ function particle(word: string, withFinal: string, withoutFinal: string) {
 
 /**
  * 제안 회색 한 줄(시안 04 S18 · S18a · 서버 PROPOSAL_ACCEPTED · PROPOSAL_REJECTED · PROPOSAL_CANCELED) —
- * 「12.15 '글로우 세럼 단독 공구 제안'을 수락했어요」 · 「12.16 ○○ 브랜드가 '…' 제안을 거둬들였어요」
+ * 「12.15 '글로우 세럼 50ml 공구 제안'을 수락했어요」 · 「12.16 ○○ 브랜드가 '… 공구 제안'을 거둬들였어요」
  */
 export function proposalLineText(
   cardType: string,
-  proposal: { title: string | null; responderName: string | null },
+  proposal: { name: string | null; responderName: string | null },
   createdAt: string
 ): string | null {
   const at = formatMonthDay(createdAt)
-  const title = proposal.title ?? "제안서"
-  const quoted = `'${title}'${particle(title, "을", "를")}`
+  const name = proposal.name ?? "제안서"
+  const quoted = `'${name}'${particle(name, "을", "를")}`
   switch (cardType) {
     case "PROPOSAL_ACCEPTED":
       return `${at} ${quoted} 수락했어요`
@@ -108,8 +111,8 @@ export function proposalLineText(
     case "PROPOSAL_CANCELED": {
       const brand = proposal.responderName
       return brand
-        ? `${at} ${brand}${particle(brand, "이", "가")} '${title}' 제안을 거둬들였어요`
-        : `${at} 브랜드가 '${title}' 제안을 거둬들였어요`
+        ? `${at} ${brand}${particle(brand, "이", "가")} ${quoted} 거둬들였어요`
+        : `${at} 브랜드가 ${quoted} 거둬들였어요`
     }
     default:
       return null

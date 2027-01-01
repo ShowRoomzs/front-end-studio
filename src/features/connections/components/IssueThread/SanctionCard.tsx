@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import {
   POST_FIX_REASONS,
@@ -28,7 +29,7 @@ import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import { useNavigate } from "react-router-dom"
 
 const FLINK_CLASS =
-  "cursor-pointer text-[11px] font-medium text-sz-accent-600 hover:underline"
+  "cursor-pointer text-[12px] text-sz-n-600 underline underline-offset-2 hover:text-sz-accent-600"
 
 /** 사유별 바로가기(1017 설계서 8-9) — 정산 정보 불일치 → 정산 계좌 · 게시물 표현 사유 → 공구 게시물 */
 function shortcutOf(reasonCode: string | undefined) {
@@ -61,12 +62,12 @@ export default function SanctionCard(props: {
   const detail = card.detail
   const sanction = detail?.sanction
   const processedAt = detail?.processedAt ?? message.createdAt
-  const reasonLabel = sanction?.reasonLabel ?? detail?.reasonLabel
+  const reasonLabel = statusText(sanction?.reasonLabel ?? detail?.reasonLabel)
   const head = `시스템 · ${formatDateTime(processedAt)}`
 
   if (card.cardType === "ACCOUNT_SUSPENSION_RELEASED") {
     return (
-      <ResCard badge={card.title} badgeVariant="success" head={head}>
+      <ResCard badge={card.title} badgeVariant="success" head={head} centered>
         {reasonLabel && <ResRow label="사유">{reasonLabel}</ResRow>}
         {sanction?.reasonDetail && (
           <ResRow label="상세 사유">{sanction.reasonDetail}</ResRow>
@@ -88,6 +89,7 @@ export default function SanctionCard(props: {
       badgeVariant="danger"
       head={head}
       footerSpread
+      centered
       footer={
         isOpen ? (
           <>

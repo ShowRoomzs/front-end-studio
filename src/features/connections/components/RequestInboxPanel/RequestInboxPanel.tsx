@@ -246,7 +246,7 @@ function RequestDetailView(
               ) : (
                 <div className="text-[12px] text-sz-n-500">
                   {detail.proposal
-                    ? `${detail.proposal.title} · 불러오는 중…`
+                    ? `${detail.proposal.name} · 불러오는 중…`
                     : "붙어 온 제안서가 없어요"}
                 </div>
               )}
@@ -298,6 +298,7 @@ function RequestDetailView(
             </Button>
             <SuspendedTooltip
               active={acceptBlocked}
+              placement="top"
               message={isSuspended ? undefined : UNACCEPTABLE_REQUEST_TEXT}
             >
               <Button
@@ -355,6 +356,7 @@ function RequestDetailView(
       {isDocOpen && proposal && (
         <ProposalDocModal
           proposal={proposal}
+          fromRequest
           statusOverride={canRespond ? null : statusText}
           canAnswer={canRespond}
           isSuspended={acceptBlocked}
@@ -399,6 +401,7 @@ function EmptyInbox() {
             type="button"
             variant="outline"
             size="sm"
+            className="h-7 px-3"
             onClick={() => void copyText(handle, "쇼룸 아이디를 복사했어요")}
           >
             복사

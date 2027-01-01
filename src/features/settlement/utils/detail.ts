@@ -188,7 +188,11 @@ export interface HistoryEntry {
  * 이력(패널 맨 아래) — 서버에 이력 API가 없어 응답의 시각 필드로 만든다(최신이 위).
  * 정산 생성 · 주문 종결 · 조정 요청 · 제안 · 확정 · 세금계산서 제출 · 반려 · 승인 · 지급 완료.
  */
-export function buildHistory(detail: SettlementDetail) {
+export function buildHistory(
+  detail: SettlementDetail,
+  /** 내 이용 정지로 지급이 멈췄을 때 정지 시각(13 S6) */
+  payoutHeldAt?: string | null
+) {
   const { timeline, adjustment, taxInvoice } = detail
   const cash = isCashReceipt(detail)
   const cashReceipt = cash ? detail.cashReceipt : null
@@ -200,7 +204,11 @@ export function buildHistory(detail: SettlementDetail) {
     formatMonthDay(timeline.createdAt)
   ) {
     entries.push({
-      label: "모든 주문 완료 · 정산 생성",
+      // 협의 중(D2)에는 「정산 생성」만 쓴다
+      label:
+        detail.settlement.status === "ADJUSTING"
+          ? "정산 생성"
+          : "모든 주문 완료 · 정산 생성",
       at: timeline.createdAt,
     })
   } else {
@@ -226,9 +234,16 @@ export function buildHistory(detail: SettlementDetail) {
   if (timeline.confirmedAt) {
     const base = CONFIRM_HISTORY_LABEL[timeline.confirmReason ?? "AUTO"]
     entries.push({
-      label: taxInvoice ? `${base} · 발행 요청` : base,
+      // 사업자(D5) — 확정과 함께 발행을 요청한다. 자동 확정이면 「요청 없음」 대신 그 말을 쓴다
+      label: taxInvoice
+        ? `${base.replace(" · 요청 없음", "")} · 발행 요청`
+        : base,
       at: timeline.confirmedAt,
     })
+  }
+
+  if (payoutHeldAt && !timeline.paidAt) {
+    entries.push({ label: "지급 멈춤 · 이용 정지", at: payoutHeldAt })
   }
 
   // D7 — 입금이 은행에서 돌아왔다
@@ -503,7 +518,9 @@ export function buildSteps(detail: SettlementDetail): Array<StepEntry> {
   steps.push({
     label: "지급 예정",
     meta: reviewing
-      ? `${formatMonthDay(nextDay(timeline.reviewDueAt))} 확정`
+      ? detail.payoutForecast?.date
+        ? `${formatMonthDay(detail.payoutForecast.date)} 지급`
+        : `${formatMonthDay(nextDay(timeline.reviewDueAt))} 확정`
       : paid && timeline.confirmedAt
         ? `${formatMonthDay(timeline.confirmedAt)} 확정`
         : scheduled && timeline.payoutDueDate

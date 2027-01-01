@@ -247,8 +247,10 @@ export function AmountCard({ detail }: Props) {
     </>
   ) : cash ? (
     <>
-      사업자라 원천징수 없이 <Em>{formatWon(b.creatorPayoutAmount)}</Em> 전액을
-      받아요
+      사업자라 원천징수 없이 <Em>{formatWon(b.creatorPayoutAmount)}</Em> 전액을{" "}
+      {detail.settlement.status === "PAID" || detail.timeline.paidAt
+        ? "받았어요"
+        : "받아요"}
     </>
   ) : business ? (
     inclusive ? (
@@ -408,13 +410,11 @@ export function AmountCard({ detail }: Props) {
 
 // ── 지급 경로 ────────────────────────────────────────
 
-/** 내 행 상태 색 — 지급 실패는 위험(D7 · 내가 계좌를 확인할 일) · 내 돈이 멈춘 상태(보류 · 발행 필요)는 경고 */
+/** 내 행 상태 색 — 지급 실패만 위험색 굵게(D7 · 내가 계좌를 확인할 일) · 보류 · 발행 필요는 검정(시안 D2 · D5) */
 function myRowToneClass(row: SettlementPayoutRow) {
-  if (row.status === "FAILED") return "text-sz-danger-text"
-  if (row.status === "BLOCKED" || row.status === "HELD") {
-    return "text-sz-warning-text"
-  }
-  return undefined
+  return row.status === "FAILED"
+    ? "font-semibold text-sz-danger-text"
+    : undefined
 }
 
 /**
@@ -507,9 +507,7 @@ export function PayoutRouteCard({ detail }: Props) {
         </tbody>
       </TbTable>
       <K3Note>
-        {adjusting
-          ? "협의 중에는 양측 모두 지급이 멈춰요 · 금액이 정해지면 나뉘고, 차액을 먼저 지급하지 않아요"
-          : "리워드는 브랜드가 지급하고 SHOWROOMZ가 위임받아 대신 입금해요"}
+        리워드는 브랜드가 지급하고 SHOWROOMZ가 위임받아 대신 입금해요
       </K3Note>
     </K3Card>
   )
@@ -655,14 +653,25 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
             : hold
               ? hold.sanction
                 ? PAYOUT_SANCTION_HOLD.aside
-                : hold.label
+                : business && !cash
+                  ? "세금계산서 확인 후 지급"
+                  : hold.label
               : business && !cash
                 ? "세금계산서 확인 후 지급"
                 : undefined
 
   const serverDue = payoutDue(detail)
-  // 서버 기준 문장(`payoutForecast.sentence` · 61 5-3)이 있으면 그 말로, 없으면 지급 행 문장(`payoutDueNote`) 그대로
-  const due = basis && !hold ? { ...serverDue, basis } : serverDue
+  /**
+   * 날짜가 정해졌으면 날짜만(시안 D3 · D5c), 세금계산서를 기다리면 서버 기준 문장(「발행 확인일 + 3영업일」 · D5 ~ D5b).
+   * 그 밖의 보류(정지 등)는 서버 보류 문구 그대로다.
+   */
+  const due = timeline.payoutDueDate
+    ? { value: serverDue.value, basis: null }
+    : basis && (!hold || (business && !cash && !hold.sanction))
+      ? { value: basis, basis: null }
+      : serverDue
+  // Z-11 — 확인 중에는 서버가 자동 확정일 + 3영업일로 미리 센 날을 따로 준다
+  const forecastDate = detail.payoutForecast?.date ?? timeline.payoutDueDate
   const receipt = detail.withholding
 
   return (
@@ -687,26 +696,23 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
             <InfRow label="자동 확정">
               {formatFullDate(nextDay(timeline.reviewDueAt))} · 요청이 없을 때
             </InfRow>
-            {/* Z-11 — 「YYYY.MM.DD · 자동 확정일 + 3영업일」 · 확인 중에는 서버가 날짜를 주지 않아 기준만 */}
+            {/* Z-11 — 「YYYY.MM.DD · 자동 확정일 + 3영업일」 */}
             <InfRow label="지급 예정일">
-              {timeline.payoutDueDate
-                ? `${formatFullDate(timeline.payoutDueDate)} · ${basis}`
-                : basis}
+              {[forecastDate && formatFullDate(forecastDate), basis]
+                .filter(Boolean)
+                .join(" · ")}
             </InfRow>
           </>
         )}
         {adjusting && (
           <>
             <InfRow label="정산 생성">
-              {formatFullDate(timeline.createdAt)} · 모든 주문 완료{" "}
-              {formatMonthDay(timeline.ordersClosedAt)}
+              {formatFullDate(timeline.createdAt)}
             </InfRow>
-            {detail.adjustment && (
-              <InfRow label="합의 기한">
-                {formatFullDate(detail.adjustment.deadlineAt)} · 지나면 원래
-                금액으로 확정
-              </InfRow>
-            )}
+            {/* 합의 기한은 오른쪽 패널이 말한다 */}
+            <InfRow label="확인 기간">
+              ~ {formatMonthDayTime(timeline.reviewDueAt)} · 기간 내 조정 요청
+            </InfRow>
             <InfRow label="지급 예정일">{basis}</InfRow>
           </>
         )}
@@ -748,13 +754,9 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
               </InfRow>
             )}
             <InfRow label="PG 거래번호">
-              {failure ? (
-                <span className="text-sz-n-500">다시 보낼 때 생성</span>
-              ) : (
-                (payment?.pgReference ?? (
-                  <span className="text-sz-n-500">지급 시 생성</span>
-                ))
-              )}
+              {failure
+                ? "다시 보낼 때 생성"
+                : (payment?.pgReference ?? "지급 시 생성")}
             </InfRow>
           </>
         )}
@@ -765,7 +767,8 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
               ? "사업자 · 세금계산서 발행"
               : `원천징수 ${formatRatio(withholdingRatio(detail))} · 비사업자`}
         </InfRow>
-        {!business && (
+        {/* 협의 중(D2) · 지급 예정(D3)에는 아직 말할 증빙이 없다 */}
+        {!business && (reviewing || !!paidAt || !!failure) && (
           <InfRow label="증빙">
             {/* 12.10 — 원천징수의무자 = 브랜드(소득세법 제127조②) · 발급은 위임받은 SHOWROOMZ */}
             {failure

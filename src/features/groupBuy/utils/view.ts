@@ -158,6 +158,15 @@ export function quantityText(detail: Detail) {
         ?.productName ?? "상품"
   )
   const shortNames = shortProductNames(names)
+  // 상품이 하나면 수량이 위 숫자와 같다 — 이름만 쓴다(시안 B8 · B9)
+  if (quantities.length === 1) {
+    // 끝의 용량 · 묶음 낱말은 뺀다(「헤어 에센스 150ml」 → 「헤어 에센스」)
+    const words = names[0].trim().split(/\s+/)
+    while (words.length > 1 && NAME_TAIL_TOKEN.test(words[words.length - 1])) {
+      words.pop()
+    }
+    return { total, breakdown: words.join(" ") }
+  }
   const breakdown = quantities
     .map(
       (item, index) =>

@@ -1,3 +1,4 @@
+import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import {
   DueBadge,
   PanelActions,
@@ -17,7 +18,6 @@ import {
   ReadBox,
   UploadIcon,
 } from "@/features/settlement/components/detail/K3Parts"
-import RejectReasonBox from "@/common/components/RejectReasonBox/RejectReasonBox"
 import {
   EVIDENCE_ACCEPT,
   EVIDENCE_ATTACHMENT_MAX_BYTES,
@@ -48,10 +48,11 @@ import {
   formatMonthDayTime,
   formatRatio,
   formatWon,
+  nextDay,
 } from "@/features/settlement/utils/format"
 import { cn } from "@/lib/utils"
 import { X } from "lucide-react"
-import { useId, useRef, useState, type ReactNode, type RefObject } from "react"
+import { useId, useRef, useState, type ReactNode } from "react"
 
 /**
  * 정산 상세 오른쪽 고정 패널(K3 · 시안 10 rev.6) — 상태 문장 → (할 일 입력) → 실지급액 → 진행 단계 →
@@ -97,10 +98,11 @@ export default function SettlementPanel(props: {
   const inclusive = isVatInclusive(detail)
   const b = detail.breakdown
   const hold = settlement.payoutHold
+  // 13 S6 — 이력 「지급 멈춤 · 이용 정지」의 날짜(정산 응답에는 정지 시각이 없다)
+  const { sanction } = useAccountStatus()
   const paid = status === "PAID" || !!timeline.paidAt
   const failure = payoutFailureOf(detail)
   const afterPayout = isReceiptAfterPayout(detail)
-  const cashPickerRef = useRef<HTMLInputElement>(null)
 
   // ── 상태 문장 ─────────────────────────────────────
   let due: ReactNode
@@ -117,7 +119,7 @@ export default function SettlementPanel(props: {
       title = "리워드를 확인해 주세요"
       // Z-11 — 확인 중에는 서버가 자동 확정일 + 3영업일로 미리 계산한 날(`payoutForecast.date`)을 준다
       const forecastDate = detail.payoutForecast?.date ?? timeline.payoutDueDate
-      sub = `${formatMonthDayTime(deadline)}까지 조정 요청할 수 있어요 · 요청이 없으면 자동 확정되고 ${
+      sub = `${formatMonthDayTime(deadline)}까지 조정 요청할 수 있어요 · 요청이 없으면 ${formatMonthDay(nextDay(timeline.reviewDueAt))}에 자동 확정되고 ${
         forecastDate
           ? formatMonthDay(forecastDate)
           : (payoutBasisText(detail) ?? "지급일")
@@ -327,30 +329,18 @@ export default function SettlementPanel(props: {
         return (
           <>
             {cashReceipt.cardStatus === "REJECTED" && (
-              <RejectReasonBox
-                className="mt-3.5"
-                meta={`${brand} · ${formatMonthDayTime(cashReceipt.rejectedAt)}`}
-                action={
-                  <Btn
-                    variant="secondary"
-                    className="w-full"
-                    disabled={props.isSubmittingCashReceipt}
-                    onClick={() => cashPickerRef.current?.click()}
-                  >
-                    다시 올리기
-                  </Btn>
-                }
-              >
+              <WarnBox title="반려 사유" className="mt-3.5">
                 <b>
                   {cashReceipt.rejectReason ??
                     `${withSubject(brand)} 반려했어요`}
                 </b>
-              </RejectReasonBox>
+                <br />
+                {brand} · {formatMonthDayTime(cashReceipt.rejectedAt)}
+              </WarnBox>
             )}
             <FileUpload
               key={cashReceipt.cardStatus}
               label="현금영수증 파일"
-              pickerRef={cashPickerRef}
               isSubmitting={props.isSubmittingCashReceipt}
               serverError={props.cashReceiptError}
               onClearServerError={props.onClearCashReceiptError}
@@ -373,7 +363,7 @@ export default function SettlementPanel(props: {
             ok
             label="현금영수증"
             // 12.10 — 브랜드가 확인한 것과 기한이 지나 자동 확인된 것을 구분해 적는다
-            value={auto ? "자동 확인됨" : "확인됨"}
+            value={auto ? "자동 확인" : "확인"}
             meta={`${formatMonthDay(cashReceipt.confirmedAt)} · ${
               auto ? "확인 기한 지남" : brand
             }`}
@@ -553,9 +543,8 @@ export default function SettlementPanel(props: {
         ? "요청하면 이 공구 정산이 전액 보류되고 브랜드와 이슈가 열려요"
         : null
     }
-    if (status === "ADJUSTING") {
-      return "동의 · 다른 금액 제안 · 요청 철회는 이슈에서 해요"
-    }
+    // 협의 중 할 일(동의 · 다른 금액 제안 · 철회)은 왼쪽 카드가 말한다
+    if (status === "ADJUSTING") return null
     if (business) return null
     if (paid) {
       return detail.withholding && !detail.withholding.receiptAvailable
@@ -576,9 +565,9 @@ export default function SettlementPanel(props: {
           amount={formatWon(failure ? failure.amount : b.creatorPayoutAmount)}
           sub={
             amountRows.length > 0 ? (
-              <span className="flex flex-col gap-0.5">
+              <span className="flex flex-col">
                 {amountRows.map(([label, value]) => (
-                  <span key={label} className="flex justify-between gap-3">
+                  <span key={label} className="flex justify-between gap-3 py-1">
                     <span>{label}</span>
                     <b className="font-medium tabular-nums">{value}</b>
                   </span>
@@ -591,7 +580,12 @@ export default function SettlementPanel(props: {
         {actions && !taskEditable && <PanelActions>{actions}</PanelActions>}
         {fine && <PanelFine>{fine}</PanelFine>}
       </PanelCard>
-      <PanelHistory items={buildHistory(detail)} />
+      <PanelHistory
+        items={buildHistory(
+          detail,
+          hold?.sanction ? sanction?.suspendedAt : null
+        )}
+      />
     </>
   )
 }
@@ -613,21 +607,13 @@ const fileSizeText = (bytes: number) =>
  */
 function FileUpload(props: {
   label: string
-  /** 반려 상자의 [다시 올리기]가 같은 파일 선택 창을 연다 */
-  pickerRef?: RefObject<HTMLInputElement | null>
   isSubmitting: boolean
   serverError: string | null
   onClearServerError: () => void
   onSubmit: (file: File) => void
 }) {
-  const {
-    label,
-    pickerRef,
-    isSubmitting,
-    serverError,
-    onClearServerError,
-    onSubmit,
-  } = props
+  const { label, isSubmitting, serverError, onClearServerError, onSubmit } =
+    props
   const accept = EVIDENCE_ACCEPT
   const extensions = EVIDENCE_EXTENSIONS
   const formatLabel = EVIDENCE_FORMAT_LABEL
@@ -635,8 +621,7 @@ function FileUpload(props: {
   const [file, setFile] = useState<File | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
-  const ownRef = useRef<HTMLInputElement>(null)
-  const inputRef = pickerRef ?? ownRef
+  const inputRef = useRef<HTMLInputElement>(null)
   const labelId = useId()
   const errorId = `${labelId}-error`
   const error = localError ?? serverError
@@ -725,9 +710,7 @@ function FileUpload(props: {
             )}
           >
             <UploadIcon />
-            <b className="text-[12px] font-semibold text-sz-n-900">
-              파일 올리기
-            </b>
+            <b className="text-[12px] font-semibold">파일 올리기</b>
             <span className="text-[11px]">
               {formatLabel} · {maxMb}MB 이하 · 승인번호가 보이게
             </span>

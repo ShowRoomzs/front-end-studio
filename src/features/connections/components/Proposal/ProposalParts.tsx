@@ -1,4 +1,5 @@
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
+import { DownloadIcon } from "@/features/connections/components/icons"
 import {
   cardSubText,
   effectiveStatus,
@@ -19,31 +20,31 @@ import { Button } from "@/components/ui/button"
 import Btn from "@/features/contracts/components/shared/Btn"
 import { cn } from "@/lib/utils"
 
-/** 시안 `.btn-sm` — 28px · 좌우 10px · 11px */
-export const SMALL_BTN = "h-7 px-2.5 text-[11px]"
-
 /**
- * 제안서 · 연결 요청 첨부 파일(시안 `.file-chip` · 누르면 내려받기).
+ * 제안서 · 연결 요청 첨부 파일(시안 `.file-chip` · 누르면 내려받기). `small`은 대화 카드 · 패널 안(시안 `.rqc-f` · `.pz-f`).
  * 첨부는 연결 요청에 붙어 온 것이다 — `GET /v1/creator/connection-requests/attachments/{id}/download`로 매번 새로 서명받는다.
  */
 export function ProposalFileChip(props: {
   file: ProposalFile
+  small?: boolean
   className?: string
 }) {
-  const { file, className } = props
+  const { file, small = false, className } = props
   const icon = getAttachmentIcon(file.extension || file.name)
   return (
     <button
       type="button"
       onClick={() => void downloadRequestAttachment(file.attachmentId)}
       className={cn(
-        "flex min-w-0 items-center gap-2.5 rounded-[6px] border border-sz-n-200 bg-white px-2.5 py-2 text-left hover:bg-sz-n-50",
+        "flex min-w-0 items-center gap-2.5 rounded-[6px] border border-sz-n-200 bg-white text-left hover:bg-sz-n-50",
+        small ? "px-2.5 py-2" : "px-3 py-2.5",
         className
       )}
     >
       <span
         className={cn(
-          "flex size-7 shrink-0 items-center justify-center rounded-[6px] text-[7px] font-bold text-white",
+          "flex shrink-0 items-center justify-center rounded-[6px] font-bold text-white",
+          small ? "size-7 text-[7px]" : "size-[38px] text-[9px]",
           icon.colorClass
         )}
       >
@@ -56,6 +57,12 @@ export function ProposalFileChip(props: {
         <span className="mt-0.5 block text-[11px] text-sz-n-500">
           {formatBytes(file.sizeBytes)}
         </span>
+      </span>
+      <span
+        aria-hidden
+        className="flex size-8 shrink-0 items-center justify-center text-sz-n-400"
+      >
+        <DownloadIcon />
       </span>
     </button>
   )
@@ -81,14 +88,17 @@ export function ProposalBox(props: {
       )}
     >
       <div className="min-w-0 flex-1">
-        <div className="flex justify-between gap-2 text-[11px] text-sz-n-500">
-          <span>제안서</span>
-          {proposal.modifiedAt && (
-            <span className="tabular-nums">
-              {formatMonthDay(proposal.modifiedAt)} 수정
-            </span>
-          )}
-        </div>
+        {/* 요청함은 바로 위에 「제안서」 이름이 있다(시안 S12) */}
+        {(variant !== "request" || proposal.modifiedAt) && (
+          <div className="flex gap-2 text-[11px] text-sz-n-500">
+            {variant !== "request" && <span>제안서</span>}
+            {proposal.modifiedAt && (
+              <span className="ml-auto tabular-nums">
+                {formatMonthDay(proposal.modifiedAt)} 수정
+              </span>
+            )}
+          </div>
+        )}
         <div className="mt-0.5 truncate text-[12px] font-semibold text-sz-n-900">
           {proposal.title}
         </div>
@@ -96,11 +106,7 @@ export function ProposalBox(props: {
           {cardSubText(proposal)}
         </div>
       </div>
-      <Btn
-        variant="secondary"
-        className={cn(SMALL_BTN, "shrink-0")}
-        onClick={onView}
-      >
+      <Btn variant="secondary" className="shrink-0" onClick={onView}>
         제안서 보기
       </Btn>
     </div>
@@ -147,16 +153,11 @@ export function ProposalFooter(props: {
         <span className="flex-1 text-[12px] text-sz-n-600">
           {pendingText(proposal)}
         </span>
-        <Btn variant="secondary" className={SMALL_BTN} onClick={onReject}>
+        <Btn variant="secondary" onClick={onReject}>
           거절
         </Btn>
         <SuspendedTooltip active={isSuspended}>
-          <Button
-            type="button"
-            className={SMALL_BTN}
-            disabled={isSuspended}
-            onClick={onAccept}
-          >
+          <Button type="button" disabled={isSuspended} onClick={onAccept}>
             수락
           </Button>
         </SuspendedTooltip>

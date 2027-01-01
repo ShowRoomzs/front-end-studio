@@ -3,12 +3,10 @@ import { useGetShowroomName } from "@/common/hooks/useGetShowroomName"
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import { formatDateOnly } from "@/common/utils/formatDate"
 import { Button } from "@/components/ui/button"
-import {
-  ProposalFileChip,
-  SMALL_BTN,
-} from "@/features/connections/components/Proposal/ProposalParts"
+import { ProposalFileChip } from "@/features/connections/components/Proposal/ProposalParts"
 import {
   effectiveStatus,
+  EXTERNAL_LINK_TERMS,
   replyDueText,
   resolvedText,
   sourceText,
@@ -40,7 +38,14 @@ function Kv(props: { rows: Array<ProposalKv> }) {
               {row.label}
             </th>
             <td className="border-b border-sz-n-200 px-3 py-[4.5px] align-middle text-[12px] leading-[1.55] font-medium">
-              {row.value}
+              <span
+                className={cn(
+                  row.tone && "font-bold",
+                  row.tone === "key" && "text-[#2E48B0]"
+                )}
+              >
+                {row.value}
+              </span>
               {row.sub && (
                 <span className="ml-2 text-[11px] font-normal text-[#4A4E57]">
                   {row.sub}
@@ -94,20 +99,15 @@ function ProductImage(props: { url: string | null }) {
   )
 }
 
-/**
- * 2 상품 · 공구가(시안 `.pt.pm`) — 상품마다 이미지 · 가격 · 옵션 · 상품 소개를 한 묶음으로.
- * 리워드율로 보낸 옛 제안서는 받은 그대로 %를 보여 준다(AK-115).
- */
+const PRICE_HEADS = [
+  { label: "정가", width: "11%" },
+  { label: "공구가", width: "12%" },
+  { label: "할인", width: "9%" },
+  { label: "1개당 리워드", width: "16%" },
+]
+
+/** 2 상품 · 공구가(시안 `.pt.pm` · 서버 PDF와 같은 표) — 상품마다 이미지 · 가격 · 옵션 · 상품 소개를 한 묶음으로 */
 function PriceTable(props: { rows: Array<ProposalPriceRow> }) {
-  const { rows } = props
-  const hasRate = rows.some(row => row.rewardRate != null)
-  const heads = [
-    { label: "정가", width: "11%" },
-    { label: "공구가", width: "12%" },
-    { label: "할인", width: "10%" },
-    ...(hasRate ? [{ label: "리워드율", width: "12%" }] : []),
-    { label: "1개당 리워드", width: "17%" },
-  ]
   return (
     <table
       className="w-full table-fixed border-collapse border-t-[1.5px] text-right"
@@ -116,7 +116,7 @@ function PriceTable(props: { rows: Array<ProposalPriceRow> }) {
       <colgroup>
         <col className="w-[66px]" />
         <col />
-        {heads.map(head => (
+        {PRICE_HEADS.map(head => (
           <col key={head.label} style={{ width: head.width }} />
         ))}
       </colgroup>
@@ -125,106 +125,98 @@ function PriceTable(props: { rows: Array<ProposalPriceRow> }) {
           <th className="text-left" colSpan={2}>
             상품
           </th>
-          {heads.map(head => (
+          {PRICE_HEADS.map(head => (
             <th key={head.label} className="whitespace-nowrap">
               {head.label}
             </th>
           ))}
         </tr>
       </thead>
-      {rows.map((row, index) => {
-        const options = (row.optionRows ?? []).slice(1)
-        const hasFoot = Boolean(row.options || row.intro)
-        return (
-          <tbody
-            key={`${index}-${row.name}`}
-            className="border-b border-sz-n-200 text-[12px] [&_td]:pr-2.5"
-          >
-            <tr
-              className={cn(
-                "[&>td]:pt-[9px]",
-                !hasFoot && options.length === 0 && "[&>td]:pb-[9px]"
-              )}
-            >
-              <td
-                className="pb-[9px] text-left align-top"
-                rowSpan={1 + options.length + (hasFoot ? 1 : 0)}
-              >
-                <ProductImage url={row.imageUrl} />
-              </td>
-              <td className="text-left">
-                <b className="font-semibold">{row.name}</b>
-                {row.optionRows && (
-                  <span className="ml-1 text-[11px] text-[#4A4E57]">
-                    {row.optionRows[0].name}
-                  </span>
-                )}
-              </td>
-              <td className="text-[#4A4E57] line-through decoration-[#9A9DA5]">
-                {num(row.listPrice)}
-              </td>
-              <td className="font-bold text-[#2E48B0]">
-                {num(row.groupBuyPrice)}
-                {row.optionPriced && " *"}
-              </td>
-              <td>{row.discountRate == null ? "" : `${row.discountRate}%`}</td>
-              {hasRate && (
-                <td>{row.rewardRate == null ? "" : `${row.rewardRate}%`}</td>
-              )}
-              <td className={cn(!hasRate && "font-bold text-[#2E48B0]")}>
-                {num(row.optionRows?.[0].rewardPerUnit ?? row.rewardPerUnit)}
-              </td>
-            </tr>
-            {options.map((option, optionIndex) => (
-              <tr
-                key={`${optionIndex}-${option.name}`}
-                className={cn(
-                  "text-[11.5px] [&>td]:py-0.5",
-                  !hasFoot &&
-                    optionIndex === options.length - 1 &&
-                    "[&>td]:pb-[9px]"
-                )}
-              >
-                <td className="text-left text-[#4A4E57]">{option.name}</td>
-                <td />
-                <td>{num(option.groupBuyPrice)}</td>
-                <td colSpan={hasRate ? 2 : 1} />
-                <td className="font-bold text-[#2E48B0]">
-                  {num(option.rewardPerUnit)}
-                </td>
-              </tr>
-            ))}
-            {hasFoot && (
-              <tr>
-                <td
-                  className="pt-0.5 pb-[9px] text-left"
-                  colSpan={1 + heads.length}
-                >
-                  {row.options && (
-                    <span className="block text-[11px] text-[#4A4E57]">
-                      {row.options}
-                    </span>
-                  )}
-                  {row.intro && (
-                    <p className="mt-[3px] text-[11.5px] leading-[1.6] whitespace-pre-line text-[#2A2C31]">
-                      {row.intro}
-                    </p>
-                  )}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        )
-      })}
+      {props.rows.map((row, index) => (
+        <PriceRows
+          key={`${index}-${row.name}`}
+          row={row}
+          colSpan={1 + PRICE_HEADS.length}
+        />
+      ))}
     </table>
+  )
+}
+
+function PriceRows(props: { row: ProposalPriceRow; colSpan: number }) {
+  const { row, colSpan } = props
+  /** 기본 옵션은 상품 줄에 이름이 붙고, 나머지가 아래 줄이다 */
+  const options = (row.optionRows ?? []).slice(1)
+  const hasFoot = Boolean(row.options || row.introduction)
+  return (
+    <tbody className="border-b border-sz-n-200 text-[12px] [&_td]:pr-2.5">
+      <tr
+        className={cn(
+          "[&>td]:pt-[9px]",
+          !hasFoot && options.length === 0 && "[&>td]:pb-[9px]"
+        )}
+      >
+        <td
+          className="pb-[9px] text-left align-top"
+          rowSpan={1 + options.length + (hasFoot ? 1 : 0)}
+        >
+          <ProductImage url={row.imageUrl} />
+        </td>
+        <td className="text-left font-semibold">
+          {row.name}
+          {row.optionRows && (
+            <span className="ml-1 text-[11px] font-normal text-[#4A4E57]">
+              {row.optionRows[0].name}
+            </span>
+          )}
+        </td>
+        <td className="text-[#4A4E57] line-through decoration-[#9A9DA5]">
+          {num(row.listPrice)}
+        </td>
+        <td className="font-bold text-[#2E48B0]">{num(row.groupBuyPrice)}</td>
+        <td>{row.discountRate == null ? "" : `${row.discountRate}%`}</td>
+        <td className="font-bold text-[#2E48B0]">{num(row.rewardPerUnit)}</td>
+      </tr>
+      {options.map((option, index) => (
+        <tr
+          key={`${index}-${option.name}`}
+          className={cn(
+            "text-[11.5px] [&>td]:py-0.5",
+            !hasFoot && index === options.length - 1 && "[&>td]:pb-[9px]"
+          )}
+        >
+          <td className="text-left text-[#4A4E57]">{option.name}</td>
+          <td />
+          <td>{num(option.groupBuyPrice)}</td>
+          <td />
+          <td className="font-bold text-[#2E48B0]">
+            {num(option.rewardPerUnit)}
+          </td>
+        </tr>
+      ))}
+      {hasFoot && (
+        <tr>
+          <td className="pt-0.5 pb-[9px] text-left align-top" colSpan={colSpan}>
+            {row.options && (
+              <span className="block text-[11px] text-[#4A4E57]">
+                {row.options}
+              </span>
+            )}
+            {row.introduction && (
+              <p className="mt-[3px] text-[11.5px] leading-[1.6] whitespace-pre-line text-[#2A2C31]">
+                {row.introduction}
+              </p>
+            )}
+          </td>
+        </tr>
+      )}
+    </tbody>
   )
 }
 
 function buildSections(proposal: ReceivedProposal): Array<DocSection> {
   const doc = proposal.document
   const sections: Array<DocSection> = []
-  // 공구 전용 링크 제안은 SHOWROOMZ에서 계약하지 않는다 — 계약서로 확정된다는 말을 뺀다
-  const isContracted = proposal.salesMethod === "SHOWROOM"
 
   if (doc.brandIntro.length > 0) {
     sections.push({
@@ -240,11 +232,6 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
       body: (
         <>
           <PriceTable rows={doc.prices} />
-          {doc.priceNote && (
-            <p className="my-[3px] text-[10.5px] text-[#4A4E57]">
-              * {doc.priceNote}
-            </p>
-          )}
           {doc.priceExtras.length > 0 && (
             <div className="mt-2">
               <Kv rows={doc.priceExtras} />
@@ -268,31 +255,20 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
       body: <Kv rows={doc.shipping} />,
     })
   }
-  sections.push({
-    key: "remarks",
-    label: "비고",
-    body: (
-      <>
-        {doc.remarks && (
-          <div
-            className="border-t-[1.5px] border-b border-b-sz-n-200 px-3 py-[7px] text-[12px] leading-[1.6] font-medium whitespace-pre-line"
-            style={{ borderTopColor: DOC_BLUE }}
-          >
-            {doc.remarks}
-          </div>
-        )}
-        <ul className="mt-3 list-disc pl-4 text-[10.5px] leading-[1.7] text-[#4A4E57]">
-          <li>제안서 내용은 외부에 공유하지 말아 주세요.</li>
-          {isContracted && (
-            <li>
-              조건은 협의 과정에서 바뀔 수 있으며, 최종 조건은 계약서로
-              확정돼요.
-            </li>
-          )}
-        </ul>
-      </>
-    ),
-  })
+  if (doc.remarks) {
+    sections.push({
+      key: "remarks",
+      label: "비고",
+      body: (
+        <div
+          className="border-t-[1.5px] border-b border-b-sz-n-200 px-3 py-[7px] text-[12px] leading-[1.6] font-medium whitespace-pre-line"
+          style={{ borderTopColor: DOC_BLUE }}
+        >
+          {doc.remarks}
+        </div>
+      ),
+    })
+  }
   return sections
 }
 
@@ -306,6 +282,8 @@ export default function ProposalDocModal(props: {
   proposal: ReceivedProposal
   /** 요청함에서 연 경우 — 처리한 요청이면 상태 글자만 */
   statusOverride?: string | null
+  /** 요청함에서 연 것(시안 S19a) — 아래 줄 글이 대화에서 연 것과 다르다 */
+  fromRequest?: boolean
   /** [거절] [수락]을 그릴지 — 기본은 서버 `canRespond`(요청함에서 열면 요청의 수락 가능 여부) */
   canAnswer?: boolean
   isSuspended: boolean
@@ -316,6 +294,7 @@ export default function ProposalDocModal(props: {
   const {
     proposal,
     statusOverride,
+    fromRequest = false,
     canAnswer = proposal.canRespond,
     isSuspended,
     onReject,
@@ -391,7 +370,6 @@ export default function ProposalDocModal(props: {
           </div>
           <Btn
             variant="secondary"
-            className={SMALL_BTN}
             disabled={pdf.isPending}
             onClick={() => pdf.mutate(proposal)}
           >
@@ -494,12 +472,14 @@ export default function ProposalDocModal(props: {
                     </td>
                   </tr>
                   <tr>
-                    <th className="py-[5px] text-left align-top font-medium text-[#4A4E57]">
-                      담당자
-                    </th>
-                    <td className="py-[5px] font-medium">
-                      {doc.manager ?? "-"}
-                    </td>
+                    {doc.manager && (
+                      <>
+                        <th className="py-[5px] text-left align-top font-medium text-[#4A4E57]">
+                          담당자
+                        </th>
+                        <td className="py-[5px] font-medium">{doc.manager}</td>
+                      </>
+                    )}
                     <th className="py-[5px] text-left align-top font-medium text-[#4A4E57]">
                       회신 기한
                     </th>
@@ -522,6 +502,15 @@ export default function ProposalDocModal(props: {
                   {section.body}
                 </section>
               ))}
+              <ul className="mt-3 list-disc pl-4 text-[10.5px] leading-[1.7] text-[#4A4E57]">
+                <li>제안서 내용은 외부에 공유하지 말아 주세요.</li>
+                {proposal.saleMethod === "SHOWROOM" && (
+                  <li>
+                    조건은 협의 과정에서 바뀔 수 있으며, 최종 조건은 계약서로
+                    확정돼요.
+                  </li>
+                )}
+              </ul>
             </div>
             {proposal.files.length > 0 && (
               <div data-section="files" className="mx-auto mt-6 max-w-[560px]">
@@ -545,7 +534,9 @@ export default function ProposalDocModal(props: {
         <div className="flex items-center gap-2.5 border-t border-sz-n-200 px-5 py-3">
           {pending ? (
             <span className="text-[12px] font-semibold text-sz-n-700">
-              답하기 전 · {replyDueText(proposal.replyDueAt)}
+              {/* 요청함에서 연 제안서(시안 S19a)는 어디에 붙어 왔는지 말한다 */}
+              {fromRequest ? "연결 요청에 붙어 온 제안서예요" : "답하기 전"} ·{" "}
+              {replyDueText(proposal.replyDueAt)}
               {!canAnswer &&
                 proposal.answerInRequestInbox &&
                 " · 요청함에서 답해 주세요"}
@@ -563,8 +554,11 @@ export default function ProposalDocModal(props: {
             </span>
           )}
           <span className="ml-auto text-[11px] text-sz-n-500">
-            {proposal.salesMethod === "SHOWROOM" &&
-              "최종 조건은 계약서로 확정돼요"}
+            {proposal.saleMethod === "EXTERNAL_LINK"
+              ? EXTERNAL_LINK_TERMS
+              : fromRequest && pending
+                ? "수락하면 대화가 열려요"
+                : "최종 조건은 계약서로 확정돼요"}
           </span>
           {pending && canAnswer && (
             <>

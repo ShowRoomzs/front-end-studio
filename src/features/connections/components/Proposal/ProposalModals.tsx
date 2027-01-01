@@ -1,9 +1,10 @@
 import { ModalShell } from "@/common/components/ModalShell/ModalShell"
-import { SALES_METHOD_LABEL } from "@/common/utils/proposalContent"
+import { SALE_METHOD_LABEL } from "@/common/utils/proposalContent"
 import {
   PROPOSAL_CHANGED_TEXT,
   PROPOSAL_CHANGED_TITLE,
 } from "@/common/utils/proposalUpdate"
+import { EXTERNAL_LINK_TERMS } from "@/features/connections/components/Proposal/proposalView"
 import type { ReceivedProposal } from "@/features/connections/services/proposalService"
 import { formatMonthDay } from "@/features/connections/utils/format"
 import Btn from "@/features/contracts/components/shared/Btn"
@@ -38,8 +39,8 @@ function KeyTerms(props: { proposal: ReceivedProposal }) {
     ["상품", proposal.summary.product],
     ["희망 공구 기간", proposal.period ?? "—"],
     ["리워드", proposal.summary.reward],
-    ...(proposal.salesMethod === "EXTERNAL_LINK"
-      ? [["판매 방식", SALES_METHOD_LABEL.EXTERNAL_LINK]]
+    ...(proposal.saleMethod === "EXTERNAL_LINK"
+      ? [["판매 방식", SALE_METHOD_LABEL.EXTERNAL_LINK]]
       : []),
   ]
   return (
@@ -56,8 +57,8 @@ function KeyTerms(props: { proposal: ReceivedProposal }) {
 
 /** 수락한 다음 — 공구 전용 링크 제안(S16a)은 SHOWROOMZ에서 계약하지 않는다 */
 const afterAcceptText = (proposal: ReceivedProposal) =>
-  proposal.salesMethod === "EXTERNAL_LINK"
-    ? "계약과 리워드 지급은 브랜드와 직접 정해요."
+  proposal.saleMethod === "EXTERNAL_LINK"
+    ? EXTERNAL_LINK_TERMS
     : "수락은 계약이 아니에요. 최종 조건은 브랜드가 보내는 계약서에서 확인하고 서명해요."
 
 /**
@@ -188,11 +189,13 @@ export function RejectRequestModal(props: {
         <b>{brandName}</b>의 연결 요청을 거절해요.{" "}
         {proposal && (
           <>
-            붙어 온 제안서 <b>{proposal.title}</b>도 함께 거절돼요.{" "}
+            붙어 온 제안서 <b>{proposal.title}</b>도 함께 거절돼요.
           </>
         )}
-        거절하면 브랜드에 알려져요. 브랜드가 다시 요청하기 전에는 되돌릴 수
-        없어요.
+        <p className="mt-2.5 text-sz-n-600">
+          거절하면 브랜드에 알려져요. 브랜드가 다시 요청하기 전에는 되돌릴 수
+          없어요.
+        </p>
       </Body>
     </ModalShell>
   )

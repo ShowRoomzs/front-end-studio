@@ -7,7 +7,6 @@ import {
   K3Note,
   K3Row,
 } from "@/common/components/DetailLayout/DetailLayout"
-import WarnBox from "@/common/components/WarnBox/WarnBox"
 import { usePolicyValues } from "@/common/hooks/usePolicyValues"
 import {
   isRateReward,
@@ -46,6 +45,7 @@ import {
   mdwt,
   num,
   quantityText,
+  sellingSituation,
   won,
 } from "@/features/groupBuy/utils/view"
 import { cn } from "@/lib/utils"
@@ -221,7 +221,10 @@ function postMeta(detail: Detail): string {
       }
       if (submitted) parts.push(submitted)
       parts.push(`오픈 ${md(post.openedAt ?? groupBuy.openedAt)}`)
-      parts.push("진행 중에는 본문만 수정 가능")
+      // 연장 요청(B6)에는 패널에 게시물 수정 버튼이 없어 붙이지 않는다
+      if (sellingSituation(detail) !== "extensionPending") {
+        parts.push("진행 중에는 본문만 수정 가능")
+      }
       break
     case "EXPOSURE_SUSPENDED":
       return detail.permissions.canEditPostTitle && groupBuy.status === "READY"
@@ -244,6 +247,24 @@ function postMeta(detail: Detail): string {
   return parts.join(" · ")
 }
 
+/** 게시물 반려 · 노출 중지 사유(시안 `.v3-reason`) — 옅은 회색 바탕 · 「반려 사유 · 08.19 10:22 · 운영팀」 */
+function PostReason(props: {
+  title: string
+  at: string | null
+  children: ReactNode
+}) {
+  return (
+    <div className="mb-3 rounded-[6px] bg-sz-n-50 px-3 py-2.5 text-[13px] leading-[1.55] text-sz-n-800">
+      <b className="mb-0.5 block text-[12px] font-semibold text-sz-n-600">
+        {[props.title, props.at && md(props.at), "운영팀"]
+          .filter(Boolean)
+          .join(" · ")}
+      </b>
+      {props.children}
+    </div>
+  )
+}
+
 export function PostCard(props: { detail: Detail }) {
   const { detail } = props
   const { post, items } = detail
@@ -259,7 +280,14 @@ export function PostCard(props: { detail: Detail }) {
     <K3Card
       title="내 공구 게시물"
       aside={
-        <GbBadge tone={post.statusTone}>{statusText(post.statusLabel)}</GbBadge>
+        <GbBadge
+          // 시안 07 · 08 모두 「노출 중지」는 노랑이다(서버 톤은 빨강)
+          tone={
+            post.status === "EXPOSURE_SUSPENDED" ? "WARNING" : post.statusTone
+          }
+        >
+          {statusText(post.statusLabel)}
+        </GbBadge>
       }
     >
       {!hasPost ? (
@@ -271,22 +299,17 @@ export function PostCard(props: { detail: Detail }) {
       ) : (
         <>
           {post.status === "REJECTED" && post.rejection && (
-            <WarnBox
-              className="mb-3"
+            <PostReason
               title="반려 사유"
-              meta={`${md(post.rejection.rejectedAt ?? post.reviewedAt)} · 운영팀`}
+              at={post.rejection.rejectedAt ?? post.reviewedAt}
             >
               {reasonText(post.rejection.code, post.rejection.detail)}
-            </WarnBox>
+            </PostReason>
           )}
           {post.hidden && post.status === "EXPOSURE_SUSPENDED" && (
-            <WarnBox
-              className="mb-3"
-              title="노출 중지 사유"
-              meta={`${md(post.hidden.hiddenAt)} · 운영팀`}
-            >
+            <PostReason title="노출 중지 사유" at={post.hidden.hiddenAt}>
               {reasonText(post.hidden.code, post.hidden.detail)}
-            </WarnBox>
+            </PostReason>
           )}
           <b className="mb-1 block text-[13px] font-semibold text-sz-n-900">
             {post.title ?? "(제목 없음)"}
@@ -327,7 +350,7 @@ export function ItemsCard(props: { detail: Detail }) {
   const byRate = items.some(isRateReward)
   return (
     <K3Card title="상품">
-      <table className="w-full border-collapse text-[13px]">
+      <table className="w-full border-collapse text-[12px]">
         <thead>
           <tr>
             <th className={cn(TH, "text-left")}>상품</th>
@@ -422,7 +445,7 @@ export function ItemSalesCard(props: { detail: Detail; basis: SalesBasis }) {
   }
   return (
     <K3Card title="상품별 판매">
-      <table className="w-full border-collapse text-[13px]">
+      <table className="w-full border-collapse text-[12px]">
         <thead>
           <tr>
             <th className={cn(TH, "text-left")}>상품</th>
@@ -471,14 +494,14 @@ export function ItemSalesCard(props: { detail: Detail; basis: SalesBasis }) {
         {items.length > 1 && (
           <tfoot>
             <tr className="font-semibold text-sz-n-900">
-              <td className="pt-3">합계</td>
+              <td className="pb-3 pt-3">합계</td>
               <td />
               <td />
-              <td className={cn("pt-3", R)}>
+              <td className={cn("pb-3 pt-3", R)}>
                 {sales ? `${num(totalQuantity)}개` : "—"}
               </td>
-              <td className={cn("pt-3", R)}>{won(sales?.amount)}</td>
-              <td className={cn("pt-3", R)}>{won(sales?.myReward)}</td>
+              <td className={cn("pb-3 pt-3", R)}>{won(sales?.amount)}</td>
+              <td className={cn("pb-3 pt-3", R)}>{won(sales?.myReward)}</td>
             </tr>
           </tfoot>
         )}

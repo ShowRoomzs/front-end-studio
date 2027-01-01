@@ -2,6 +2,7 @@ import axios from "axios"
 import { useState } from "react"
 import toast from "react-hot-toast"
 
+import { notifySaveFailure, resetSaveFailure } from "@/common/utils/saveFailure"
 import { Field, InfoCard } from "@/features/basicInfo/components/parts"
 import { buttonClass, inputClass } from "@/features/basicInfo/components/styles"
 import {
@@ -19,6 +20,7 @@ const SAVE_FAILED = "저장하지 못했어요. 잠시 후 다시 시도해 주�
  * - 비어 있으면 문구 없이 [저장] 비활성만(S2).
  * - 형식 오류는 테두리 위험색 + 문구 한 줄 · [저장] 비활성(S3). 서버와 같은 규칙(도메인에 점)이라
  *   서버 400은 거의 없지만, 오면 같은 자리에 서버 문구를 붙인다.
+ * - 서버 · 연결 문제로 저장하지 못하면 입력이 잘못된 것이 아니라 토스트로 알리고, [저장]은 다시 누를 수 있게 둔다.
  * 서버 값이 바뀌면(저장 성공) 부모가 `key`로 새로 그려 입력이 서버 값으로 돌아간다.
  */
 export default function BusinessEmailCard(props: {
@@ -41,14 +43,23 @@ export default function BusinessEmailCard(props: {
   const save = () => {
     if (!canSave || isPending) return
     mutate(trimmed, {
-      onSuccess: () => toast.success("업무 이메일을 저장했어요."),
+      onSuccess: () => {
+        resetSaveFailure("업무 이메일을 저장하지")
+        toast.success("업무 이메일을 저장했어요")
+      },
       onError: failure => {
-        const message = axios.isAxiosError<{ message?: string }>(failure)
-          ? failure.response?.data?.message
-          : failure instanceof Error
-            ? failure.message
-            : undefined
-        setServerError(message || SAVE_FAILED)
+        const response = axios.isAxiosError<{ message?: string }>(failure)
+          ? failure.response
+          : undefined
+        if (!response || response.status >= 500) {
+          notifySaveFailure({
+            what: "업무 이메일을 저장하지",
+            error: failure,
+            onRetry: save,
+          })
+          return
+        }
+        setServerError(response.data?.message || SAVE_FAILED)
       },
     })
   }
@@ -85,7 +96,7 @@ export default function BusinessEmailCard(props: {
           type="button"
           disabled={!canSave || isPending}
           onClick={save}
-          className={buttonClass("primary")}
+          className={buttonClass("primary", undefined, "sm")}
         >
           저장
         </button>

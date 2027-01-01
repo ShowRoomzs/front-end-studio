@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import { usePageSubtitle } from "@/common/components/MainLayout/usePageSubtitle"
 import { useGetShowroomName } from "@/common/hooks/useGetShowroomName"
 import { Button } from "@/components/ui/button"
@@ -10,6 +11,7 @@ import StatusBadge from "@/features/posts/components/StatusBadge"
 import {
   APPEAL_CONTENT_MAX,
   INSIGHT_DEFAULT_PERIOD,
+  POST_CONTENT_MAX,
   POST_IMAGE_MAX,
 } from "@/features/posts/constants/params"
 import {
@@ -20,7 +22,7 @@ import type { StatsPeriod } from "@/features/posts/services/postInsightService"
 import type { PostDetailResponse } from "@/features/posts/services/postService"
 import RatioSegment from "@/features/posts/components/RatioSegment"
 import { choiceFromRatio } from "@/features/posts/utils/aspectRatio"
-import { formatDateTime } from "@/features/posts/utils/format"
+import { formatDateTime, splitPolicyRef } from "@/features/posts/utils/format"
 import { toPhotoDraft } from "@/features/posts/utils/photoDraft"
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
@@ -64,6 +66,8 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
     navigate("/posts")
   }
 
+  const policy = splitPolicyRef(post.suspension?.policyRef)
+
   return (
     <div>
       {post.suspension && (
@@ -77,12 +81,12 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
       <div className="flex items-start gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           <div className="rounded-[8px] border border-sz-n-200 bg-white">
-            <div className="flex items-center justify-between gap-2 border-b border-sz-n-200 px-4 py-3 text-[13px] font-semibold text-sz-n-900">
+            <div className="flex items-center justify-between gap-2 border-b border-sz-n-200 px-[18px] py-[13px] text-[13px] font-semibold text-sz-n-900">
               게시물
               <StatusBadge status={post.status} />
             </div>
 
-            <div className="border-b border-sz-n-200 px-4 py-3">
+            <div className="border-b border-sz-n-200 p-[18px]">
               <div className="mb-2 flex items-center justify-between gap-2 text-[12px] font-semibold text-sz-n-900">
                 <span>
                   사진{" "}
@@ -107,12 +111,16 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
               />
             </div>
 
-            <div className="px-4 py-3">
+            <div className="p-[18px]">
               <div className="mb-2 text-[12px] font-semibold text-sz-n-900">
                 본문
               </div>
               <div className="min-h-[150px] rounded-[6px] border border-sz-n-200 bg-sz-n-50 px-3 py-[9px] text-[13px] leading-[1.6] whitespace-pre-wrap text-sz-n-600">
                 {post.content}
+              </div>
+              <div className="mt-1 text-right text-[11px] text-sz-n-400 tabular-nums">
+                {(post.content ?? "").length.toLocaleString("ko-KR")} /{" "}
+                {POST_CONTENT_MAX.toLocaleString("ko-KR")}
               </div>
             </div>
           </div>
@@ -126,10 +134,10 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
 
         <div className="flex w-100 shrink-0 flex-col gap-4">
           <div className="rounded-[8px] border border-sz-n-200 bg-white">
-            <div className="border-b border-sz-n-200 px-4 py-3 text-[13px] font-semibold text-sz-n-900">
+            <div className="border-b border-sz-n-200 px-[18px] py-[13px] text-[13px] font-semibold text-sz-n-900">
               공개 상태
             </div>
-            <div className="px-4 py-3">
+            <div className="p-[18px]">
               <div className="flex gap-3 border-b border-sz-n-100 py-2 text-[12px]">
                 <span className="w-[88px] shrink-0 text-sz-n-500">현재</span>
                 <span className="flex-1">
@@ -162,11 +170,11 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
               서버가 `deletable`로 판정해 내려주므로 상태값으로 다시 따지지 않는다.
             */}
             {post.deletable && (
-              <div className="flex justify-end border-t border-sz-n-200 px-4 py-3">
+              <div className="flex justify-end border-t border-sz-n-200 px-[18px] py-3.5">
                 <Button
                   type="button"
                   size="sm"
-                  variant="destructive"
+                  variant="quiet"
                   onClick={() => setIsDeleteOpen(true)}
                 >
                   삭제
@@ -176,13 +184,13 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
           </div>
 
           <div className="rounded-[8px] border border-sz-n-200 bg-white">
-            <div className="flex items-center justify-between gap-2 border-b border-sz-n-200 px-4 py-3 text-[13px] font-semibold text-sz-n-900">
+            <div className="flex items-center justify-between gap-2 border-b border-sz-n-200 px-[18px] py-[13px] text-[13px] font-semibold text-sz-n-900">
               미리보기
               <span className="text-[11px] font-normal text-sz-n-500">
                 소비자 쇼룸 기준
               </span>
             </div>
-            <div className="px-4 py-3">
+            <div className="p-[18px]">
               <PreviewCard
                 showroomName={showroom?.showroomName}
                 imageUrls={imageUrls}
@@ -212,15 +220,18 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
         >
           <p className="mb-3 text-[12px] leading-[1.75] text-sz-n-600">
             중지 사유{" "}
-            <b className="text-sz-n-900">{post.suspension.reasonLabel}</b>에
-            동의하지 않는 사유를 적어 주세요. 운영팀이 다시 확인해요.
+            <b className="text-sz-n-900">
+              {statusText(post.suspension.reasonLabel)}
+              {policy?.detail && `(${policy.detail})`}
+            </b>
+            에 동의하지 않는 사유를 적어 주세요. 운영팀이 다시 확인해요.
           </p>
           <textarea
             value={appealContent}
             maxLength={APPEAL_CONTENT_MAX}
             onChange={event => setAppealContent(event.target.value)}
             placeholder="어떤 점이 사실과 다른지 구체적으로 적어 주세요."
-            className="h-24 w-full resize-none rounded-[6px] border border-sz-n-300 bg-white px-2.5 py-1.5 text-[13px] leading-[1.6] text-sz-n-900 outline-none placeholder:text-sz-n-400 focus:border-sz-accent-500 focus:ring-[3px] focus:ring-sz-accent-50"
+            className="block h-24 w-full resize-none rounded-[6px] border border-sz-n-300 bg-white px-2.5 py-1.5 text-[13px] leading-[1.6] text-sz-n-900 outline-none placeholder:text-sz-n-400 focus:border-sz-accent-500 focus:ring-[3px] focus:ring-sz-accent-50"
           />
           <div className="mt-1 text-right text-[11px] text-sz-n-400 tabular-nums">
             {appealContent.length} / {APPEAL_CONTENT_MAX}

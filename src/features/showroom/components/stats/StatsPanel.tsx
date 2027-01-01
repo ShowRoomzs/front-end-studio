@@ -1,4 +1,3 @@
-import { DS_SELECT_CLASS } from "@/common/styles/formControls"
 import InfoTip from "@/features/showroom/components/stats/InfoTip"
 import {
   HorizontalBars,
@@ -8,12 +7,9 @@ import {
   StatsSubTitle,
 } from "@/features/showroom/components/stats/StatsCard"
 import VisitHeatmap from "@/features/showroom/components/stats/VisitHeatmap"
-import {
-  SELECT_CHEVRON_STYLE,
-  TOP_CONTENT_SORT_OPTIONS,
-} from "@/features/showroom/constants/params"
-import { SHOWROOM_STATS_EXTRAS } from "@/features/showroom/services/showroomStatsExtras"
-import type { ShowroomStats, TopContentSort } from "@/features/showroom/types"
+import { TOP_CONTENT_SORT_LABEL } from "@/features/showroom/constants/params"
+import { toVisitHeatmap } from "@/features/showroom/utils/visitHeatmap"
+import type { ShowroomStats } from "@/features/showroom/types"
 import {
   EMPTY_VALUE,
   formatChangeRate,
@@ -35,17 +31,16 @@ import { useNavigate } from "react-router-dom"
 
 interface StatsPanelProps {
   stats: ShowroomStats
-  onSortChange: (sort: TopContentSort) => void
 }
 
-/** 결론 문장 조각 → 강조 조각만 <b>(인디고) */
-function Lead(props: { parts: Array<LeadPart> | null }) {
-  if (!props.parts) {
+/** 결론 문장 조각 → 강조 조각만 <b>(인디고). 없으면 null이라야 카드가 빈 줄을 남기지 않는다 */
+function renderLead(parts: Array<LeadPart> | null): ReactNode {
+  if (!parts) {
     return null
   }
   return (
     <>
-      {props.parts.map((part, index) =>
+      {parts.map((part, index) =>
         part.strong ? <b key={index}>{part.text}</b> : part.text
       )}
     </>
@@ -99,10 +94,17 @@ function ratioNumber(value: number | null) {
  * 공구 매출 · 정산 수치는 성과 관리 소관 · 팔로워는 집계값만. 데이터가 없어도 카드는 숨기지 않는다.
  */
 export default function StatsPanel(props: StatsPanelProps) {
-  const { stats, onSortChange } = props
+  const { stats } = props
   const navigate = useNavigate()
   const { follower, reach, composition, region, behavior } = stats
-  const { purchase, heatmap } = SHOWROOM_STATS_EXTRAS
+  const purchase = stats.purchaseExperience
+  // 공구 주문이 아직 없으면(비중 null) 구매 경험도 비운다 — 「0%」와 「첫 공구 후 계산돼요」가 함께 나오지 않게(S7)
+  const purchaseRate =
+    purchase && purchase.followerOrderShare !== null
+      ? purchase.followerPurchaseRate
+      : null
+  const hasNoVisits = stats.visitHeatmap?.totalVisits === 0
+  const heatmap = hasNoVisits ? null : toVisitHeatmap(stats.visitHeatmap)
   const span = stats.periodLabel.replace(/^최근\s*/, "")
 
   const hasComposition =
@@ -120,7 +122,7 @@ export default function StatsPanel(props: StatsPanelProps) {
       <StatsCard
         title="한눈에 보기"
         meta={stats.periodLabel}
-        lead={<Lead parts={summaryLead(stats)} />}
+        lead={renderLead(summaryLead(stats))}
       >
         <div className="grid grid-cols-5">
           <SummaryCell
@@ -131,8 +133,8 @@ export default function StatsPanel(props: StatsPanelProps) {
                 <>
                   <span
                     className={cn(
-                      "font-semibold",
-                      follower.newFollowers > 0 && "text-sz-success-text"
+                      "font-medium",
+                      follower.newFollowers > 0 && "text-sz-n-700"
                     )}
                   >
                     {follower.newFollowers > 0 ? "+" : ""}
@@ -183,16 +185,11 @@ export default function StatsPanel(props: StatsPanelProps) {
           <SummaryCell
             label="팔로워 구매 경험"
             tip="공구에서 한 번이라도 구매한 팔로워 ÷ 총 팔로워 · 금액은 성과 관리에서"
-            value={
-              <Amount
-                value={ratioNumber(purchase?.followerBuyerRate ?? null)}
-                unit="%"
-              />
-            }
+            value={<Amount value={ratioNumber(purchaseRate)} unit="%" />}
             sub={
               !purchase
                 ? "집계 준비 중이에요"
-                : purchase.followerBuyerRate === null
+                : purchaseRate === null
                   ? "첫 공구 후 계산돼요"
                   : `공구 주문의 ${ratioNumber(purchase.followerOrderShare)}%가 팔로워`
             }
@@ -204,15 +201,14 @@ export default function StatsPanel(props: StatsPanelProps) {
         <StatsCard
           title="팔로워 구성"
           meta="집계값 · 개인 식별 정보 없음"
-          lead={
-            <Lead
-              parts={compositionLead(
-                composition.ageGroups,
-                composition.genders
-              )}
-            />
+          lead={renderLead(
+            compositionLead(composition.ageGroups, composition.genders)
+          )}
+          foot={
+            hasComposition
+              ? "소셜 로그인 때 연령대 · 성별 제공에 동의한 팔로워 기준"
+              : undefined
           }
-          foot="소셜 로그인 때 연령대 · 성별 제공에 동의한 팔로워 기준"
           fill
         >
           {hasComposition ? (
@@ -239,11 +235,11 @@ export default function StatsPanel(props: StatsPanelProps) {
         <StatsCard
           title="지역"
           meta="배송지 기준"
-          lead={<Lead parts={regionLead(region.items)} />}
+          lead={renderLead(regionLead(region.items))}
           foot={
             region.items.length > 0
               ? `공구 구매 때 입력한 배송지 시 · 도 기준 · 구매 이력이 있는 팔로워 ${formatCount(region.sampleSize)}명`
-              : "배송지 시 · 도 기준"
+              : undefined
           }
           fill
         >
@@ -284,7 +280,7 @@ export default function StatsPanel(props: StatsPanelProps) {
         <StatsCard
           title="방문 많은 시간대"
           meta="요일 × 시간대"
-          lead={heatmap ? <Lead parts={heatmapLead(heatmap)} /> : undefined}
+          lead={heatmap ? renderLead(heatmapLead(heatmap)) : undefined}
           foot={
             heatmap
               ? "게시물 올릴 시간을 정할 때 참고하세요 · 쇼룸 방문 시각 기준"
@@ -296,33 +292,16 @@ export default function StatsPanel(props: StatsPanelProps) {
             <VisitHeatmap data={heatmap} />
           ) : (
             <StatsEmptyLine>
-              요일 · 시간대별 방문 집계를 준비하고 있어요
+              {hasNoVisits
+                ? "방문이 쌓이면 요일 · 시간대별로 보여요"
+                : "요일 · 시간대별 방문 집계를 준비하고 있어요"}
             </StatsEmptyLine>
           )}
         </StatsCard>
 
         <StatsCard
           title="인기 콘텐츠 TOP 5"
-          meta={
-            <span className="inline-flex items-center gap-2">
-              <select
-                aria-label="인기 콘텐츠 정렬"
-                value={stats.topContentSort}
-                onChange={event =>
-                  onSortChange(event.target.value as TopContentSort)
-                }
-                style={SELECT_CHEVRON_STYLE}
-                className={cn(DS_SELECT_CLASS, "shrink-0")}
-              >
-                {TOP_CONTENT_SORT_OPTIONS.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              {stats.periodLabel}
-            </span>
-          }
+          meta={`${TOP_CONTENT_SORT_LABEL[stats.topContentSort]} · ${stats.periodLabel}`}
           fill
         >
           {stats.topContents.length > 0 ? (
@@ -331,8 +310,8 @@ export default function StatsPanel(props: StatsPanelProps) {
                 <tr className="text-[12px] text-sz-n-500 [&>th]:border-b [&>th]:border-sz-n-200 [&>th]:py-2 [&>th]:font-medium">
                   <th className="w-8 text-left">순위</th>
                   <th className="text-left">게시물</th>
-                  <th className="text-right">노출</th>
-                  <th className="text-right">좋아요</th>
+                  <th className="w-[66px] text-right">노출</th>
+                  <th className="w-[60px] text-right">좋아요</th>
                 </tr>
               </thead>
               <tbody>
@@ -364,9 +343,9 @@ export default function StatsPanel(props: StatsPanelProps) {
               </tbody>
             </table>
           ) : (
-            <div className="flex flex-1 items-center justify-center py-7 text-center text-[12px] leading-[1.6] text-sz-n-500">
+            <StatsEmptyLine>
               {stats.periodLabel}에 올린 게시물이 없어요
-            </div>
+            </StatsEmptyLine>
           )}
         </StatsCard>
       </div>

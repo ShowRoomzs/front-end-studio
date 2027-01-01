@@ -25,7 +25,6 @@ import type {
 } from "@/features/groupBuy/types"
 import { type Detail, dt, md, num, won } from "@/features/groupBuy/utils/view"
 import { cn } from "@/lib/utils"
-import { Lock } from "lucide-react"
 import { useState } from "react"
 
 /*
@@ -42,9 +41,13 @@ interface BaseProps {
 // ── C1 연장 수락 ─────────────────────────────────────
 
 export function AcceptExtensionModal(
-  props: BaseProps & { onConfirm: () => void }
+  props: BaseProps & {
+    /** 계약의 스토리 횟수 — 콘텐츠 의무 예시로 쓴다. 모르거나 없으면 뺀다 */
+    storyCount?: number | null
+    onConfirm: () => void
+  }
 ) {
-  const { detail, isPending, onClose, onConfirm } = props
+  const { detail, storyCount, isPending, onClose, onConfirm } = props
   const extension = detail.extension
   if (!extension) {
     return null
@@ -96,7 +99,8 @@ export function AcceptExtensionModal(
             {detail.items.some(isRateReward) ? "은" : "는"} 그대로
           </B>
           예요 — 연장으로 늘어나지 않아요
-          <br />· 콘텐츠 의무를{" "}
+          <br />· 콘텐츠 의무
+          {storyCount ? `(스토리 ${storyCount}회 등)` : ""}를{" "}
           <B className="text-sz-n-900">이미 이행했다면 추가 의무는 없어요</B>
         </div>
       </Notice>
@@ -177,7 +181,7 @@ export function RejectExtensionModal(
         브랜드에게 남길 메모
       </MLabel>
       <MTextarea
-        placeholder="거절하는 사유를 적어 주면 브랜드가 참고해요."
+        placeholder="거절하는 이유를 적어 주면 브랜드가 참고해요."
         maxLength={1000}
         value={memo}
         onChange={event => setMemo(event.target.value)}
@@ -187,8 +191,9 @@ export function RejectExtensionModal(
           거절해도 공구는 원래 일정대로 계속 진행돼요.
         </B>{" "}
         종료일은 {dt(extension.beforeEndAt)} 그대로이고, 지금까지의 판매
-        리워드에도 영향이 없어요. 연장 요청은 공구당 한 번이라 거절하면 브랜드가
-        다시 요청할 수 없어요.
+        리워드에도 영향이 없어요. 연장 요청은{" "}
+        <B className="text-sz-n-900">공구당 한 번</B>이라 거절하면 브랜드가 다시
+        요청할 수 없어요.
       </MWarn>
     </GbModal>
   )
@@ -304,8 +309,6 @@ export function PostEditorModal(
               <span className="tabular-nums text-sz-n-700">
                 {won(item.groupBuyPrice)}
               </span>
-              {/* DS v1.4 — 이모지 아이콘 금지 · 선 아이콘으로 */}
-              <Lock className="size-3 text-sz-n-400" aria-label="잠김" />
             </div>
           ))}
         </div>

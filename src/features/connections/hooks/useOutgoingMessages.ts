@@ -55,6 +55,8 @@ export function useOutgoingMessages(threadId: number | null) {
   const queryClient = useQueryClient()
   const [outgoing, setOutgoing] = useState<Array<OutgoingMessage>>([])
   const abortControllers = useRef(new Map<string, AbortController>())
+  /** 파일 하나씩 취소(S7 ✕) — 열쇠는 첨부 `localId` */
+  const uploadControllers = useRef(new Map<string, AbortController>())
 
   // 스레드를 바꾸면 이전 스레드의 전송 대기열은 화면에서 사라져야 한다
   useEffect(() => {
@@ -148,15 +150,29 @@ export function useOutgoingMessages(threadId: number | null) {
             if (attachment.summary) {
               return attachment.summary
             }
+            const upload = new AbortController()
+            controller.signal.addEventListener("abort", () => upload.abort(), {
+              once: true,
+            })
+            uploadControllers.current.set(attachment.localId, upload)
             const summary = await uploadAttachment({
               threadId: targetThreadId,
               file: attachment.file,
-              signal: controller.signal,
+              signal: upload.signal,
               onProgress: progress =>
                 patchAttachment(clientMessageId, attachment.localId, {
                   progress,
                 }),
             })
+              .catch((error: unknown) => {
+                if (upload.signal.aborted) return null
+                throw error
+              })
+              .finally(() =>
+                uploadControllers.current.delete(attachment.localId)
+              )
+            // ✕로 뺀 파일 — 나머지만 보낸다
+            if (!summary || upload.signal.aborted) return null
 
             /*
               완료 통지는 200으로 오지만 서버가 실측(HeadObject)에서 선언값과
@@ -178,10 +194,14 @@ export function useOutgoingMessages(threadId: number | null) {
           })
         )
 
+        controller.signal.throwIfAborted()
+
         const sent = await threadService.sendMessage(targetThreadId, {
           clientMessageId,
           content: message.content ?? undefined,
-          attachmentIds: summaries.map(summary => summary.attachmentId),
+          attachmentIds: summaries.flatMap(summary =>
+            summary ? [summary.attachmentId] : []
+          ),
         })
 
         insertSentMessage(targetThreadId, sent)
@@ -256,5 +276,25 @@ export function useOutgoingMessages(threadId: number | null) {
     )
   }, [])
 
-  return { outgoing, send, retry, cancel }
+  /** 올리는 중인 파일 하나만 뺀다 — 글도 다른 파일도 없으면 메시지째 취소한다 */
+  const cancelAttachment = useCallback(
+    (clientMessageId: string, localId: string) => {
+      const target = outgoing.find(
+        message => message.clientMessageId === clientMessageId
+      )
+      if (!target) return
+      const attachments = target.attachments.filter(
+        attachment => attachment.localId !== localId
+      )
+      if (attachments.length === 0 && !target.content) {
+        cancel(clientMessageId)
+        return
+      }
+      uploadControllers.current.get(localId)?.abort()
+      patchMessage(clientMessageId, { attachments })
+    },
+    [cancel, outgoing, patchMessage]
+  )
+
+  return { outgoing, send, retry, cancel, cancelAttachment }
 }

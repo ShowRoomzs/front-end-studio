@@ -4,7 +4,6 @@ import {
   K3Group,
   K3Row,
 } from "@/common/components/DetailLayout/DetailLayout"
-import { formatDateTimeShort } from "@/common/utils/formatDate"
 import { Button } from "@/components/ui/button"
 import ContractConditions from "@/features/contracts/components/detail/k3/ContractConditions"
 import { ACTOR_LABEL } from "@/features/contracts/constants/labels"
@@ -127,7 +126,6 @@ export function ClosureCard(props: {
       </b>
       <span className="mt-0.5 block text-[12px] text-sz-n-600">
         {content.sub}
-        {closure.closedAt && ` · ${formatDateTimeShort(closure.closedAt)}`}
       </span>
       <div className="-mx-[18px] -mb-1.5 mt-2.5 border-t border-sz-n-100 pt-1">
         {content.rows.map(row => (
@@ -174,8 +172,8 @@ export function DocumentsCard(props: {
       <CardLabel>
         계약 문서
         <span className="ml-1.5 font-normal text-sz-n-500">
-          공구 생성 시 등록 · {formatDateTimeShort(detail.stepper.concludedAt)}{" "}
-          · 언제든 다시 받을 수 있어요
+          공구 생성 시 등록 · {formatMonthDayTime(detail.stepper.concludedAt)} ·
+          언제든 다시 받을 수 있어요
         </span>
       </CardLabel>
       <DocumentRow
@@ -243,7 +241,7 @@ function DocumentRow(props: {
           window.open(meta?.downloadUrl ?? document.downloadUrl, "_blank")
         }
       >
-        <Download aria-hidden="true" />
+        <Download className="size-3" aria-hidden="true" />
         다운로드
       </Button>
     </div>

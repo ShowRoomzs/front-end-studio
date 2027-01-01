@@ -58,14 +58,14 @@ export default function SettlementGuideCard(props: {
               </>
             }
           >
-            사업자 · <b>지출증빙용 현금영수증 발급</b>
+            사업자 <b>지출증빙용 현금영수증 발급</b>
           </KvRow>
         ) : (
           <KvRow
             label="세금"
             sub="발행이 확인되면 지급돼요 — 발행 전에는 지급이 시작되지 않아요."
           >
-            사업자 · <b>세금계산서 발행</b> · <b>부가세 포함</b>
+            사업자 <b>세금계산서 발행</b>
           </KvRow>
         )}
         <KvRow
@@ -83,7 +83,7 @@ export default function SettlementGuideCard(props: {
         확정 금액 · 지급일 · 명세는{" "}
         <Link
           to="/settlement"
-          className="font-semibold text-sz-accent-600 hover:underline"
+          className="font-semibold text-sz-accent-600 underline underline-offset-2"
         >
           정산 관리
         </Link>

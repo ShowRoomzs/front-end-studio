@@ -1,10 +1,7 @@
 import SuspendedTooltip from "@/common/components/Suspension/SuspendedTooltip"
 import { formatDateOnly } from "@/common/utils/formatDate"
 import { Button } from "@/components/ui/button"
-import {
-  ProposalFileChip,
-  SMALL_BTN,
-} from "@/features/connections/components/Proposal/ProposalParts"
+import { ProposalFileChip } from "@/features/connections/components/Proposal/ProposalParts"
 import {
   effectiveStatus,
   isRespondable,
@@ -156,16 +153,11 @@ export default function ProposalPanel(props: {
           <Kv label="배송">{selected.summary.shipping}</Kv>
         )}
         <div className="mt-3 flex gap-1.5">
-          <Btn
-            variant="secondary"
-            className={SMALL_BTN}
-            onClick={() => onOpenDocument(selected)}
-          >
+          <Btn variant="secondary" onClick={() => onOpenDocument(selected)}>
             문서로 보기
           </Btn>
           <Btn
             variant="secondary"
-            className={SMALL_BTN}
             disabled={pdf.isPending}
             onClick={() => pdf.mutate(selected)}
           >
@@ -188,7 +180,7 @@ export default function ProposalPanel(props: {
         {selected.files.length > 0 && (
           <div className="mt-2 flex flex-col gap-2">
             {selected.files.map(file => (
-              <ProposalFileChip key={file.attachmentId} file={file} />
+              <ProposalFileChip key={file.attachmentId} file={file} small />
             ))}
           </div>
         )}

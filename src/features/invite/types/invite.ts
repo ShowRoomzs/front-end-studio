@@ -1,31 +1,32 @@
-import type { SalesMethod } from "@/common/utils/proposalContent"
+import type { ProposalPeriod, SaleMethod } from "@/common/utils/proposalContent"
 
 /*
-  01m 제안 링크 · 모바일(v0.53) — 서버 응답 모양과 화면이 그리는 값의 모양.
+  01m 제안 링크 · 모바일 — 서버 응답 모양과 화면이 그리는 값의 모양.
 
-  12.30 서버(이름 확정 전 — 「가정」은 여기와 `inviteService.ts`만 고치면 된다):
-  - GET  /v1/common/proposal-invites/{code}                      로그인 없이 조회
-  - GET  /v1/common/proposal-invites/{code}/products/{productId}  상품 상세(백엔드용 4장)
-  - POST /v1/common/proposal-invites/{code}/decline              [거절](204 · 닫혔으면 409)
-  - POST /v1/common/proposal-invites/{code}/contact              공구 전용 링크 수락 · 연락처(가정)
-  - POST /v1/user/proposal-invites/{code}/claim                  로그인 뒤 수락(지금 이어받기 주소를 그대로 쓴다고 가정)
-  - POST /v1/creator/application 의 `inviteCode`                  신청서에 제안을 묶는다 — 승인되면 바로 수락
+  서버(back-end main bf981132):
+  - GET  /v1/common/proposal-invites/{code}          로그인 없이 조회(`ProposalInviteViewResponse`)
+  - GET  /v1/common/proposal-invites/{code}/products/{productId}  상품 상세(`ProposalInviteProductResponse`)
+  - POST /v1/common/proposal-invites/{code}/decline  [거절](204 · 닫혔으면 409 PROPOSAL_INVITE_CLOSED)
+  - POST /v1/common/proposal-invites/{code}/contact  연락처로 수락(`ProposalInviteContactRequest` · 204)
+  - POST /v1/user/proposal-invites/{code}/claim      로그인 뒤 수락(`ProposalInviteClaimResponse`) — 입점한 사람이면 여기서 수락이 끝난다
+  - POST /v1/creator/application 의 `inviteCode`      신청서에 제안을 묶는다 — 승인되면 바로 수락된다
 */
 
 // ---------------------------------------------------------------- 서버 응답
 
-/** OPEN = 답할 수 있음 · CLOSED = 마감(브랜드 · 제안서 이름 · 회신 기한은 온다 — I7) · NOT_FOUND = 잘못된 코드(I7a) */
+/** OPEN = 답할 수 있음 · CLOSED = 링크를 닫았거나 회신 기한이 지남 · NOT_FOUND = 없는 코드 · 지운 제안서 */
 export type InviteViewState = "OPEN" | "CLOSED" | "NOT_FOUND"
 
-type ServerSampleType = "ADVANCE" | "AFTER_CONFIRM" | "NONE"
+/** 이 제안에 내가 한 답 — 로그인했으면 계정, 아니면 브라우저 쿠키로 본다 */
+export type InviteViewerState =
+  "NONE" | "DECLINED" | "CONTACT_LEFT" | "APPLICATION_PENDING" | "ACCEPTED"
 
 /**
  * 보낸 때 사본(`ProposalSnapshotContent`) — 빈 칸은 응답에서 빠진다(`@JsonInclude(NON_NULL)`).
- * `title`은 인플루언서에게 보이는 이름(「수분 크림 60ml 외 2종 공구 제안」 · AK-77).
+ * 1230 이전 사본도 서버가 읽을 때 이 모양으로 옮겨 준다.
  */
 export interface ProposalSnapshotDto {
-  title?: string
-  /** 담당자 — 전화번호는 브랜드가 켠 때만 온다 */
+  /** 담당자 — 전화는 브랜드가 보여 주기를 켰을 때만 */
   contact?: { name?: string; email?: string; phone?: string }
   brand?: {
     name?: string
@@ -40,41 +41,27 @@ export interface ProposalSnapshotDto {
     thumbnailUrl?: string
     regularPrice?: number
     groupBuyPrice?: number
-    rewardRate?: number
-    unitReward?: number
-    intro?: string
-    features?: Array<string>
-    /** false면 상품 상세를 열 수 없다(지운 상품 · 미진열) — 가정 */
-    detailAvailable?: boolean
+    /** 1개당 리워드 — 옵션 중 가장 낮은 · 높은 금액 */
+    unitRewardMin?: number
+    unitRewardMax?: number
+    /** 상품 소개 — 줄바꿈이 있을 수 있다 */
+    introduction?: string
     options?: Array<{
-      variantId?: number
       name?: string
-      representative?: boolean
       groupBuyPrice?: number
       unitReward?: number
     }>
-    optionPricesDiffer?: boolean
   }>
   priceNegotiable?: boolean
   consumerBenefit?: string
   conditions?: {
-    rewardRateMin?: number
-    rewardRateMax?: number
+    /** 1개당 리워드 — 모든 상품 · 옵션 중 가장 낮은 · 높은 금액 */
+    unitRewardMin?: number
+    unitRewardMax?: number
     fixedFeeAmount?: number
-    period?: {
-      type?: "DATES" | "DAYS"
-      text?: string
-      start?: string
-      end?: string
-      days?: number
-      negotiable?: boolean
-    }
-    sample?: {
-      type?: ServerSampleType
-      composition?: string
-      fee?: number | null
-    }
-    salesMethod?: string
+    period?: ProposalPeriod
+    /** ADVANCE · AFTER_CONFIRM · NONE — 비용은 원(0 = 무료) */
+    sample?: { type?: string; composition?: string; fee?: number }
   }
   shipping?: {
     deliveryFee?: number
@@ -87,61 +74,74 @@ export interface ProposalSnapshotDto {
   note?: string
 }
 
-/** 조회 응답 — CLOSED면 `proposal`은 이름만 있으면 된다 */
+/** `ProposalInviteViewResponse` — CLOSED면 브랜드 · 이름 · 회신 기한 · 내 답만, NOT_FOUND면 `state`만 온다 */
 export interface ProposalInviteViewDto {
   state: InviteViewState
+  viewerState: InviteViewerState
+  /** 거절한 때 · 수락한 때 */
+  answeredAt: string | null
+  /** ACCEPTED — 브랜드와의 스레드 */
+  threadId: number | null
+  /** CONTACT_LEFT — 이 브라우저에서 남긴 번호를 가린 값 「010-****-5678」. 지웠으면 null */
+  contactPhoneMasked: string | null
   brand: { marketId: number; name: string; logoUrl: string | null } | null
-  proposal: ProposalSnapshotDto | null
-  /** 회신 기한(UTC · Z) — 브랜드가 마지막으로 복사한 날부터 센 날짜(AK-124) · 「링크를 닫을 때까지」면 null */
+  /** 「수분 크림 60ml 외 2종 공구 제안」 */
+  proposalName: string | null
+  /** 회신 기한(UTC · Z) — 「링크를 닫을 때까지」면 null */
   replyDeadlineAt: string | null
-  /** 지금 사본 번호(12.31 서버 · 이름 확정 전 — `proposalUpdate.ts`) */
-  snapshotId?: number | null
+  saleMethod: SaleMethod | null
+  /** [OPEN] 연락처를 받는 중인가 — false면 연락처 화면을 열지 않는다 */
+  contactAcceptEnabled: boolean | null
+  /** [OPEN] 지금 내용의 사본 번호 — 수락할 때 그대로 보낸다 */
+  snapshotId: number | null
+  proposal: ProposalSnapshotDto | null
+  /** 상품마다 상세를 열 수 있는가 — 진열을 내렸거나 지운 상품은 false */
+  products: Array<{ productId: number; detailAvailable: boolean }> | null
 }
 
 /**
- * 상품 상세(I1c) — 사진 · 설명 · 고시는 상품의 지금 값. 칸 이름은 소비자 상품 상세(`ProductDetailResponse`)와 같다고 가정한다.
- * 가격 · 리워드 · 상품 소개 · 옵션은 조회 응답의 사본 값을 쓴다.
+ * 상품 상세(`ProposalInviteProductResponse`) 중 화면이 쓰는 칸 — 가격 · 리워드 · 소개 · 옵션은 제안서 사본과 같은 값이라
+ * 조회 응답에서 읽고, 여기서는 상품의 지금 값인 사진 · 설명 · 고시만 읽는다.
  */
-export interface InviteProductDetailDto {
-  representativeImageUrl: string | null
-  coverImageUrls: Array<string> | null
+export interface ProposalInviteProductDto {
+  /** 대표 사진이 맨 앞 */
+  imageUrls: string[]
   /** 상품 설명(HTML) */
   description: string | null
-  productNoticeItems: Array<{
-    key: string
-    label: string
-    value: string
-  }> | null
+  /** 상품 정보 제공 고시 — 적은 칸만 */
+  notice: Array<{ key: string; label: string; value: string }>
+}
+
+/** 연락처로 수락(I6) — 보고 있던 사본 번호(`snapshotId`)는 보낼 때 붙인다 */
+export interface ProposalInviteContactRequest {
+  name: string
+  /** 010으로 시작하는 11자리 — 하이픈은 있어도 된다 */
+  phone: string
+  /** 앞 @ 없이 */
+  instagramId: string
+  /** [필수] 개인정보 수집 · 이용 동의 */
+  privacyAgreed: boolean
+  /** [필수] 개인정보 제3자 제공 동의 */
+  thirdPartyAgreed: boolean
 }
 
 /**
- * 로그인 뒤 수락 결과.
- * - ACCEPTED = 입점한 사람 · 연결과 수락을 한 번에 → I5(가정)
- * - NEED_APPLICATION = 신청 이력 없음 → I3 신청서
- * - APPLICATION_PENDING = 심사 중 신청에 묶음 → I4
+ * 로그인 뒤 수락 결과
+ * - ACCEPTED = 입점한 사람 — 연결과 수락이 끝남 → I5
+ * - APPLICATION_PENDING = 가입 심사 중 — 승인되면 수락 → I4
+ * - NEED_APPLICATION = 신청이 필요함 → I3 신청서
  * - CLOSED = 닫힌 링크 → I7
  */
 export interface ProposalInviteClaimDto {
-  outcome: "ACCEPTED" | "NEED_APPLICATION" | "APPLICATION_PENDING" | "CLOSED"
+  outcome: "ACCEPTED" | "APPLICATION_PENDING" | "NEED_APPLICATION" | "CLOSED"
+  sendId: number | null
   threadId: number | null
-}
-
-/** 공구 전용 링크 수락(I6) — 로그인 없이 남기는 연락처(가정) */
-export interface InviteContactRequest {
-  name: string
-  /** 숫자만 11자리 */
-  phone: string
-  /** 맨 앞 @ 없이 */
-  instagramHandle: string
-  /** 개인정보 수집 및 이용 동의 */
-  agreeCollect: true
-  /** 브랜드에 개인정보 제공 동의 */
-  agreeProvide: true
+  messageId: number | null
 }
 
 // ---------------------------------------------------------------- 화면 값
 
-/** 제안서의 「이름 — 값」 한 줄(진행 조건 · 일정 · 콘텐츠 가이드 · 배송 등) */
+/** 제안서의 「이름 — 값」 한 줄(진행 조건 · 배송 등) */
 export interface InviteRow {
   label: string
   value: string
@@ -151,9 +151,9 @@ export interface InviteRow {
   isKey?: boolean
 }
 
-/** 2 상품 · 공구가 — 줄(I1)과 상품 상세(I1c)가 같이 쓴다 */
+/** 2 상품 · 공구가 — 상품 상세(I1c)도 같은 값을 쓴다 */
 export interface InviteProduct {
-  /** 상품 상세를 열 수 없으면 null — 줄을 누를 수 없고 화살표가 없다 */
+  /** 상세를 열 상품 번호 — 열 수 없으면 null */
   detailId: number | null
   name: string
   imageUrl: string | null
@@ -162,9 +162,9 @@ export interface InviteProduct {
   listPrice: number | null
   /** 기본 옵션 기준 공구가 */
   groupBuyPrice: number | null
-  /** 「1개당 3,360원 ~ 11,010원」 · 리워드율로 보낸 옛 제안서는 「15% · 1개당 3,360원」 */
+  /** 「1개당 3,360원 ~ 11,010원」 */
   reward: string | null
-  /** 옵션 표 — 옵션이 하나면 빈 배열 */
+  /** 옵션이 둘 이상일 때만 */
   options: Array<{
     name: string
     groupBuyPrice: number | null
@@ -172,27 +172,37 @@ export interface InviteProduct {
   }>
 }
 
-/** 띠 · 카드에 쓰는 제안의 이름표 — 마감된 링크(I7)도 이만큼은 안다 */
+/** 내가 한 답 — 링크를 다시 열면 결과 화면부터 보여 준다 */
+export interface InviteAnswer {
+  kind: Exclude<InviteViewerState, "NONE">
+  /** 거절한 날 · 수락한 날 「12.16」 */
+  date: string | null
+  threadId: number | null
+  /** 연락처를 남긴 사람 — 가린 번호 */
+  contactPhone: string | null
+}
+
+/** 띠 · 카드에 쓰는 제안의 이름표 — 마감된 링크도 이만큼은 안다 */
 export interface InviteHead {
-  /** 회신 기한 — KST 날짜(YYYY-MM-DD) · 날짜가 없으면 null */
-  replyDeadline: string | null
   title: string
   brand: { name: string; profileImageUrl: string | null }
+  /** 회신 기한 — KST 날짜(YYYY-MM-DD) · 「링크를 닫을 때까지」면 null */
+  replyDeadline: string | null
+  /** 마감된 링크면 null */
+  saleMethod: SaleMethod | null
+  answer: InviteAnswer | null
 }
 
 export interface InviteDetail extends InviteHead {
-  code: string
-  /** 보고 있는 사본 번호 — 수락할 때 함께 보낸다. 서버가 주지 않으면 null */
+  /** 보고 있는 내용의 사본 번호 */
   snapshotId: number | null
-  salesMethod: SalesMethod
-  /** 초대 띠 둘째 줄 「수분 크림 60ml 외 2종」 */
-  productSummary: string
-  /** 「김○○ · md@oobrand.co.kr」(전화번호를 켰으면 뒤에) · 없으면 null */
+  /** 연락처를 받는 중인가(공구 전용 링크 제안) */
+  canLeaveContact: boolean
+  /** 「김○○ · md@brand.co.kr」 */
   manager: string | null
   /** 1 브랜드 소개 */
   brandIntro: string
   brandIntroRows: InviteRow[]
-  /** 2 상품 · 공구가 */
   products: InviteProduct[]
   /** 2 아래 줄 — 가격 조건 · 소비자 혜택 */
   priceRows: InviteRow[]
@@ -204,7 +214,6 @@ export interface InviteDetail extends InviteHead {
   note: string | null
 }
 
-/** 조회 결과 — 열림 · 마감(I7) · 잘못된 링크(I7a) */
 export type InviteView =
   | { state: "open"; invite: InviteDetail }
   | { state: "closed"; invite: InviteHead }

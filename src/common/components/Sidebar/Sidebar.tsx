@@ -10,7 +10,6 @@ import { useLocation, useNavigate } from "react-router-dom"
 
 interface SidebarProps {
   menu: MenuConfig
-  isOpen: boolean
   /**
    * 메뉴 id → 배지 숫자. 0이거나 없으면 배지를 그리지 않는다.
    * 메뉴 정의(`menu.ts`)는 정적 상수라 실시간 카운트를 담을 수 없어 밖에서 주입받는다.
@@ -25,7 +24,7 @@ interface SidebarProps {
  * DS v1.4 쇼룸 스튜디오 — 번호 대신 선 아이콘(16px · stroke 1.8) · 배지는 빨강 + 흰 숫자(선택 메뉴에서도 같음).
  */
 export default function Sidebar(props: SidebarProps) {
-  const { menu, isOpen, badgeCounts } = props
+  const { menu, badgeCounts } = props
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -37,10 +36,7 @@ export default function Sidebar(props: SidebarProps) {
 
   return (
     <aside
-      className={cn(
-        "flex h-screen shrink-0 flex-col border-r border-sz-n-200 bg-sz-n-100 transition-transform duration-300",
-        isOpen ? "translate-x-0" : "-translate-x-full"
-      )}
+      className="flex h-screen shrink-0 flex-col border-r border-sz-n-200 bg-sz-n-100"
       style={{ width: `${SIDEBAR_WIDTH}px` }}
     >
       {/* 시안 `.side-brand` — 탑바와 같은 높이(56px)라야 구분선이 한 줄로 이어진다 */}

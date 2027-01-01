@@ -1,8 +1,7 @@
 import { apiInstance } from "@/common/lib/apiInstance"
 import {
   proposalPeriodText,
-  toSalesMethod,
-  type SalesMethod,
+  type SaleMethod,
 } from "@/common/utils/proposalContent"
 import { seenSnapshot } from "@/common/utils/proposalUpdate"
 import type { ConnectionRequestAttachment } from "@/features/connections/services/connectionService"
@@ -37,7 +36,7 @@ export type ProposalSendChannel =
   | "GUIDE_TEXT"
   | "PUBLIC_LINK"
 
-/** 보낸 제안 상세(`ProposalSendDetailResponse` — 스튜디오 판은 `brand`가 차고 `recipient` · `content.contact`가 null) */
+/** 보낸 제안 상세(`ProposalSendDetailResponse` — 스튜디오 판은 `brand`가 차고 `recipient`가 null. `content.contact`의 전화는 브랜드가 보여 주기를 켠 때만 · 탈퇴한 브랜드면 contact가 null) */
 export interface ProposalSendDetail {
   sendId: number
   proposalId: number
@@ -59,9 +58,9 @@ export interface ProposalSendDetail {
   /** 연결 요청 첨부(연결 요청으로 보낸 건만) */
   attachments: Array<ConnectionRequestAttachment>
   content: ProposalSnapshotContent
-  /** 지금 사본 번호 · 마지막 수정 시각(12.31 서버 · 이름 확정 전 — `proposalUpdate.ts`) */
-  snapshotId?: number | null
-  contentModifiedAt?: string | null
+  /** 지금 내용의 사본 번호 · 브랜드가 마지막으로 수정한 시각(수정한 적 없으면 null) */
+  snapshotId: number | null
+  contentModifiedAt: string | null
   actions: {
     /** [거절] [수락] — 기다리는 중 · 기한 안 · 연결됨(요청함 건은 요청함에서) */
     canRespond: boolean
@@ -76,13 +75,19 @@ export interface ProposalSendDetail {
 export interface ProposalSendSummaryItem {
   sendId: number
   proposalId: number
-  title: string
+  /** 「글로우 세럼 50ml 공구 제안」 */
+  name: string
+  saleMethod: SaleMethod
   sentAt: string
   channel: ProposalSendChannel
   status: ProposalSendStatus
   replyDeadlineAt: string | null
   statusAt: string | null
   productCount: number
+  unitRewardMin: number | null
+  unitRewardMax: number | null
+  snapshotId: number | null
+  contentModifiedAt: string | null
 }
 
 /** 받은 제안서 상태(화면) — 답하기 전 · 수락 · 거절 · 기한 지남 · 거둬들임(서버 CANCELED) */
@@ -104,17 +109,14 @@ export interface ProposalPriceRow {
   name: string
   imageUrl: string | null
   /** 상품 소개 — 안 적었으면 null */
-  intro: string | null
-  /** 「구성 단품 · 2개 세트 · 3개 세트 외 2개」 */
+  introduction: string | null
+  /** 「구성 단품」 — 옵션이 하나일 때만 */
   options: string | null
   listPrice: number | null
   groupBuyPrice: number | null
-  /** 옵션마다 가격이 다르다(공구가 옆 *) */
-  optionPriced: boolean
   discountRate: number | null
-  rewardRate: string | null
   rewardPerUnit: number | null
-  /** 옵션마다 한 줄(1개당 리워드로 정한 제안서 · 옵션이 둘 이상) — 첫 줄이 기본 옵션. 아니면 null */
+  /** 옵션마다 한 줄 — 옵션이 둘 이상일 때만(첫 줄이 기본 옵션) */
   optionRows: Array<{
     name: string
     groupBuyPrice: number | null
@@ -126,6 +128,8 @@ export interface ProposalKv {
   label: string
   value: string
   sub?: string | null
+  /** 굵게 · 먼저 볼 조건은 파랗게(시안 `.kv td b` · `b.ac`) */
+  tone?: "bold" | "key"
 }
 
 /**
@@ -140,7 +144,6 @@ export interface ProposalDocument {
   greeting: string | null
   brandIntro: Array<ProposalKv>
   prices: Array<ProposalPriceRow>
-  priceNote: string | null
   priceExtras: Array<ProposalKv>
   conditions: Array<ProposalKv>
   shipping: Array<ProposalKv>
@@ -154,7 +157,7 @@ export interface ReceivedProposal {
   brandImageUrl: string | null
   source: ProposalSource
   receivedAt: string
-  /** 보고 있는 사본 번호 — 수락할 때 함께 보낸다. 서버가 주지 않으면 null */
+  /** 보고 있는 내용의 사본 번호 — 수락할 때 함께 보낸다 */
   snapshotId: number | null
   /** 브랜드가 마지막으로 수정한 시각 — 수정한 적 없으면 null */
   modifiedAt: string | null
@@ -170,8 +173,8 @@ export interface ReceivedProposal {
   productCount: number
   /** 희망 공구 기간 — 「1월 12일 ~ 1월 18일 (7일)」 */
   period: string | null
-  /** 판매 방식 — 공구 전용 링크면 수락까지만 SHOWROOMZ에서 한다 */
-  salesMethod: SalesMethod
+  /** 공구 전용 링크로 판매하면 SHOWROOMZ에서 계약하지 않는다 */
+  saleMethod: SaleMethod
   /** 패널 요약 · 확인 창 3줄 */
   summary: {
     product: string
@@ -222,13 +225,13 @@ export function toReceivedProposal(
   const status = toStatus(detail.status)
   return {
     sendId: detail.sendId,
-    title: content.title ?? "",
+    title: content.name ?? "",
     brandName: detail.brand?.name ?? content.brand?.name ?? "",
-    brandImageUrl: detail.brand?.imageUrl ?? null,
+    brandImageUrl: detail.brand?.imageUrl ?? content.brand?.logoUrl ?? null,
     source: detail.channel === "CONNECTION_REQUEST" ? "REQUEST" : "THREAD",
     receivedAt: detail.sentAt,
-    snapshotId: detail.snapshotId ?? null,
-    modifiedAt: detail.contentModifiedAt ?? null,
+    snapshotId: detail.snapshotId,
+    modifiedAt: detail.contentModifiedAt,
     replyDueAt: detail.replyDeadlineAt,
     status,
     respondedAt: status === "PENDING" ? null : detail.statusAt,
@@ -236,7 +239,7 @@ export function toReceivedProposal(
     answerInRequestInbox: detail.actions.answerInRequestInbox,
     productCount: content.items?.length ?? 0,
     period: proposalPeriodText(content.conditions?.period),
-    salesMethod: toSalesMethod(content.conditions?.salesMethod),
+    saleMethod: content.saleMethod ?? "SHOWROOM",
     summary: buildProposalSummary(content),
     files: (detail.attachments ?? []).map(toProposalFile),
     document: buildProposalDocument(content, detail),
@@ -275,7 +278,7 @@ export const proposalService = {
 
   /**
    * 제안서 PDF 내려받기 — 스튜디오 판(회신 방법 없음). 파일 이름은 서버 헤더를 먼저 읽고, 비어 오면 서버 규칙
-   * 「{브랜드}_{제목}_제안서.pdf」(`ProposalPdfService.filename`)로 만든다.
+   * 「{브랜드}_{이름}_제안서.pdf」(`ProposalPdfService.filename`)로 만든다.
    */
   downloadPdf: async (
     proposal: Pick<ReceivedProposal, "sendId" | "brandName" | "title">
