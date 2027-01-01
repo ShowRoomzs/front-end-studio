@@ -14,6 +14,7 @@ import {
   type ProposalPeriod,
   type SaleMethod,
 } from "@/common/utils/proposalContent"
+import { rewardRangeText } from "@/common/utils/reward"
 
 /*
   제안서 사본(`ProposalSnapshotContent` · 61 설계서 3-6) → 화면 문서.
@@ -44,8 +45,9 @@ export interface ProposalSnapshotContent {
     regularPrice?: number
     groupBuyPrice?: number
     discountRate?: number
-    rewardRate?: number
-    unitReward?: number
+    /** 1개당 리워드 — 옵션 중 가장 낮은 · 높은 금액 */
+    unitRewardMin?: number
+    unitRewardMax?: number
     /** 상품 소개 — 줄바꿈이 있을 수 있다 */
     introduction?: string
     options?: Array<{
@@ -62,8 +64,9 @@ export interface ProposalSnapshotContent {
   priceNegotiable?: boolean
   consumerBenefit?: string
   conditions?: {
-    rewardRateMin?: number
-    rewardRateMax?: number
+    /** 1개당 리워드 — 모든 상품 · 옵션 중 가장 낮은 · 높은 금액 */
+    unitRewardMin?: number
+    unitRewardMax?: number
     fixedFeeAmount?: number
     period?: ProposalPeriod | null
     sample?: {
@@ -88,10 +91,6 @@ export interface ProposalSnapshotContent {
 const won = (value: number | null | undefined) =>
   value == null ? "" : value.toLocaleString("ko-KR")
 
-/** 서버 `range` — 같으면 하나, 다르면 「12~15」 */
-const range = (min: number, max: number | undefined) =>
-  max == null || min === max ? `${min}` : `${min}~${max}`
-
 const stripScheme = (url: string | undefined) =>
   url?.replace(/^https?:\/\//, "").replace(/\/$/, "")
 
@@ -110,15 +109,69 @@ function kv(
     : { label, value: value.trim() }
 }
 
-function optionsText(
-  options: NonNullable<ProposalSnapshotContent["items"]>[number]["options"]
-) {
-  const names = (options ?? [])
-    .map(option => option.name)
-    .filter((name): name is string => Boolean(name))
-  if (names.length === 0) return null
-  const head = names.slice(0, 3).join(" · ")
-  return `구성 ${head}${names.length > 3 ? ` 외 ${names.length - 3}개` : ""}`
+/** 만 원으로 떨어지면 「30만 원」 — 요약 칸 */
+const shortWon = (amount: number) =>
+  amount >= 10000 && amount % 10000 === 0
+    ? `${won(amount / 10000)}만 원`
+    : `${won(amount)}원`
+
+type SnapshotItem = NonNullable<ProposalSnapshotContent["items"]>[number]
+
+/** 옵션마다 한 줄(기본 옵션이 첫 줄) — 옵션이 하나면 null */
+function optionRows(item: SnapshotItem): ProposalPriceRow["optionRows"] {
+  const options = item.options ?? []
+  if (options.length < 2) return null
+  return [...options]
+    .sort(
+      (a, b) => Number(b.representative ?? 0) - Number(a.representative ?? 0)
+    )
+    .map(option => ({
+      name: option.name ?? "",
+      groupBuyPrice: option.groupBuyPrice ?? null,
+      rewardPerUnit: option.unitReward ?? null,
+    }))
+}
+
+function toPriceRow(item: SnapshotItem): ProposalPriceRow {
+  const rows = optionRows(item)
+  const option = item.options?.[0]
+  return {
+    name: item.name ?? "",
+    imageUrl: item.thumbnailUrl ?? null,
+    introduction: item.introduction?.trim() || null,
+    options: !rows && option?.name ? `구성 ${option.name}` : null,
+    listPrice: item.regularPrice ?? null,
+    groupBuyPrice: rows?.[0].groupBuyPrice ?? item.groupBuyPrice ?? null,
+    discountRate: item.discountRate ?? null,
+    rewardPerUnit:
+      rows?.[0].rewardPerUnit ??
+      option?.unitReward ??
+      item.unitRewardMin ??
+      null,
+    optionRows: rows,
+  }
+}
+
+/** 「1개당 1,630원 ~ 11,010원」 */
+function unitRewardText(
+  conditions: ProposalSnapshotContent["conditions"]
+): string | null {
+  const text = rewardRangeText([
+    conditions?.unitRewardMin,
+    conditions?.unitRewardMax,
+  ])
+  return text && `1개당 ${text}`
+}
+
+function rewardKv(content: ProposalSnapshotContent): ProposalKv | null {
+  const value = unitRewardText(content.conditions)
+  if (!value) return null
+  return {
+    label: "판매 리워드",
+    value,
+    sub: `상품별 금액은 위 표${content.priceNegotiable ? " · 협의할 수 있어요" : ""}`,
+    tone: "key",
+  }
 }
 
 function periodKv(
@@ -206,18 +259,7 @@ export function buildProposalDocument(
   const brand = content.brand
   const items = content.items ?? []
   const conditions = content.conditions
-  const prices: Array<ProposalPriceRow> = items.map(item => ({
-    name: item.name ?? "",
-    imageUrl: item.thumbnailUrl ?? null,
-    introduction: item.introduction?.trim() || null,
-    options: optionsText(item.options),
-    listPrice: item.regularPrice ?? null,
-    groupBuyPrice: item.groupBuyPrice ?? null,
-    optionPriced: Boolean(item.optionPricesDiffer),
-    discountRate: item.discountRate ?? null,
-    rewardRate: item.rewardRate == null ? null : `${item.rewardRate}`,
-    rewardPerUnit: item.unitReward ?? null,
-  }))
+  const prices = items.map(toPriceRow)
   const contact = content.contact
   return {
     recipientName: null,
@@ -232,9 +274,6 @@ export function buildProposalDocument(
       kv("공식 채널", stripScheme(brand?.siteUrl))
     ),
     prices,
-    priceNote: items.some(item => item.optionPricesDiffer)
-      ? "옵션마다 가격이 달라요. 표의 공구가는 기본 옵션 기준이에요."
-      : null,
     priceExtras:
       items.length === 0
         ? []
@@ -243,16 +282,7 @@ export function buildProposalDocument(
             kv("소비자 혜택", content.consumerBenefit)
           ),
     conditions: kvs(
-      conditions?.rewardRateMin == null
-        ? null
-        : {
-            label: "리워드율",
-            value: `공구가의 ${range(conditions.rewardRateMin, conditions.rewardRateMax)}%`,
-            sub: content.priceNegotiable
-              ? "상품별 리워드율은 위 표 · 협의할 수 있어요"
-              : "상품별 리워드율은 위 표",
-            tone: "key",
-          },
+      rewardKv(content),
       conditions?.fixedFeeAmount == null || conditions.fixedFeeAmount <= 0
         ? null
         : {
@@ -300,11 +330,9 @@ export function buildProposalSummary(
 
   const conditions = content.conditions
   const reward = [
-    conditions?.rewardRateMin == null
-      ? null
-      : `판매 금액의 ${range(conditions.rewardRateMin, conditions.rewardRateMax)}%`,
+    unitRewardText(conditions),
     conditions?.fixedFeeAmount && conditions.fixedFeeAmount > 0
-      ? `원고료(고정 지급) ${won(conditions.fixedFeeAmount)}원`
+      ? `원고료(고정 지급) ${shortWon(conditions.fixedFeeAmount)}`
       : null,
   ]
     .filter(Boolean)

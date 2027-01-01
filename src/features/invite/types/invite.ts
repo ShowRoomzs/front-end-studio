@@ -3,7 +3,7 @@ import type { ProposalPeriod, SaleMethod } from "@/common/utils/proposalContent"
 /*
   01m 제안 링크 · 모바일 — 서버 응답 모양과 화면이 그리는 값의 모양.
 
-  서버(back-end main 83b9d196 · 2027-01-01 운영 배포):
+  서버(back-end main bf981132):
   - GET  /v1/common/proposal-invites/{code}          로그인 없이 조회(`ProposalInviteViewResponse`)
   - GET  /v1/common/proposal-invites/{code}/products/{productId}  상품 상세(`ProposalInviteProductResponse`)
   - POST /v1/common/proposal-invites/{code}/decline  [거절](204 · 닫혔으면 409 PROPOSAL_INVITE_CLOSED)
@@ -40,8 +40,9 @@ export interface ProposalSnapshotDto {
     thumbnailUrl?: string
     regularPrice?: number
     groupBuyPrice?: number
-    rewardRate?: number
-    unitReward?: number
+    /** 1개당 리워드 — 옵션 중 가장 낮은 · 높은 금액 */
+    unitRewardMin?: number
+    unitRewardMax?: number
     /** 상품 소개 — 줄바꿈이 있을 수 있다 */
     introduction?: string
     options?: Array<{
@@ -53,8 +54,9 @@ export interface ProposalSnapshotDto {
   priceNegotiable?: boolean
   consumerBenefit?: string
   conditions?: {
-    rewardRateMin?: number
-    rewardRateMax?: number
+    /** 1개당 리워드 — 모든 상품 · 옵션 중 가장 낮은 · 높은 금액 */
+    unitRewardMin?: number
+    unitRewardMax?: number
     fixedFeeAmount?: number
     period?: ProposalPeriod
     /** ADVANCE · AFTER_CONFIRM · NONE — 비용은 원(0 = 무료) */
@@ -85,6 +87,8 @@ export interface ProposalInviteViewDto {
   /** 회신 기한(UTC · Z) — 「링크를 닫을 때까지」면 null */
   replyDeadlineAt: string | null
   saleMethod: SaleMethod | null
+  /** [OPEN] 지금 내용의 사본 번호 — 수락할 때 그대로 보낸다 */
+  snapshotId: number | null
   proposal: ProposalSnapshotDto | null
   /** 상품마다 상세를 열 수 있는가 — 진열을 내렸거나 지운 상품은 false */
   products: Array<{ productId: number; detailAvailable: boolean }> | null
@@ -140,7 +144,7 @@ export interface InviteProduct {
   listPrice: number | null
   /** 기본 옵션 기준 공구가 */
   groupBuyPrice: number | null
-  /** 「15% · 1개당 3,360원」 — 서버가 준 값만 */
+  /** 「1개당 3,360원 ~ 11,010원」 */
   reward: string | null
   /** 옵션이 둘 이상일 때만 */
   options: Array<{
@@ -170,6 +174,8 @@ export interface InviteHead {
 }
 
 export interface InviteDetail extends InviteHead {
+  /** 보고 있는 내용의 사본 번호 */
+  snapshotId: number | null
   /** 「김○○ · md@brand.co.kr」 */
   manager: string | null
   /** 1 브랜드 소개 */

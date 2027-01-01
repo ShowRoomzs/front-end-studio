@@ -3,6 +3,7 @@ import {
   proposalPeriodText,
   type SaleMethod,
 } from "@/common/utils/proposalContent"
+import { seenSnapshot } from "@/common/utils/proposalUpdate"
 import type { ConnectionRequestAttachment } from "@/features/connections/services/connectionService"
 import {
   buildProposalDocument,
@@ -57,6 +58,9 @@ export interface ProposalSendDetail {
   /** 연결 요청 첨부(연결 요청으로 보낸 건만) */
   attachments: Array<ConnectionRequestAttachment>
   content: ProposalSnapshotContent
+  /** 지금 내용의 사본 번호 · 브랜드가 마지막으로 수정한 시각(수정한 적 없으면 null) */
+  snapshotId: number | null
+  contentModifiedAt: string | null
   actions: {
     /** [거절] [수락] — 기다리는 중 · 기한 안 · 연결됨(요청함 건은 요청함에서) */
     canRespond: boolean
@@ -80,6 +84,10 @@ export interface ProposalSendSummaryItem {
   replyDeadlineAt: string | null
   statusAt: string | null
   productCount: number
+  unitRewardMin: number | null
+  unitRewardMax: number | null
+  snapshotId: number | null
+  contentModifiedAt: string | null
 }
 
 /** 받은 제안서 상태(화면) — 답하기 전 · 수락 · 거절 · 기한 지남 · 거둬들임(서버 CANCELED) */
@@ -102,15 +110,18 @@ export interface ProposalPriceRow {
   imageUrl: string | null
   /** 상품 소개 — 안 적었으면 null */
   introduction: string | null
-  /** 「구성 단품 · 2개 세트 · 3개 세트 외 2개」 */
+  /** 「구성 단품」 — 옵션이 하나일 때만 */
   options: string | null
   listPrice: number | null
   groupBuyPrice: number | null
-  /** 옵션마다 가격이 다르다(공구가 옆 *) */
-  optionPriced: boolean
   discountRate: number | null
-  rewardRate: string | null
   rewardPerUnit: number | null
+  /** 옵션마다 한 줄 — 옵션이 둘 이상일 때만(첫 줄이 기본 옵션) */
+  optionRows: Array<{
+    name: string
+    groupBuyPrice: number | null
+    rewardPerUnit: number | null
+  }> | null
 }
 
 export interface ProposalKv {
@@ -133,7 +144,6 @@ export interface ProposalDocument {
   greeting: string | null
   brandIntro: Array<ProposalKv>
   prices: Array<ProposalPriceRow>
-  priceNote: string | null
   priceExtras: Array<ProposalKv>
   conditions: Array<ProposalKv>
   shipping: Array<ProposalKv>
@@ -147,6 +157,10 @@ export interface ReceivedProposal {
   brandImageUrl: string | null
   source: ProposalSource
   receivedAt: string
+  /** 보고 있는 내용의 사본 번호 — 수락할 때 함께 보낸다 */
+  snapshotId: number | null
+  /** 브랜드가 마지막으로 수정한 시각 — 수정한 적 없으면 null */
+  modifiedAt: string | null
   /** 회신 기한(그날 23:59) — 지나면 자동 마감. 서버가 주지 않으면 null */
   replyDueAt: string | null
   status: ProposalStatus
@@ -216,6 +230,8 @@ export function toReceivedProposal(
     brandImageUrl: detail.brand?.imageUrl ?? content.brand?.logoUrl ?? null,
     source: detail.channel === "CONNECTION_REQUEST" ? "REQUEST" : "THREAD",
     receivedAt: detail.sentAt,
+    snapshotId: detail.snapshotId,
+    modifiedAt: detail.contentModifiedAt,
     replyDueAt: detail.replyDeadlineAt,
     status,
     respondedAt: status === "PENDING" ? null : detail.statusAt,
@@ -248,9 +264,14 @@ export const proposalService = {
   },
 
   /** 받은 제안서 수락 · 거절(S16 · S17) — 되돌릴 수 없다. 요청함에 붙은 건은 요청함에서 답한다(서버 409) */
-  respond: async (sendId: number, action: "accept" | "reject") => {
+  respond: async (
+    sendId: number,
+    action: "accept" | "reject",
+    snapshotId: number | null
+  ) => {
     const { data } = await apiInstance.post<ProposalSendDetail>(
-      `/creator/proposal-sends/${sendId}/${action}`
+      `/creator/proposal-sends/${sendId}/${action}`,
+      action === "accept" ? seenSnapshot(snapshotId) : undefined
     )
     return data
   },
