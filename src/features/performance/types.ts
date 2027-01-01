@@ -376,8 +376,7 @@ export interface AgeGroup {
   female: number | null
   male: number | null
   /**
-   * 구간 안 여성 · 남성 인원(명) — **서버에 아직 없다**(2026-12-09 · 09 개편 「값은 인원」 요청 대상).
-   * 오면 그대로 쓰고, 없으면 개발 서버만 목업 인원 · 배포본은 「준비 중」(`utils/devFill.ts`).
+   * 구간 안 여성 · 남성 인원(명)
    */
   femaleCount?: number
   maleCount?: number
@@ -442,6 +441,8 @@ export interface Payout {
   /** CONFIRMED에서만 */
   amount: number | null
   note: string
+  /** 내 몫 지급 시각(UTC) — 지급이 끝났을 때만 */
+  paidAt?: string | null
 }
 
 export interface CreatorPerformanceReward {

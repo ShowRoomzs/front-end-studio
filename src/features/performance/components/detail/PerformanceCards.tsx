@@ -1029,7 +1029,7 @@ export function ConsumersCard(props: {
             const female = group.female ?? 0
             const male = group.male ?? 0
             const known = female + male
-            const counts = ageGenderCounts(group, distribution.sampleSize)
+            const counts = ageGenderCounts(group)
             return (
               <div
                 key={group.label}

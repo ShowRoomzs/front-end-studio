@@ -1,3 +1,4 @@
+import { statusText } from "@/common/utils/statusText"
 import { usePageSubtitle } from "@/common/components/MainLayout/usePageSubtitle"
 import { useGetShowroomName } from "@/common/hooks/useGetShowroomName"
 import { Button } from "@/components/ui/button"
@@ -220,7 +221,7 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
           <p className="mb-3 text-[12px] leading-[1.75] text-sz-n-600">
             중지 사유{" "}
             <b className="text-sz-n-900">
-              {post.suspension.reasonLabel}
+              {statusText(post.suspension.reasonLabel)}
               {policy?.detail && `(${policy.detail})`}
             </b>
             에 동의하지 않는 사유를 적어 주세요. 운영팀이 다시 확인해요.

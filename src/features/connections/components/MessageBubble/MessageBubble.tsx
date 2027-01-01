@@ -8,7 +8,7 @@ interface MessageBubbleProps {
   /** 상대 메시지에만 붙는 이름표 */
   senderName?: string
   content: string | null
-  /** 글 위에 남는 요청 이름과 대상(시안 04b W3b `.iq-r`) — 운영팀 채널에 보낸 내 글 */
+  /** 글 위에 남는 요청 이름과 대상(시안 04b W3b · W3c `.iq-r`) — 운영팀 채널의 내 요청과 운영팀 답변 */
   requestLabel?: string
   attachments?: Array<AttachmentSummary>
   /** "14:02" 또는 "전송 중…" */

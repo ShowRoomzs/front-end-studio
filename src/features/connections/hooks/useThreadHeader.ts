@@ -30,7 +30,8 @@ function shortcut(
 }
 
 /**
- * 대화 헤더 [계약 보기] · [공구 보기](시안 04 S1 · 개편정리 12-09 2-3) — 서버가 준 진행 중 id가 있을 때만.
+ * 대화 헤더 [계약 보기] · [공구 보기](시안 04 S1 · 개편정리 12-09 2-3) — 서버가 준 id가 있을 때만.
+ * 계약은 서명 대기와 성립이 섞여 오므로 목록을 한 탭으로 좁히지 않는다.
  * 상세 · 목록에는 브랜드명 검색을 쿼리로 넘겨 상세의 이전 · 다음이 이 브랜드 안에서 돈다.
  */
 export function brandShortcuts(header: ThreadHeaderResponse | undefined) {
@@ -40,7 +41,7 @@ export function brandShortcuts(header: ThreadHeaderResponse | undefined) {
     contract: shortcut(
       header.activeContractIds,
       CREATOR_CONTRACT_LIST_PATH,
-      new URLSearchParams({ tab: "SIGNING", keyword: brandName })
+      new URLSearchParams({ keyword: brandName })
     ),
     groupBuy: shortcut(
       header.activeGroupBuyIds,
