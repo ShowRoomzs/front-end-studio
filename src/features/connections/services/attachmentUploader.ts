@@ -11,7 +11,7 @@ import { getLocalAttachmentType } from "@/features/connections/utils/attachmentI
  * 없어서, 프론트가 `loadedmetadata`로 읽어 완료 통지에 실어 보낸다.
  * 읽지 못하는 코덱이면 그냥 없이 보낸다 — 표시용 참고값이라 첨부를 거부하지 않는다.
  */
-function readVideoDuration(file: File): Promise<number | undefined> {
+export function readVideoDuration(file: File): Promise<number | undefined> {
   return new Promise(resolve => {
     const objectUrl = URL.createObjectURL(file)
     const video = document.createElement("video")

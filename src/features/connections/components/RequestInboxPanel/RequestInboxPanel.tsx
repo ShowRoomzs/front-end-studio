@@ -279,6 +279,7 @@ function RequestDetailView(
             </Button>
             <SuspendedTooltip
               active={acceptBlocked}
+              placement="top"
               message={isSuspended ? undefined : UNACCEPTABLE_REQUEST_TEXT}
             >
               <Button
@@ -326,6 +327,7 @@ function RequestDetailView(
       {isDocOpen && proposal && (
         <ProposalDocModal
           proposal={proposal}
+          fromRequest
           statusOverride={canRespond ? null : statusText}
           canAnswer={canRespond}
           isSuspended={acceptBlocked}
@@ -370,6 +372,7 @@ function EmptyInbox() {
             type="button"
             variant="outline"
             size="sm"
+            className="h-7 px-3"
             onClick={() => void copyText(handle, "쇼룸 아이디를 복사했어요")}
           >
             복사

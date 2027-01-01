@@ -1,3 +1,4 @@
+import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import {
   DueBadge,
   PanelActions,
@@ -97,6 +98,8 @@ export default function SettlementPanel(props: {
   const inclusive = isVatInclusive(detail)
   const b = detail.breakdown
   const hold = settlement.payoutHold
+  // 13 S6 — 이력 「지급 멈춤 · 이용 정지」의 날짜(정산 응답에는 정지 시각이 없다)
+  const { sanction } = useAccountStatus()
   const paid = status === "PAID" || !!timeline.paidAt
   const failure = payoutFailureOf(detail)
   const afterPayout = isReceiptAfterPayout(detail)
@@ -577,7 +580,12 @@ export default function SettlementPanel(props: {
         {actions && !taskEditable && <PanelActions>{actions}</PanelActions>}
         {fine && <PanelFine>{fine}</PanelFine>}
       </PanelCard>
-      <PanelHistory items={buildHistory(detail)} />
+      <PanelHistory
+        items={buildHistory(
+          detail,
+          hold?.sanction ? sanction?.suspendedAt : null
+        )}
+      />
     </>
   )
 }

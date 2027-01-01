@@ -262,7 +262,7 @@ export function GlanceCard({ detail }: { detail: CreatorPerformanceDetail }) {
       <>
         {value.toFixed(1)}
         <Small>%</Small>
-        {estimated && <Ex />}
+        {estimated && <Small> 예정</Small>}
       </>
     )
 
@@ -278,7 +278,7 @@ export function GlanceCard({ detail }: { detail: CreatorPerformanceDetail }) {
               <>
                 {formatNumber(kpi.confirmedSales.value)}
                 <Small>원</Small>
-                {kpi.confirmedSales.estimated && <Ex />}
+                {kpi.confirmedSales.estimated && <Small> 예정</Small>}
               </>
             )
           }
@@ -589,7 +589,9 @@ function HourlyChart(props: {
         <span className="w-8 shrink-0" />
         <div className="grid flex-1 grid-cols-24 gap-1 text-[10px] text-sz-n-500">
           {Array.from({ length: 24 }, (_, hour) => (
-            <span key={hour}>{hour % 3 === 0 ? hour : ""}</span>
+            <span key={hour} className="text-center">
+              {hour % 3 === 0 ? hour : ""}
+            </span>
           ))}
         </div>
       </div>
@@ -773,7 +775,7 @@ export function ProductsCard(props: {
   const optionFoot = anyOptions
     ? "옵션 줄의 조회는 상품 단위로만 집계해 – · 상품 안 = 그 상품 확정 수량 대비"
     : null
-  const notes = [optionFoot, foot].filter(Boolean)
+  const notes = [foot, optionFoot].filter(Boolean)
 
   return (
     <K3Card
@@ -891,23 +893,23 @@ export function ProductsCard(props: {
         {rows.length > 1 && (
           <tfoot>
             <tr className="font-semibold text-sz-n-900">
-              <td className="border-t border-sz-n-200 pt-2.5">
+              <td className="border-t border-sz-n-200 pb-3 pt-2.5">
                 {contractBasis ? "합계 · 계약 기준" : "합계"}
               </td>
-              <td className={cn("border-t border-sz-n-200 pt-2.5", TB_R)}>
+              <td className={cn("border-t border-sz-n-200 pb-3 pt-2.5", TB_R)}>
                 {formatNumber(sum(row => row.detailViews))}
               </td>
-              <td className={cn("border-t border-sz-n-200 pt-2.5", TB_R)}>
+              <td className={cn("border-t border-sz-n-200 pb-3 pt-2.5", TB_R)}>
                 {formatNumber(sum(row => row.orders))}
               </td>
-              <td className={cn("border-t border-sz-n-200 pt-2.5", TB_R)}>
+              <td className={cn("border-t border-sz-n-200 pb-3 pt-2.5", TB_R)}>
                 {formatNumber(sum(row => row.confirmedQuantity))}개
               </td>
-              <td className={cn("border-t border-sz-n-200 pt-2.5", TB_R)}>
+              <td className={cn("border-t border-sz-n-200 pb-3 pt-2.5", TB_R)}>
                 {formatWon(sum(row => row.confirmedAmount))}
               </td>
-              <td className="border-t border-sz-n-200 pt-2.5" />
-              <td className={cn("border-t border-sz-n-200 pt-2.5", TB_R)}>
+              <td className="border-t border-sz-n-200 pb-3 pt-2.5" />
+              <td className={cn("border-t border-sz-n-200 pb-3 pt-2.5", TB_R)}>
                 {formatWon(rewardTotal)}
               </td>
             </tr>

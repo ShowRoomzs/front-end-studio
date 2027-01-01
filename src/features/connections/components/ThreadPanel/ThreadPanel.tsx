@@ -412,7 +412,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
           }
           onPlayVideo={setPlayingVideo}
           issueView={isIssue ? (issueView ?? null) : null}
-          renderMessage={message => {
+          renderMessage={(message, grouped) => {
             const card = message.card
             // S14 — 수락한 연결 요청 첫 카드(붙어 온 제안서 · 첨부)
             if (
@@ -439,7 +439,11 @@ export default function ThreadPanel(props: ThreadPanelProps) {
             if (card?.cardType === "PROPOSAL_SENT" && card.proposal) {
               const proposal = findProposal(card.proposal.sendId)
               return proposal ? (
-                <ThreadProposalCard proposal={proposal} {...proposalActions} />
+                <ThreadProposalCard
+                  proposal={proposal}
+                  grouped={grouped}
+                  {...proposalActions}
+                />
               ) : (
                 <SysLine>{card.proposal.name ?? card.title}</SysLine>
               )

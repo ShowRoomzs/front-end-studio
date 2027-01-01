@@ -268,6 +268,8 @@ export default function ProposalDocModal(props: {
   proposal: ReceivedProposal
   /** 요청함에서 연 경우 — 처리한 요청이면 상태 글자만 */
   statusOverride?: string | null
+  /** 요청함에서 연 것(시안 S19a) — 아래 줄 글이 대화에서 연 것과 다르다 */
+  fromRequest?: boolean
   /** [거절] [수락]을 그릴지 — 기본은 서버 `canRespond`(요청함에서 열면 요청의 수락 가능 여부) */
   canAnswer?: boolean
   isSuspended: boolean
@@ -278,6 +280,7 @@ export default function ProposalDocModal(props: {
   const {
     proposal,
     statusOverride,
+    fromRequest = false,
     canAnswer = proposal.canRespond,
     isSuspended,
     onReject,
@@ -517,7 +520,9 @@ export default function ProposalDocModal(props: {
         <div className="flex items-center gap-2.5 border-t border-sz-n-200 px-5 py-3">
           {pending ? (
             <span className="text-[12px] font-semibold text-sz-n-700">
-              답하기 전 · {replyDueText(proposal.replyDueAt)}
+              {/* 요청함에서 연 제안서(시안 S19a)는 어디에 붙어 왔는지 말한다 */}
+              {fromRequest ? "연결 요청에 붙어 온 제안서예요" : "답하기 전"} ·{" "}
+              {replyDueText(proposal.replyDueAt)}
               {!canAnswer &&
                 proposal.answerInRequestInbox &&
                 " · 요청함에서 답해 주세요"}
@@ -537,7 +542,9 @@ export default function ProposalDocModal(props: {
           <span className="ml-auto text-[11px] text-sz-n-500">
             {proposal.saleMethod === "EXTERNAL_LINK"
               ? EXTERNAL_LINK_TERMS
-              : "최종 조건은 계약서로 확정돼요"}
+              : fromRequest && pending
+                ? "수락하면 대화가 열려요"
+                : "최종 조건은 계약서로 확정돼요"}
           </span>
           {pending && canAnswer && (
             <>

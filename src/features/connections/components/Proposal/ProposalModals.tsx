@@ -185,11 +185,13 @@ export function RejectRequestModal(props: {
         <b>{brandName}</b>의 연결 요청을 거절해요.{" "}
         {proposal && (
           <>
-            붙어 온 제안서 <b>{proposal.title}</b>도 함께 거절돼요.{" "}
+            붙어 온 제안서 <b>{proposal.title}</b>도 함께 거절돼요.
           </>
         )}
-        거절하면 브랜드에 알려져요. 브랜드가 다시 요청하기 전에는 되돌릴 수
-        없어요.
+        <p className="mt-2.5 text-sz-n-600">
+          거절하면 브랜드에 알려져요. 브랜드가 다시 요청하기 전에는 되돌릴 수
+          없어요.
+        </p>
       </Body>
     </ModalShell>
   )

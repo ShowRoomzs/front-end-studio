@@ -18,7 +18,7 @@ import ResidentNumberCard from "@/features/basicInfo/components/settlement/Resid
 import ResultBanner, {
   TaxTypeResultBanner,
 } from "@/features/basicInfo/components/settlement/ResultBanner"
-import { notifySaveFailure } from "@/common/utils/saveFailure"
+import { notifySaveFailure, resetSaveFailure } from "@/common/utils/saveFailure"
 import SettlementGuideCard from "@/features/basicInfo/components/settlement/SettlementGuideCard"
 import {
   useAcknowledgeBusinessTypeChange,
@@ -104,6 +104,7 @@ export default function SettlementInfoTab() {
       },
       {
         onSuccess: () => {
+          resetSaveFailure("정산 계좌를 저장하지")
           setAccountDraft(null)
           setIsEditingAccount(false)
         },

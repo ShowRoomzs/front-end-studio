@@ -1,7 +1,7 @@
 import { parseServerDateTime } from "@/common/utils/formatDate"
 import dayjs from "dayjs"
 
-/** 시안 표기 그대로 — "245KB", "1.8MB", "18.4MB" */
+/** 시안 표기 그대로 — "245KB", "1.8MB", "18.4MB", 딱 떨어지면 "218MB" */
 export function formatBytes(bytes: number) {
   if (bytes < 1024) {
     return `${bytes}B`
@@ -12,9 +12,9 @@ export function formatBytes(bytes: number) {
   }
   const mb = kb / 1024
   if (mb < 1024) {
-    return `${mb.toFixed(1)}MB`
+    return `${mb.toFixed(1).replace(".0", "")}MB`
   }
-  return `${(mb / 1024).toFixed(1)}GB`
+  return `${(mb / 1024).toFixed(1).replace(".0", "")}GB`
 }
 
 /** 영상 재생시간 — "0:42", "1:05:30" */

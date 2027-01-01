@@ -67,7 +67,6 @@ interface RowProps {
   name: ReactNode
   time: string
   preview: ReactNode
-  previewClassName?: string
   unread?: number
   isActive?: boolean
   onClick?: () => void
@@ -80,7 +79,6 @@ function Row(props: RowProps) {
     name,
     time,
     preview,
-    previewClassName,
     unread = 0,
     isActive = false,
     onClick,
@@ -94,12 +92,7 @@ function Row(props: RowProps) {
         <span className="shrink-0 text-[11px] text-sz-n-400">{time}</span>
       </div>
       <div className="mt-[3px] flex items-center justify-between gap-2">
-        <span
-          className={cn(
-            "min-w-0 flex-1 truncate text-[12px] text-sz-n-500",
-            previewClassName
-          )}
-        >
+        <span className="min-w-0 flex-1 truncate text-[12px] text-sz-n-500">
           {preview}
         </span>
         <UnreadBadge count={unread} />
@@ -221,9 +214,6 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
       name={request.brand.name}
       time={formatListTime(request.closedAt ?? request.requestedAt)}
       preview={requestPreview(request)}
-      previewClassName={
-        request.status === "ACCEPTED" ? "text-sz-success-text" : undefined
-      }
       isActive={request.requestId === selectedRequestId}
       onClick={() => onSelectRequest(request.requestId)}
     />
@@ -296,16 +286,10 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
                 {brandThreads.map(renderThread)}
               </>
             ) : (
-              <div className="mt-1.5 border-t border-sz-n-100 p-3.5 text-center text-[12px] leading-[1.7] text-sz-n-400">
-                {keyword.trim() ? (
-                  "검색한 브랜드가 없어요"
-                ) : (
-                  <>
-                    연결된 브랜드가 없어요
-                    <br />
-                    브랜드가 요청하면 요청함에 표시돼요
-                  </>
-                )}
+              <div className="mt-1.5 border-t border-sz-n-100 p-3.5 text-center text-[12px] leading-[1.7] text-sz-n-500">
+                {keyword.trim()
+                  ? "검색한 브랜드가 없어요"
+                  : "연결된 브랜드가 없어요"}
               </div>
             )}
           </>
@@ -330,7 +314,7 @@ export default function ThreadListPanel(props: ThreadListPanelProps) {
         )}
 
         {!isLoading && !isConnected && !hasRequests && (
-          <div className="px-5 py-10 text-center text-[12px] text-sz-n-400">
+          <div className="flex h-full items-center justify-center px-5 py-10 text-center text-[12px] text-sz-n-400">
             받은 요청이 없어요
           </div>
         )}

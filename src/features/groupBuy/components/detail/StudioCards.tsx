@@ -494,14 +494,14 @@ export function ItemSalesCard(props: { detail: Detail; basis: SalesBasis }) {
         {items.length > 1 && (
           <tfoot>
             <tr className="font-semibold text-sz-n-900">
-              <td className="pt-3">합계</td>
+              <td className="pb-3 pt-3">합계</td>
               <td />
               <td />
-              <td className={cn("pt-3", R)}>
+              <td className={cn("pb-3 pt-3", R)}>
                 {sales ? `${num(totalQuantity)}개` : "—"}
               </td>
-              <td className={cn("pt-3", R)}>{won(sales?.amount)}</td>
-              <td className={cn("pt-3", R)}>{won(sales?.myReward)}</td>
+              <td className={cn("pb-3 pt-3", R)}>{won(sales?.amount)}</td>
+              <td className={cn("pb-3 pt-3", R)}>{won(sales?.myReward)}</td>
             </tr>
           </tfoot>
         )}

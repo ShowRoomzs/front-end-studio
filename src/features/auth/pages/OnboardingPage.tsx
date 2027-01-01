@@ -33,6 +33,7 @@ import {
 } from "@/features/auth/services/authService"
 import {
   RESIDENT_NUMBER_BACK_LENGTH,
+  RESIDENT_NUMBER_BIRTHDAY_MESSAGE,
   RESIDENT_NUMBER_FRONT_LENGTH,
   RESIDENT_NUMBER_INVALID_MESSAGE,
   isValidResidentNumber,
@@ -100,6 +101,7 @@ export default function OnboardingPage() {
   const {
     control,
     handleSubmit,
+    setError,
     formState: { errors, isValid, isSubmitting },
   } = useForm<OnboardingForm>({
     mode: "onChange",
@@ -283,6 +285,17 @@ export default function OnboardingPage() {
         })
         return
       }
+      // 본인 인증한 생년월일과 다름(시안 E) — 어디를 고칠지 보이게 그 칸에 붙인다
+      if (code === "CREATOR_RESIDENT_NUMBER_BIRTHDAY_MISMATCH") {
+        setError("residentNumber", {
+          type: "server",
+          message: RESIDENT_NUMBER_BIRTHDAY_MESSAGE,
+        })
+        document
+          .getElementById("residentNumberFront")
+          ?.scrollIntoView({ block: "center" })
+        return
+      }
       setServerError(message ?? SERVER_ERROR_MESSAGE)
     }
   }
@@ -304,6 +317,8 @@ export default function OnboardingPage() {
           </div>
         )}
 
+        {/* 시안 — 설명 아래 첫 구획만 8px 더 띄운다 */}
+        <div className="h-2" aria-hidden />
         <SectionTitle>쇼룸 정보</SectionTitle>
 
         <Controller
@@ -520,6 +535,7 @@ export default function OnboardingPage() {
                 htmlFor="residentNumberFront"
                 error={errors.residentNumber?.message || undefined}
                 help="소득세법에 따라 원천징수 신고에만 써요. 암호화해 보관하고, 신고하는 브랜드에게만 전달해요."
+                keepHelp
               >
                 <ResidentNumberField
                   id="residentNumberFront"

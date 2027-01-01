@@ -529,7 +529,7 @@ export default function ContractPanel(props: ContractPanelProps) {
           )}
           {view === "conclusionPending" && (
             // 시안 `.ck-dis` — 누를 것이 없어 버튼이 아니라 글자다
-            <span className="mt-0.5 text-[11px] text-sz-n-400">
+            <span className="mt-0.5 text-center text-[11px] text-sz-n-400">
               계약서 PDF · 성립 처리 시 발급
             </span>
           )}

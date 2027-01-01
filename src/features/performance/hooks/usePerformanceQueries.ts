@@ -54,7 +54,7 @@ export function useGetPerformanceDetail(groupBuyId: number) {
  * 그 밖의 실패는 서버 문구 그대로(생성 실패 503 포함).
  */
 export function useDownloadPerformanceReport() {
-  return useMutation({
+  const report = useMutation({
     mutationFn: (args: { groupBuyId: number; groupBuyNumber: string }) =>
       performanceService.downloadReport(args.groupBuyId, args.groupBuyNumber),
     // 시안 14 — 진행 중 토스트를 끝나면 같은 자리에서 결과로 바꾼다
@@ -64,8 +64,11 @@ export function useDownloadPerformanceReport() {
         message: "다른 메뉴로 이동해도 계속돼요.",
       })
     },
-    onSuccess: () => {
-      notify.success("성과 보고서를 다운로드했어요", { id: REPORT_TOAST_ID })
+    onSuccess: (_, args) => {
+      notify.success("성과 보고서를 다운로드했어요", {
+        id: REPORT_TOAST_ID,
+        actions: [{ label: "다시 받기", onClick: () => report.mutate(args) }],
+      })
     },
     onError: error => {
       const { code, message } = performanceErrorInfo(error)
@@ -84,4 +87,5 @@ export function useDownloadPerformanceReport() {
       })
     },
   })
+  return report
 }

@@ -132,7 +132,11 @@ export function StackedBar(props: {
   )
 }
 
-/** 데이터가 없을 때 카드 안 한 줄(S7) */
+/** 데이터가 없을 때 카드 가운데 한 줄(S7) */
 export function StatsEmptyLine(props: { children: ReactNode }) {
-  return <p className="my-2 text-[13px] text-sz-n-500">{props.children}</p>
+  return (
+    <div className="flex flex-1 items-center justify-center py-7 text-center text-[12px] leading-[1.6] text-sz-n-500">
+      {props.children}
+    </div>
+  )
 }

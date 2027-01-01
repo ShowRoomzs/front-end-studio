@@ -1,5 +1,6 @@
 import { statusText } from "@/common/utils/statusText"
 import { parseServerDateTime } from "@/common/utils/formatDate"
+import { SUSPENSION_CLAUSE_TEXT } from "@/features/groupBuy/constants/params"
 import type {
   CreatorGroupBuyDetailResponse,
   GroupBuyEventType,
@@ -88,6 +89,12 @@ function historyLabel(
     case "OPENED":
       if (status === "SUSPENDED" && !entry.detail) return "공구 시작"
       break
+    // 서버 detail은 계약 조문 전문이다 — 사유 카드와 같은 짧은 말로 쓴다(시안 B13)
+    case "SUSPENSION_NOTICED": {
+      const clause = detail.adminSuspension?.reasonClause
+      const text = clause && SUSPENSION_CLAUSE_TEXT[clause]
+      return text ? `${label} · ${text}` : label
+    }
     case "ENDED":
       if (status === "SETTLED" && !entry.detail) return "공구 종료"
       break

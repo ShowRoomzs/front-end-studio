@@ -56,8 +56,11 @@ interface MessageListProps {
   leading?: ReactNode
   /** 메시지 사이에 시각 순서로 끼우는 카드 */
   timeline?: Array<TimelineItem>
-  /** 메시지 하나를 다른 모양으로 그린다(초안 카드 S21 ~ S23a) — null이면 기본 말풍선 */
-  renderMessage?: (message: MessageItem) => ReactNode | null
+  /**
+   * 메시지 하나를 다른 모양으로 그린다(초안 카드 S21 ~ S23a) — null이면 기본 말풍선.
+   * `grouped`는 상대가 같은 시각에 이어 보낸 것이라 이름을 다시 쓰지 않는다는 뜻이다
+   */
+  renderMessage?: (message: MessageItem, grouped: boolean) => ReactNode | null
   /** 이 메시지로 스크롤하고 강조한다(계약 상세 「초안 승인 기록」에서 넘어올 때) — 불러온 범위에 없으면 무시 */
   highlightMessageId?: number | null
 }
@@ -78,6 +81,26 @@ function splitTimeline(
   return { timelineBefore, timelineRest: sorted.slice(cursor) }
 }
 
+const isProposalCard = (message: MessageItem | undefined) =>
+  message?.card?.cardType === "PROPOSAL_SENT"
+
+/** 상대가 같은 시각(분)에 이어 보낸 두 번째 것부터 — 이름을 한 번만 쓴다(시안 04 S14 · 05 T1a) */
+function continuesPrevious(
+  message: MessageItem,
+  previous: MessageItem | null | undefined
+) {
+  const fromCounterpart = (item: MessageItem) =>
+    !item.mine && (item.messageType !== "SYSTEM" || isProposalCard(item))
+  return (
+    !!previous &&
+    fromCounterpart(message) &&
+    fromCounterpart(previous) &&
+    formatDayMark(previous.createdAt) === formatDayMark(message.createdAt) &&
+    formatMessageTime(previous.createdAt) ===
+      formatMessageTime(message.createdAt)
+  )
+}
+
 /** 말풍선 글 — 요청으로 보낸 글이면 첫 줄의 요청 이름을 뗀다 */
 function bubbleText(content: string | null, canHaveRequest: boolean) {
   if (!canHaveRequest) return { content }
@@ -92,6 +115,9 @@ function bubbleText(content: string | null, canHaveRequest: boolean) {
 function DefaultMessage(props: {
   message: MessageItem
   stacked: boolean
+  grouped: boolean
+  /** 바로 아래 제안서 카드가 시각을 대신 보인다 */
+  hideTime: boolean
   counterpartName: string
   isOperatorChannel: boolean
   issueView: AdjustmentView | null
@@ -101,6 +127,8 @@ function DefaultMessage(props: {
   const {
     message,
     stacked,
+    grouped,
+    hideTime,
     counterpartName,
     isOperatorChannel,
     issueView,
@@ -123,10 +151,10 @@ function DefaultMessage(props: {
   return (
     <MessageBubble
       isMine={message.mine}
-      senderName={counterpartName}
+      senderName={grouped ? undefined : counterpartName}
       {...bubbleText(message.content, isOperatorChannel && message.mine)}
       attachments={message.attachments}
-      timestamp={formatMessageTime(message.createdAt)}
+      timestamp={hideTime ? "" : formatMessageTime(message.createdAt)}
       onClickImage={(images, imageIndex) =>
         onClickImage(
           images,
@@ -323,12 +351,21 @@ export default function MessageList(props: MessageListProps) {
             formatMessageTime(previous.createdAt) ===
               formatMessageTime(message.createdAt)
 
-          const custom = renderMessage?.(message) ?? null
+          const grouped =
+            timelineBefore[index].length === 0 &&
+            continuesPrevious(message, previous)
+          const next = messages[index + 1]
+          const hideTime =
+            isProposalCard(next) && continuesPrevious(next, message)
+
+          const custom = renderMessage?.(message, grouped) ?? null
           const isHighlighted = message.messageId === highlightMessageId
           const body = custom ?? (
             <DefaultMessage
               message={message}
               stacked={stacked}
+              grouped={grouped}
+              hideTime={hideTime}
               counterpartName={counterpartName}
               isOperatorChannel={isOperatorChannel}
               issueView={issueView}

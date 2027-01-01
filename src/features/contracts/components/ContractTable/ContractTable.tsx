@@ -32,7 +32,7 @@ export default function ContractTable(props: ContractTableProps) {
   const { rows, isLoading, pageInfo, onRowClick } = props
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-[8px] border border-sz-n-200 bg-white">
+    <div className="flex flex-col">
       <table className="w-full table-fixed border-collapse">
         <colgroup>
           <col />

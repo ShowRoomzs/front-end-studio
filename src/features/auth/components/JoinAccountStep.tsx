@@ -33,8 +33,9 @@ import { cn } from "@/lib/utils"
 /**
  * 소비자 앱 회원가입(C0-1)과 같은 약관. 원문은 소비자 문서(target=USER)다.
  *
- * 시안의 다섯째 줄 「마케팅 목적의 개인정보 수집 및 이용 동의 (선택)」은 서버에 받을 칸이 없어 아직 두지 않는다 —
- * 체크해도 저장되지 않는 동의를 받을 수 없다(백엔드 요청 AF-53). 칸이 생기면 여기에 한 줄과 JoinRequest 값을 더한다.
+ * 시안의 다섯째 줄 「마케팅 목적의 개인정보 수집 및 이용 동의 (선택)」은 아직 두지 않는다 — 서버에 받을 칸
+ * (`marketingPrivacyAgree`)은 있지만 [보기]에 띄울 소비자용 문서(MARKETING_CONSENT · USER)의 시행 중 버전이 없다
+ * (2027-01-01 확인). 본문이 등록되면 여기에 한 줄과 JoinRequest 값을 더한다.
  */
 const JOIN_TERMS: (Term & { termsType?: TermsType })[] = [
   { key: "age", label: "만 14세 이상입니다" },
@@ -52,7 +53,7 @@ const JOIN_TERMS: (Term & { termsType?: TermsType })[] = [
     key: "marketing",
     label: "광고성 정보 수신 동의",
     required: false,
-    termsType: "MARKETING_CONSENT",
+    termsType: "ADVERTISING_CONSENT",
   },
 ]
 
