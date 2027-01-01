@@ -152,16 +152,14 @@ function toProduct(
 }
 
 function answerOf(dto: ProposalInviteViewDto): InviteAnswer | null {
-  // CONTACT_LEFT(연락처로 수락)는 연락처 화면을 열 때 함께 붙인다 — 지금은 이 화면에서 연락처를 받지 않는다
-  if (dto.viewerState === "NONE" || dto.viewerState === "CONTACT_LEFT") {
-    return null
-  }
+  if (dto.viewerState === "NONE") return null
   return {
     kind: dto.viewerState,
     date: dto.answeredAt
       ? parseServerDateTime(dto.answeredAt).format("MM.DD")
       : null,
     threadId: dto.threadId,
+    contactPhone: dto.contactPhoneMasked ?? null,
   }
 }
 
@@ -187,6 +185,7 @@ export function inviteFromDto(dto: ProposalInviteViewDto): InviteView {
     invite: {
       ...head,
       snapshotId: dto.snapshotId,
+      canLeaveContact: dto.contactAcceptEnabled === true,
       manager:
         [
           snapshot.contact?.name,
