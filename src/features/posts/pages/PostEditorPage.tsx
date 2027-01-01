@@ -81,6 +81,7 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
   } = usePhotoCells({
     initialImages: post?.images,
     initialRatio: post?.aspectRatio ? Number(post.aspectRatio) : null,
+    initialOriginal: post?.originalRatio,
   })
 
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -120,6 +121,7 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
     const request = {
       content: content.trim() || null,
       images: toImageRequests(cells),
+      originalRatio: ratioChoice === "ORIGINAL",
       action,
     }
     const failureWhat =

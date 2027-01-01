@@ -258,7 +258,7 @@ function shippingRows(shipping: ProposalSnapshotContent["shipping"]) {
 /** 사본 → 문서(S19) */
 export function buildProposalDocument(
   content: ProposalSnapshotContent,
-  detail: Pick<ProposalSendDetail, "sentAt">
+  detail: Pick<ProposalSendDetail, "sentAt" | "message">
 ): ProposalDocument {
   const brand = content.brand
   const items = content.items ?? []
@@ -272,7 +272,7 @@ export function buildProposalDocument(
       [contact?.name, contact?.email, contact?.phone]
         .filter(Boolean)
         .join(" · ") || null,
-    greeting: null,
+    greeting: detail.message?.trim() || null,
     brandIntro: kvs(
       kv("소개", brand?.intro),
       kv("대표 실적", brand?.achievements),

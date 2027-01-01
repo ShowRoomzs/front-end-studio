@@ -46,9 +46,10 @@ const isAccountEvent = (eventCode: string) =>
 const isDraftReply = (event: ThreadEvent) =>
   event.eventNumber === "E16" || event.eventCode.startsWith("DRAFT_")
 
-/** [보기]가 여는 곳 — 계약 06 · 공구 07 · 정산 10 · 운영팀 채널 안내는 12 기본정보 */
+/** [보기]가 여는 곳 — 이슈가 열린 안내는 05 · 계약 06 · 공구 07 · 정산 10 · 운영팀 채널 안내는 12 기본정보 */
 function linkPath(event: ThreadEvent): string | null {
-  const { linkType, linkId } = event
+  const { linkType, linkId, issueThreadId } = event
+  if (issueThreadId != null) return HOME_PATHS.thread(issueThreadId)
   switch (linkType) {
     case "CONTRACT":
       return linkId !== null ? HOME_PATHS.contract(linkId) : "/contracts"
@@ -71,6 +72,7 @@ function linkPath(event: ThreadEvent): string | null {
 }
 
 function linkLabel(event: ThreadEvent): string | null {
+  if (event.issueThreadId != null) return "이슈 열기"
   const byCode = EVENT_LINK_LABEL[event.eventCode as ThreadEventCode]
   if (byCode) return byCode
   return event.linkType && event.linkType in DEFAULT_LINK_LABEL
@@ -83,11 +85,16 @@ function ellipsis(name: string) {
 }
 
 /**
- * 문장 앞의 대상 이름(시안 `<b>신제품 세럼 공구</b> 계약서가 도착했어요`) — 서버 문장은 대상 이름으로 시작한다(계약 · 공구 · 정산
+ * 문장 앞의 대상 이름(시안 `<b>신제품 세럼 공구</b> 계약서가 도착했어요`) — 서버가 준 `targetName`으로 나눈다.
+ * 그 값이 없는 옛 응답은 문장에서 찾는다 — 서버 문장은 대상 이름으로 시작한다(계약 · 공구 · 정산
  * 안내의 `%s` = 공구 이름 · 「…공구」로 끝나게 맞춰 내린다 · `ThreadEventPublisher.groupBuyName`). 이름 뒤 조사(가 · 이)는 굵게 하지 않는다.
  * 링크 대상이 없는 안내(운영팀 채널 · 정산 조정 요청)는 문장 그대로다.
  */
 function splitTarget(event: ThreadEvent): { target: string; rest: string } {
+  const { targetName, text } = event
+  if (targetName && text.startsWith(targetName)) {
+    return { target: targetName, rest: text.slice(targetName.length) }
+  }
   if (event.linkType === null) return { target: "", rest: event.text }
   const match = event.text.match(/^(.+공구)((?:가|이)?\s[\s\S]*)$/)
   return match

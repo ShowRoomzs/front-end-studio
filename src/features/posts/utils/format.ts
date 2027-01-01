@@ -32,9 +32,10 @@ export function formatCardDate(value: string) {
  */
 export function splitPolicyRef(policyRef: string | null | undefined) {
   if (!policyRef) return null
-  const parts = policyRef.split(" — ")
-  if (parts.length !== 3) return { text: policyRef, detail: null }
-  const [document, clause, detail] = parts
+  // 새 서버는 「—」 대신 「·」로 잇는다 — 설명 안에도 「·」가 있어 조항 번호를 기준으로 나눈다
+  const parts = policyRef.match(/^(.+?) [—·] (.*?\d+조(?: \d+항)?) [—·] (.+)$/)
+  if (!parts) return { text: policyRef, detail: null }
+  const [, document, clause, detail] = parts
   return { text: `${document} ${clause}(${detail})`, detail }
 }
 

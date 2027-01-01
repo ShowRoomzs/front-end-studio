@@ -82,6 +82,7 @@ export type ContractEventType =
   | "REVIEW_APPROVED"
   | "REVIEW_REJECTED"
   | "SIGNATURE_SENT"
+  | "SIGNATURE_DEADLINE_NOTICED"
   | "BRAND_SIGNED"
   | "CREATOR_SIGNED"
   | "SIGNATURE_UPDATED"
@@ -139,9 +140,9 @@ export interface CreatorContractListItem {
   deadline: CreatorContractDeadline
   /** 정지 보류 보조 배지(시안 13 · 1017 설계서 8-4) — 공구명 옆. 옛 배포 응답에는 없다 */
   sanctionHold?: CreatorSanctionHold | null
-  /** 처리 대기 중인 해지 요청이 있는가(12.31 · AK-129) — 서버 반영 전에는 없다. 이름은 확정 전 */
+  /** 처리 대기 중인 해지 요청이 있는가(12.31 · AK-129) — 옛 서버에는 없다 */
   terminationRequested?: boolean
-  /** 원고료(고정 지급) 지급 기한(12.31 · AK-130 · KST 날짜) — 서버 반영 전에는 없다. 이름은 확정 전 */
+  /** 원고료(고정 지급) 지급 기한(12.31 · AK-130 · KST 날짜) — 옛 서버에는 없다 */
   fixedFeePaymentDueDate?: string | null
 }
 
@@ -277,9 +278,9 @@ export interface CreatorContractFixedFee {
   triggerDescription?: string | null
   /** 지급 시점 뒤 N영업일 내에 지급 — null이면 [정책값 미정] */
   paymentBusinessDays?: number | null
-  /** 지급 기한(12.31 · AK-130 · KST 날짜) — 지급 시점이 지나야 온다. 서버 반영 전에는 없다. 이름은 확정 전 */
+  /** 지급 기한(12.31 · AK-130 · KST 날짜) — 지급 시점이 지나야 온다. 옛 서버에는 없다 */
   paymentDueDate?: string | null
-  /** 지급 시점이 된 날(게시물이 공개된 날 등 · KST 날짜) — 서버 반영 전에는 없다. 이름은 확정 전 */
+  /** 지급 시점이 된 날(게시물이 공개된 날 등 · KST 날짜) — 옛 서버에는 없다 */
   paymentBaseDate?: string | null
   paymentState: CreatorFixedFeePaymentState
 }
@@ -448,6 +449,8 @@ export interface CreatorContractDetailResponse {
   sanctionHold?: CreatorSanctionHold | null
   /** 서명 기한이 멈춰 있는가(정지 보류 중) — 상태 카드 기한 아래 「… 멈춤 · … 남은 기한부터」 */
   signatureDeadlinePaused?: boolean
+  /** 정지로 멈춘 서명 기한의 남은 날(0 가능) — 멈추지 않았으면 null · 옛 서버에는 없다 */
+  signatureRemainingDays?: number | null
   /** 브랜드의 해지 요청(처리 대기) — 없으면 null */
   terminationRequested?: CreatorContractTerminationRequested | null
   /** 초안 승인 기록 — 없으면 빈 배열 */

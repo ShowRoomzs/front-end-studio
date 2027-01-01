@@ -94,7 +94,10 @@ export default function PostSuspendedPage(props: { post: PostDetailResponse }) {
                 </span>
                 <div className="flex items-center gap-[9px]">
                   {/* 노출 중지 중에는 사진을 고칠 수 없다 — 비율은 보여만 준다(시안 S8) */}
-                  <RatioSegment value={choiceFromRatio(ratio)} disabled />
+                  <RatioSegment
+                    value={choiceFromRatio(ratio, post.originalRatio)}
+                    disabled
+                  />
                   <span className="text-[11px] font-normal text-sz-n-500 tabular-nums">
                     {post.images.length} / {POST_IMAGE_MAX}
                   </span>

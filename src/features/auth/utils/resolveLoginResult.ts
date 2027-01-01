@@ -23,7 +23,8 @@ import type { TokenResponse } from "@/features/auth/services/authService"
 export type LoginResult =
   | { kind: "approved"; accessToken: string; refreshToken: string }
   | { kind: "onboarding"; registerToken: string }
-  | { kind: "pendingReview" }
+  /** `inviteOutcome` — 초대 링크에서 로그인했을 때만: 제안이 그 신청에 묶였는지 · 링크가 닫혔는지(옛 서버에는 없다) */
+  | { kind: "pendingReview"; inviteOutcome?: "APPLICATION_PENDING" | "CLOSED" }
   | { kind: "notMember"; registerToken: string }
   | { kind: "emailTaken" }
   | {
@@ -105,7 +106,10 @@ export function resolveLoginError(err: unknown): LoginResult {
   }
   const code = err.response.data?.code as string | undefined
   if (code === "ACCOUNT_NOT_APPROVED") {
-    return { kind: "pendingReview" }
+    return {
+      kind: "pendingReview",
+      inviteOutcome: err.response.data?.inviteOutcome,
+    }
   }
   if (code === "EMAIL_ALREADY_REGISTERED") {
     return { kind: "emailTaken" }

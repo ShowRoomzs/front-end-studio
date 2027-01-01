@@ -344,6 +344,10 @@ export interface ThreadEvent {
   actionable: boolean
   /** 안내 문장(보는 쪽 기준) — 대상 이름(「신제품 세럼 공구」)이 문장 앞에 들어 있다 */
   text: string
+  /** 문장 앞 대상 이름(문장 속 글자와 같다) — 문장에 이름이 없는 안내도 있다 · 옛 서버에는 없다 */
+  targetName?: string | null
+  /** 정산 조정 이슈 스레드 — 조정 요청 안내(E11)에만 · 옛 서버에는 없다 */
+  issueThreadId?: number | null
   linkType: ThreadEventLinkType | (string & {}) | null
   linkId: number | null
   /** 링크 대상 표기 번호(계약번호 · 공구번호 · 정산번호) — 운영팀 채널 안내는 null */

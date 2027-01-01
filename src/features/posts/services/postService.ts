@@ -54,6 +54,8 @@ export interface SavePostRequest {
   content?: string | null
   /** 배열 순서가 곧 노출 순서이고 첫 장이 대표 사진이다. 최대 20장 */
   images: Array<PostImageRequest>
+  /** 비율 버튼에서 「원본」을 골랐는가 — 비율 값만으로는 1:1 · 4:5 원본과 구분되지 않는다 */
+  originalRatio?: boolean
   action: PostSaveAction
 }
 
@@ -95,6 +97,8 @@ export interface PostListItem {
   createdAt: string
   /** 노출 중지 상태에서만 값이 있다 */
   appealDeadline: string | null
+  /** 노출 중지한 시각 — 노출 중지 · 심사 중에서만 · 옛 서버에는 없다 */
+  suspendedAt?: string | null
 }
 
 export interface PostPageResponse {
@@ -135,6 +139,8 @@ export interface PostDetailResponse {
   content: string | null
   /** 가로/세로 — 1.9100 ~ 0.8000. 문자열로 온다(BigDecimal) */
   aspectRatio: string | null
+  /** 「원본」으로 저장했는가 — 옛 서버에는 없다 */
+  originalRatio?: boolean
   images: Array<PostImageResponse>
   impressionCount: number
   likeCount: number

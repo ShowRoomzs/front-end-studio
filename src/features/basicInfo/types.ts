@@ -241,6 +241,8 @@ export interface BusinessTypeChangeBanner {
   requestedTaxType: TaxType | null
   /** 서버 라벨 — 화면은 `TAX_TYPE_LABEL`을 쓴다 */
   requestedTaxTypeLabel: string | null
+  /** 요청 전 과세유형 — 비사업자였거나 값이 없었으면 null · 옛 서버에는 없다 */
+  previousTaxType?: TaxType | null
   /** 제출한 증빙 — 사업자등록증 · 폐업사실증명원 · 과세유형 근거 파일 */
   evidence: DocumentFile | null
   /** REJECTED일 때만 */
@@ -273,6 +275,9 @@ export interface AccountChangeRejection {
   processedAt: string | null
   rejectReason: RejectReason | null
   rejectReasonDetail: string | null
+  /** 반려된 계좌 — 번호는 가려져 온다 · 옛 서버에는 없다 */
+  bankName?: string | null
+  maskedAccountNumber?: string | null
 }
 
 /** REQUEST_TO_BUSINESS · REQUEST_TO_INDIVIDUAL · CANCEL — 모든 상태에서 같은 자리 */

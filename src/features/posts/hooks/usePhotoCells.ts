@@ -59,6 +59,8 @@ interface UsePhotoCellsOptions {
   initialImages?: Array<PostImageResponse>
   /** 게시물에 이미 정해진 비율 — 있으면 새로 넣는 사진도 이 비율로 잘린다 */
   initialRatio?: number | null
+  /** 「원본」으로 저장한 게시물인가 */
+  initialOriginal?: boolean
 }
 
 /**
@@ -71,7 +73,7 @@ interface UsePhotoCellsOptions {
  * 세 군데로 흩어진다.
  */
 export function usePhotoCells(options: UsePhotoCellsOptions = {}) {
-  const { initialImages, initialRatio } = options
+  const { initialImages, initialRatio, initialOriginal } = options
 
   const [cells, setCells] = useState<Array<PhotoCell>>(() =>
     (initialImages ?? []).map(toPhotoDraft)
@@ -88,7 +90,7 @@ export function usePhotoCells(options: UsePhotoCellsOptions = {}) {
   )
   /** 비율 버튼(원본 · 1:1 · 4:5 · 16:9) — 저장된 비율이 고정 비율과 같으면 그 버튼에서 시작한다 */
   const [ratioChoice, setRatioChoice] = useState<AspectChoice>(() =>
-    choiceFromRatio(initialRatio)
+    choiceFromRatio(initialRatio, initialOriginal)
   )
 
   /** 진행 중인 칸 — 자기 치유 루프가 같은 칸을 두 번 집지 않게 한다 */

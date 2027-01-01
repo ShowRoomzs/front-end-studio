@@ -3,7 +3,7 @@ import { formatKRW, formatPercent } from "@/features/contracts/utils/format"
 /*
   판매 리워드 표시(12.31 · AK-114 · AK-115) — 리워드는 옵션마다 「1개당 N원」으로 정한다.
   이미 리워드율(%)로 서명한 계약과 그 공구 · 정산 · 성과는 서명한 그대로 %를 보여 준다: 서버가 율을 주면 %,
-  율이 null이면 옵션별 `unitReward`(원)를 쓴다. 12.31 서버의 이름은 확정 전이라 여기 한곳에서만 읽는다.
+  율이 null이면 옵션별 `unitReward`(원)를 쓴다.
 */
 
 export interface RewardOption {

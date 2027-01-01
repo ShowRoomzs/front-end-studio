@@ -10,6 +10,8 @@ export type SocialLoginRequest = {
   token: string
   /** Apple 최초 로그인 시에만 내려오는 이름 */
   name?: string
+  /** 초대 링크(01m I2)에서 로그인할 때의 초대 코드 */
+  inviteCode?: string
   /**
    * 푸시 알림용 FCM 등록 토큰 (선택).
    *

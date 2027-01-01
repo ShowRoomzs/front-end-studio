@@ -7,6 +7,7 @@ import type {
   SettlementInfoResponse,
 } from "@/features/basicInfo/types"
 import { formatMonthDay } from "@/features/basicInfo/utils/format"
+import { taxTypeEvidenceChange } from "@/features/basicInfo/utils/taxType"
 
 /** 보여 준 직후 한 번만 [닫기]를 부른다 — StrictMode 이중 실행 · 재조회에도 한 번(서버도 멱등이지만 요청을 아낀다) */
 function useSeenOnce(requestId: number, onSeen: (requestId: number) => void) {
@@ -89,14 +90,34 @@ export default function ResultBanner(props: {
   )
 }
 
+/** T12b 문장 — 제목 뒤쪽 · 이미 확정된 정산 안내(증빙이 그대로면 없음) */
+const TAX_TYPE_RESULT_COPY: Record<
+  ReturnType<typeof taxTypeEvidenceChange> | "unknown",
+  { title: string; settled?: string }
+> = {
+  toReceipt: {
+    title: "앞으로는 세금계산서 대신 지출증빙용 현금영수증을 발급해요",
+    settled: "이미 확정된 정산은 원래대로 세금계산서를 발행해 주세요",
+  },
+  toInvoice: {
+    title:
+      "앞으로는 현금영수증 대신 세금계산서를 공구를 진행한 브랜드 앞으로 발행해요",
+    settled: "이미 확정된 정산은 원래대로 현금영수증을 발급해 주세요",
+  },
+  same: { title: "세금계산서 발행은 그대로예요" },
+  unknown: {
+    title: "앞으로는 공구를 진행한 브랜드 앞으로 세금계산서를 발행해요",
+    settled: "이미 확정된 정산은 확정 당시 방식 그대로 증빙해 주세요",
+  },
+}
+
 /**
  * T12b 과세유형 변경 완료 배너 — T5와 같은 규격(악센트 · 한 번만 · 닫기는 사업자 여부와 같은 API).
  * 적용 기준 = 정산이 확정되는 날 승인되어 있는 과세유형(12.10) — 적용 시작일(`taxType.effectiveFrom`) 이후 확정되는 정산부터,
  * 이미 확정된 정산은 원래 증빙.
  *
- * 서버 배너에는 요청 전 과세유형이 없어(승인 뒤엔 `taxType.value`가 새 값) 바뀐 갈래를 새 값으로만 가른다 —
- * 새 값이 현금영수증이면 이전은 반드시 세금계산서(같은 값은 409)라 「세금계산서 → 현금영수증」이 확실하고,
- * 새 값이 세금계산서면 이전이 간이(발급 불가)였는지 알 수 없어 중립 문장으로 둔다.
+ * 바뀐 갈래는 요청 전 과세유형(`previousTaxType`)으로 가른다. 그 값이 없으면 — 새 값이 현금영수증일 때 이전은 반드시
+ * 세금계산서라(같은 값은 409) 확실하고, 새 값이 세금계산서면 알 수 없어 중립 문장으로 둔다.
  */
 export function TaxTypeResultBanner(props: {
   change: BusinessTypeChangeBanner
@@ -108,26 +129,25 @@ export function TaxTypeResultBanner(props: {
   useSeenOnce(change.requestId, onSeen)
 
   const effective = formatMonthDay(effectiveFrom)
-  const toReceipt = issuesCashReceipt(change.requestedTaxType)
+  const { previousTaxType, requestedTaxType } = change
+  const evidence = issuesCashReceipt(requestedTaxType)
+    ? "toReceipt"
+    : previousTaxType && requestedTaxType
+      ? taxTypeEvidenceChange(previousTaxType, requestedTaxType)
+      : "unknown"
+  const copy = TAX_TYPE_RESULT_COPY[evidence]
 
   return (
     <RequestBox
       tone="accent"
       className="mb-3.5"
-      title={
-        toReceipt
-          ? "과세유형이 바뀌었어요 · 앞으로는 세금계산서 대신 지출증빙용 현금영수증을 발급해요"
-          : "과세유형이 바뀌었어요 · 앞으로는 공구를 진행한 브랜드 앞으로 세금계산서를 발행해요"
-      }
+      title={`과세유형이 바뀌었어요 · ${copy.title}`}
     >
       <b>
         {effective ? `${effective} 이후 확정되는 정산` : "다음 확정되는 정산"}
       </b>
       부터 적용돼요
-      {toReceipt
-        ? " · 이미 확정된 정산은 원래대로 세금계산서를 발행해 주세요"
-        : " · 이미 확정된 정산은 확정 당시 방식 그대로 증빙해 주세요"}{" "}
-      · 이 안내는 <b>한 번만</b> 보여요.
+      {copy.settled && ` · ${copy.settled}`} · 이 안내는 <b>한 번만</b> 보여요.
     </RequestBox>
   )
 }
