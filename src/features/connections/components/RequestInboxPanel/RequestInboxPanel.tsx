@@ -227,7 +227,7 @@ function RequestDetailView(
               ) : (
                 <div className="text-[12px] text-sz-n-500">
                   {detail.proposal
-                    ? `${detail.proposal.title} · 불러오는 중…`
+                    ? `${detail.proposal.name} · 불러오는 중…`
                     : "붙어 온 제안서가 없어요"}
                 </div>
               )}

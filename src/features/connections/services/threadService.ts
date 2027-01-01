@@ -365,9 +365,9 @@ export interface MessageCardConnectionRequest {
 export interface MessageCardProposal {
   sendId: number
   proposalId: number | null
-  title: string | null
+  name: string | null
   productCount: number | null
-  /** 「01.12 ~ 01.18」 · 「7일」 */
+  /** 「1월 12일 ~ 1월 18일 (7일)」 · 옛 카드는 「01.12 ~ 01.18」 */
   periodText: string | null
   /** 회색 한 줄의 주어 — 수락 · 거절은 쇼룸명, 취소는 브랜드명 */
   responderName: string | null

@@ -1,33 +1,29 @@
-/*
-  01m 제안 초대 · 모바일(v0.4) — 서버 응답 모양과 화면이 그리는 값의 모양.
+import type { ProposalPeriod, SaleMethod } from "@/common/utils/proposalContent"
 
-  서버(back-end main 5fe54620 · 12-23 운영 배포):
+/*
+  01m 제안 링크 · 모바일 — 서버 응답 모양과 화면이 그리는 값의 모양.
+
+  서버(back-end main 83b9d196 · 2027-01-01 운영 배포):
   - GET  /v1/common/proposal-invites/{code}          로그인 없이 조회(`ProposalInviteViewResponse`)
-  - POST /v1/common/proposal-invites/{code}/decline  [관심 없어요](204 · 닫혔으면 409 PROPOSAL_INVITE_CLOSED)
-  - POST /v1/user/proposal-invites/{code}/claim      로그인 뒤 이어받기(`ProposalInviteClaimResponse` · USER · CREATOR 토큰)
-  - POST /v1/creator/application 의 `inviteCode`      신청서에 초대를 묶는다(닫힌 코드면 신청만 받고 초대는 무시)
+  - POST /v1/common/proposal-invites/{code}/decline  [거절](204 · 닫혔으면 409 PROPOSAL_INVITE_CLOSED)
+  - POST /v1/user/proposal-invites/{code}/claim      로그인 뒤 수락(`ProposalInviteClaimResponse`) — 입점한 사람이면 여기서 수락이 끝난다
+  - POST /v1/creator/application 의 `inviteCode`      신청서에 제안을 묶는다 — 승인되면 바로 수락된다
 */
 
 // ---------------------------------------------------------------- 서버 응답
 
-/** OPEN = 답할 수 있음 · CLAIMED_BY_OTHER = 전용 링크를 이미 다른 사람이 이어받음 · CLOSED = 열 수 없음(이유를 나누지 않는다) */
-export type InviteViewState = "OPEN" | "CLAIMED_BY_OTHER" | "CLOSED"
+/** OPEN = 답할 수 있음 · CLOSED = 링크를 닫았거나 회신 기한이 지남 · NOT_FOUND = 없는 코드 · 지운 제안서 */
+export type InviteViewState = "OPEN" | "CLOSED" | "NOT_FOUND"
 
-/** 받는 사람(@아이디)을 넣고 만든 전용 링크 / 비우고 만든 공용 링크(Z-2) */
-export type InviteLinkKind = "DEDICATED" | "PUBLIC"
-
-type ServerSampleType = "ADVANCE" | "AFTER_CONFIRM" | "NONE"
-type ServerPostTiming = "OPEN_DAY" | "DAY_BEFORE" | "FREE"
-type ServerTeaserStory = "NONE" | "TWO_DAYS_BEFORE" | "DAY_BEFORE"
-type ServerPriceDisclosure = "ALLOWED" | "LINK_ONLY"
+/** 이 제안에 내가 한 답 — 로그인했으면 계정, 아니면 브라우저 쿠키로 본다 */
+export type InviteViewerState =
+  "NONE" | "DECLINED" | "CONTACT_LEFT" | "APPLICATION_PENDING" | "ACCEPTED"
 
 /**
  * 보낸 때 사본(`ProposalSnapshotContent`) — 빈 칸은 응답에서 빠진다(`@JsonInclude(NON_NULL)`).
- * 날짜(`period.start` · `end`)는 LocalDate(KST 날짜).
+ * 1230 이전 사본도 서버가 읽을 때 이 모양으로 옮겨 준다.
  */
 export interface ProposalSnapshotDto {
-  title?: string
-  replyDays?: number
   brand?: {
     name?: string
     logoUrl?: string
@@ -43,7 +39,8 @@ export interface ProposalSnapshotDto {
     groupBuyPrice?: number
     rewardRate?: number
     unitReward?: number
-    features?: Array<string>
+    /** 상품 소개 — 줄바꿈이 있을 수 있다 */
+    introduction?: string
     options?: Array<{ name?: string; representative?: boolean }>
     optionPricesDiffer?: boolean
   }>
@@ -53,38 +50,9 @@ export interface ProposalSnapshotDto {
     rewardRateMin?: number
     rewardRateMax?: number
     fixedFeeAmount?: number
-    period?: {
-      type?: "DATES" | "DAYS"
-      start?: string
-      end?: string
-      days?: number
-      negotiable?: boolean
-    }
-    sample?: { type?: ServerSampleType; composition?: string }
-  }
-  schedule?: {
-    sampleOffsetDays?: number
-    draftDaysBefore?: number
-    contractDaysBefore?: number
-    sampleOffsetCustom?: boolean
-    draftCustom?: boolean
-    contractCustom?: boolean
-  }
-  content?: {
-    feed?: number
-    reels?: number
-    story?: number
-    postTiming?: ServerPostTiming
-    teaserStory?: ServerTeaserStory
-    postRetentionDays?: number
-    highlights?: string
-    mustInclude?: string
-    preReview?: boolean
-    revisionCount?: number
-    avoidExpressions?: string
-    priceDisclosure?: ServerPriceDisclosure
-    secondaryUse?: boolean
-    secondaryUseMonths?: number
+    period?: ProposalPeriod
+    /** ADVANCE · AFTER_CONFIRM · NONE — 비용은 원(0 = 무료) */
+    sample?: { type?: string; composition?: string; fee?: number }
   }
   shipping?: {
     deliveryFee?: number
@@ -97,49 +65,40 @@ export interface ProposalSnapshotDto {
   note?: string
 }
 
-/** `ProposalInviteViewResponse` — CLOSED면 state 말고는 모두 null */
+/** `ProposalInviteViewResponse` — CLOSED면 브랜드 · 이름 · 회신 기한 · 내 답만, NOT_FOUND면 `state`만 온다 */
 export interface ProposalInviteViewDto {
   state: InviteViewState
-  kind: InviteLinkKind | null
+  viewerState: InviteViewerState
+  /** 거절한 때 · 수락한 때 */
+  answeredAt: string | null
+  /** ACCEPTED — 브랜드와의 스레드 */
+  threadId: number | null
   brand: { marketId: number; name: string; logoUrl: string | null } | null
-  proposal: ProposalSnapshotDto | null
-  /** 브랜드가 보내기 창에 쓴 메시지 — 시안 01m에 자리가 없어 그리지 않는다 */
-  message: string | null
-  /** 전용 링크의 회신 기한(UTC · Z) — 공용이면 null(`replyDays`로 「받은 날부터 N일」) */
+  /** 「수분 크림 60ml 외 2종 공구 제안」 */
+  proposalName: string | null
+  /** 회신 기한(UTC · Z) — 「링크를 닫을 때까지」면 null */
   replyDeadlineAt: string | null
-  replyDays: number | null
-  /** [관심 없어요] — 전용 · OPEN만 */
-  canDecline: boolean
-  /** [신청하고 답하기] · 「로그인하고 답하기」 — OPEN만 */
-  canApply: boolean
+  saleMethod: SaleMethod | null
+  proposal: ProposalSnapshotDto | null
 }
 
 /**
- * 이어받기 결과(61 설계서 6-4) — 판정 순서는 신청 API와 같다.
- * - NEED_APPLICATION = 신청 이력 없음 → I3 신청서(전용 링크면 `prefillAccountId`로 계정 아이디 미리 채움)
- * - APPLICATION_PENDING = 심사 중 신청에 묶음 → I4
- * - REQUEST_CREATED = 이미 인플루언서 · 연결 요청을 만들었거나 기다리는 요청이 있음 → I5
- * - THREAD_CARD = 이미 연결된 브랜드라 대화방에 제안서 카드 → I5a
+ * 로그인 뒤 수락 결과
+ * - ACCEPTED = 입점한 사람 — 연결과 수락이 끝남 → I5
+ * - APPLICATION_PENDING = 가입 심사 중 — 승인되면 수락 → I4
+ * - NEED_APPLICATION = 신청이 필요함 → I3 신청서
  * - CLOSED = 닫힌 링크 → I7
  */
-export type InviteClaimOutcome =
-  | "NEED_APPLICATION"
-  | "APPLICATION_PENDING"
-  | "REQUEST_CREATED"
-  | "THREAD_CARD"
-  | "CLOSED"
-
 export interface ProposalInviteClaimDto {
-  outcome: InviteClaimOutcome
-  requestId: number | null
+  outcome: "ACCEPTED" | "APPLICATION_PENDING" | "NEED_APPLICATION" | "CLOSED"
+  sendId: number | null
   threadId: number | null
   messageId: number | null
-  prefillAccountId: string | null
 }
 
 // ---------------------------------------------------------------- 화면 값
 
-/** 제안서의 「이름 — 값」 한 줄(진행 조건 · 일정 · 콘텐츠 가이드 · 배송 등) */
+/** 제안서의 「이름 — 값」 한 줄(진행 조건 · 배송 등) */
 export interface InviteRow {
   label: string
   value: string
@@ -149,18 +108,12 @@ export interface InviteRow {
   isKey?: boolean
 }
 
-/** 2 상품 소개 — 특장점을 쓴 상품만 */
-export interface InviteProductIntro {
-  name: string
-  imageUrl: string | null
-  /** 한 줄씩 보이는 소개 문구 */
-  points: string[]
-}
-
-/** 3 상품 · 공구가 */
+/** 2 상품 · 공구가 */
 export interface InviteProductPrice {
   name: string
   imageUrl: string | null
+  /** 상품 소개 — 안 적었으면 null */
+  introduction: string | null
   /** 예: 「단품 · 2개 세트 · 3개 세트 외 2개」 — 옵션이 없으면 null */
   composition: string | null
   listPrice: number | null
@@ -174,34 +127,41 @@ export interface InviteProductPrice {
   unitReward: number | null
 }
 
-export interface InviteDetail {
-  code: string
-  linkKind: InviteLinkKind
-  /** OPEN · 이미 다른 사람이 이어받은 전용 링크(TAKEN — I1은 열리되 버튼 자리에 안내) */
-  status: "OPEN" | "TAKEN"
-  canDecline: boolean
-  canApply: boolean
-  /** 전용 링크 회신 기한 — KST 날짜(YYYY-MM-DD) · 공용 링크면 null */
-  replyDeadline: string | null
-  /** 공용 링크 — 받은 날부터 N일 */
-  replyDays: number | null
+/** 내가 한 답 — 링크를 다시 열면 결과 화면부터 보여 준다 */
+export interface InviteAnswer {
+  kind: "DECLINED" | "APPLICATION_PENDING" | "ACCEPTED"
+  /** 거절한 날 · 수락한 날 「12.16」 */
+  date: string | null
+  threadId: number | null
+}
+
+/** 띠 · 카드에 쓰는 제안의 이름표 — 마감된 링크도 이만큼은 안다 */
+export interface InviteHead {
   title: string
   brand: { name: string; profileImageUrl: string | null }
+  /** 회신 기한 — KST 날짜(YYYY-MM-DD) · 「링크를 닫을 때까지」면 null */
+  replyDeadline: string | null
+  /** 마감된 링크면 null */
+  saleMethod: SaleMethod | null
+  answer: InviteAnswer | null
+}
+
+export interface InviteDetail extends InviteHead {
   /** 1 브랜드 소개 */
   brandIntro: string
   brandIntroRows: InviteRow[]
-  productIntros: InviteProductIntro[]
   productPrices: InviteProductPrice[]
-  /** 3 아래 줄 — 가격 조건(「공구 기간 최저가」 고정) · 소비자 혜택 */
+  /** 2 아래 줄 — 가격 조건 · 소비자 혜택 */
   priceRows: InviteRow[]
-  /** 4 진행 조건 */
+  /** 3 진행 조건 */
   conditionRows: InviteRow[]
-  /** 5 진행 일정(예정) */
-  scheduleRows: InviteRow[]
-  /** 6 콘텐츠 가이드 */
-  contentGuideRows: InviteRow[]
-  /** 7 배송 */
+  /** 4 배송 */
   shippingRows: InviteRow[]
-  /** 8 비고 — 없으면 섹션을 그리지 않는다 */
+  /** 5 비고 — 없으면 섹션을 그리지 않는다 */
   note: string | null
 }
+
+export type InviteView =
+  | { state: "open"; invite: InviteDetail }
+  | { state: "closed"; invite: InviteHead }
+  | { state: "notFound" }

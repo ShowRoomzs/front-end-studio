@@ -8,6 +8,7 @@ import {
 } from "@/features/connections/components/Proposal/ProposalParts"
 import {
   effectiveStatus,
+  EXTERNAL_LINK_TERMS,
   replyDueText,
   resolvedText,
   sourceText,
@@ -102,18 +103,9 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
               </i>
               <div>
                 <b className="block text-[12px] font-bold">{product.name}</b>
-                {product.tagline && (
-                  <span className="text-[11.5px] text-[#4A4E57]">
-                    {product.tagline}
-                  </span>
-                )}
-                {product.points.length > 0 && (
-                  <ul className="mt-[3px] mb-1 list-disc pl-4 text-[11.5px] leading-[1.6] text-[#2A2C31]">
-                    {product.points.map(point => (
-                      <li key={point}>{point}</li>
-                    ))}
-                  </ul>
-                )}
+                <p className="mt-[3px] mb-1 text-[11.5px] leading-[1.6] whitespace-pre-line text-[#2A2C31]">
+                  {product.introduction}
+                </p>
               </div>
             </div>
           ))}
@@ -205,53 +197,6 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
       body: <Kv rows={doc.conditions} />,
     })
   }
-  if (doc.schedule.length > 0) {
-    sections.push({
-      key: "schedule",
-      label: "진행 일정(예정)",
-      body: (
-        <table
-          className="w-full table-fixed border-collapse border-t-[1.5px]"
-          style={{ borderTopColor: DOC_BLUE }}
-        >
-          <thead>
-            <tr className="bg-[#EEF1FC] text-left text-[11.5px] font-semibold text-[#2E48B0]">
-              {["구분", "일정", "비고"].map(head => (
-                <th
-                  key={head}
-                  className="border-b border-[#DCE2F8] px-3 py-[5px]"
-                >
-                  {head}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="text-[12px]">
-            {doc.schedule.map(row => (
-              <tr key={row.label}>
-                <td className="border-b border-sz-n-200 px-3 py-1 font-semibold">
-                  {row.label}
-                </td>
-                <td className="border-b border-sz-n-200 px-3 py-1 font-bold text-[#2E48B0]">
-                  {row.date}
-                </td>
-                <td className="border-b border-sz-n-200 px-3 py-1 text-[11.5px] text-[#4A4E57]">
-                  {row.note}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ),
-    })
-  }
-  if (doc.contentGuide.length > 0) {
-    sections.push({
-      key: "content",
-      label: "콘텐츠 가이드",
-      body: <Kv rows={doc.contentGuide} />,
-    })
-  }
   if (doc.shipping.length > 0) {
     sections.push({
       key: "shipping",
@@ -269,8 +214,8 @@ function buildSections(proposal: ReceivedProposal): Array<DocSection> {
           style={{ borderTopColor: DOC_BLUE }}
         >
           {doc.remarks}
-          {"\n"}조건은 협의 과정에서 바뀔 수 있으며, 최종 조건은 계약서로
-          확정돼요.
+          {proposal.saleMethod === "SHOWROOM" &&
+            "\n조건은 협의 과정에서 바뀔 수 있으며, 최종 조건은 계약서로 확정돼요."}
         </div>
       ),
     })
@@ -543,7 +488,9 @@ export default function ProposalDocModal(props: {
             </span>
           )}
           <span className="ml-auto text-[11px] text-sz-n-500">
-            최종 조건은 계약서로 확정돼요
+            {proposal.saleMethod === "EXTERNAL_LINK"
+              ? EXTERNAL_LINK_TERMS
+              : "최종 조건은 계약서로 확정돼요"}
           </span>
           {pending && canAnswer && (
             <>

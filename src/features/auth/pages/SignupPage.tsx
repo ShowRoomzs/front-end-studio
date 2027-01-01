@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { Controller, useForm, useWatch } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { useLocation, useNavigate } from "react-router-dom"
 import { isAxiosError } from "axios"
 import {
@@ -92,7 +92,7 @@ type ChannelForm = {
  * 이미 회원인 사람에게는 본인 인증을 다시 묻지 않는다 — 서버가 소비자 가입 때 인증한 값을 쓴다.
  *
  * 제안 초대(01m I3)도 이 신청서를 그대로 쓴다 — `invite`를 넘기면 모든 단계 위에 초대 띠를 얹고,
- * 브랜드가 넣은 @아이디가 있으면 계정 아이디를 미리 채우며, 신청에 초대 코드를 실어 보내고(서버가 제안을 묶는다)
+ * 신청에 초대 코드를 실어 보내고(서버가 제안을 묶는다)
  * 제출 뒤 완료(H) 대신 I4로 넘긴다.
  */
 export type SignupInviteOptions = {
@@ -100,13 +100,11 @@ export type SignupInviteOptions = {
   banner: ReactNode
   /** 초대 코드 — 신청서 `inviteCode`로 보낸다 */
   code: string
-  /** 브랜드가 받는 사람에 @아이디를 넣었을 때만 값이 있다(Z-2 · 이어받기 응답 `prefillAccountId`) */
-  prefillAccountId?: string
   /** Step1 [이전] · 로그인 토큰이 없을 때 · 연령 미충족 [확인] — 초대 화면으로 돌아간다 */
   onExit: () => void
   /** 가입용 토큰의 시간이 지나는 등 다시 로그인해야 할 때 */
   onLogin: () => void
-  /** 회원가입을 마침(토큰 저장 뒤) → 이어받기 */
+  /** 회원가입을 마침(토큰 저장 뒤) → 수락 */
   onJoined: () => void
   /** 신청 접수 → I4 신청 완료 */
   onSubmitted: () => void
@@ -125,7 +123,6 @@ export default function SignupPage({
   const [, setRefreshToken, removeRefreshToken] = useCookie<string>(
     COOKIE_NAME.REFRESH_TOKEN
   )
-  const prefillAccountId = invite?.prefillAccountId ?? ""
 
   /** 신청서를 떠날 때 — 초대에서 왔으면 초대 화면, 아니면 로그인 */
   const exit = () => (invite ? invite.onExit() : navigate("/login"))
@@ -167,16 +164,14 @@ export default function SignupPage({
     mode: "onChange",
     defaultValues: {
       channelUrl: "",
-      accountId: prefillAccountId,
+      accountId: "",
       followerCount: "",
       businessEmail: "",
     },
   })
 
   // 계정 아이디를 사용자가 직접 건드렸는지. 건드린 뒤에는 채널 주소가 바뀌어도 덮어쓰지 않는다.
-  // 초대에서 미리 채운 값은 사용자가 고친 값처럼 다룬다 — 채널 주소를 넣어도 덮어쓰지 않는다.
-  const accountIdEditedRef = useRef(!!prefillAccountId)
-  const accountIdValue = useWatch({ control, name: "accountId" })
+  const accountIdEditedRef = useRef(false)
 
   // 신청 API는 로그인 상태를 요구한다(백엔드 @AuthenticationPrincipal).
   // 로그인 없이 URL로 직접 들어온 경우 제출이 불가능하므로 되돌려 보낸다.
@@ -403,21 +398,11 @@ export default function SignupPage({
                   <>
                     계정 아이디
                     <RequiredMark />
-                    {prefillAccountId && (
-                      <span className="ml-1.5 font-normal text-sz-n-500">
-                        초대에서 채웠어요
-                      </span>
-                    )}
                   </>
                 }
                 htmlFor="accountId"
                 error={errors.accountId?.message}
-                help={
-                  // 01m I3 — 브랜드가 넣은 값 그대로일 때만 초대 안내, 고치면 평소 안내
-                  prefillAccountId && accountIdValue === prefillAccountId
-                    ? "브랜드가 입력한 아이디예요. 다르면 고쳐 주세요"
-                    : "채널 주소에서 자동으로 채워져요. 다르면 고쳐 주세요."
-                }
+                help="채널 주소에서 자동으로 채워져요. 다르면 고쳐 주세요."
               >
                 <input
                   id="accountId"

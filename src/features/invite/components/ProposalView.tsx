@@ -2,18 +2,16 @@ import type { ReactNode } from "react"
 
 import BrandAvatar from "@/common/components/BrandAvatar/BrandAvatar"
 import type { InviteDetail, InviteRow } from "@/features/invite/types/invite"
-import { inviteReplyHeadline } from "@/features/invite/utils/inviteView"
+import { mmddOf } from "@/features/invite/utils/inviteView"
 
 const won = (n: number | null) =>
   n === null ? "—" : `${n.toLocaleString("ko-KR")}원`
 
 /**
- * I1 · I6 뒤 — 제안서 전체(머리 · 1 ~ 8). 내용은 파트너센터 03a 제안 P3a와 같다(서버 보낸 때 사본).
+ * I1 — 제안서 전체(머리 · 1 브랜드 소개 ~ 5 비고). 내용은 파트너센터 제안서 미리보기와 같다(서버 보낸 때 사본).
  * 시안 `.pl` 값을 그대로 쓴다(섹션 사이 8px 회색 띠 · 왼쪽 102px 이름 칸).
- * 특장점을 쓴 상품이 없으면 「2 상품 소개」는 빠진다(파트너센터 문서와 같음).
  */
 export function ProposalView({ invite }: { invite: InviteDetail }) {
-  const replyHeadline = inviteReplyHeadline(invite)
   return (
     <div className="text-[13px]">
       <div className="px-5 pt-[18px] pb-5">
@@ -22,11 +20,11 @@ export function ProposalView({ invite }: { invite: InviteDetail }) {
           <b className="text-[13.5px] font-semibold">{invite.brand.name}</b>
         </div>
         <h1 className="text-[18px] leading-[1.35] font-bold">{invite.title}</h1>
-        {replyHeadline && (
-          <div className="mt-1.5 text-[14px] font-semibold text-sz-accent-500 tabular-nums">
-            {replyHeadline}
-          </div>
-        )}
+        <div className="mt-1.5 text-[14px] font-semibold text-sz-accent-500 tabular-nums">
+          {invite.replyDeadline
+            ? `${mmddOf(invite.replyDeadline)}까지 회신`
+            : "마감 전까지 회신"}
+        </div>
       </div>
 
       <Section title="1 브랜드 소개">
@@ -36,23 +34,7 @@ export function ProposalView({ invite }: { invite: InviteDetail }) {
         )}
       </Section>
 
-      {invite.productIntros.length > 0 && (
-        <Section title="2 상품 소개">
-          {invite.productIntros.map((product, index) => (
-            <ProductRow
-              key={`${index}-${product.name}`}
-              imageUrl={product.imageUrl}
-              name={product.name}
-            >
-              {product.points.map((point, pointIndex) => (
-                <Line key={pointIndex}>{point}</Line>
-              ))}
-            </ProductRow>
-          ))}
-        </Section>
-      )}
-
-      <Section title="3 상품 · 공구가">
+      <Section title="2 상품 · 공구가">
         {invite.productPrices.map((product, index) => (
           <ProductRow
             key={`${index}-${product.name}`}
@@ -72,6 +54,7 @@ export function ProposalView({ invite }: { invite: InviteDetail }) {
                   ` · 1개당 ${won(product.unitReward)}`}
               </em>
             )}
+            {product.introduction && <Line>{product.introduction}</Line>}
           </ProductRow>
         ))}
         {invite.productPrices.some(p => p.variesByOption) && (
@@ -84,20 +67,14 @@ export function ProposalView({ invite }: { invite: InviteDetail }) {
         )}
       </Section>
 
-      <Section title="4 진행 조건">
+      <Section title="3 진행 조건">
         <Rows rows={invite.conditionRows} />
       </Section>
-      <Section title="5 진행 일정(예정)">
-        <Rows rows={invite.scheduleRows} />
-      </Section>
-      <Section title="6 콘텐츠 가이드">
-        <Rows rows={invite.contentGuideRows} />
-      </Section>
-      <Section title="7 배송">
+      <Section title="4 배송">
         <Rows rows={invite.shippingRows} />
       </Section>
       {invite.note && (
-        <Section title="8 비고">
+        <Section title="5 비고">
           <Paragraph>{invite.note}</Paragraph>
         </Section>
       )}
@@ -183,7 +160,7 @@ function ProductRow({
 
 function Line({ children }: { children: ReactNode }) {
   return (
-    <span className="block text-[12.5px] leading-[1.65] text-sz-n-600 tabular-nums">
+    <span className="block text-[12.5px] leading-[1.65] whitespace-pre-line text-sz-n-600 tabular-nums">
       {children}
     </span>
   )

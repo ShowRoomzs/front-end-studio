@@ -214,7 +214,8 @@ export interface CalendarGroupBuy {
 export interface CalendarDeadline {
   /** LocalDate */
   date: string
-  kind: "SIGN_DUE" | "EXTENSION_RESPOND_DUE"
+  /** POST_DUE — 공구 게시물 등록 마감일(작성 · 재등록) */
+  kind: "SIGN_DUE" | "EXTENSION_RESPOND_DUE" | "POST_DUE"
   label: string
   targetType: "CONTRACT" | "GROUP_BUY"
   targetId: number
