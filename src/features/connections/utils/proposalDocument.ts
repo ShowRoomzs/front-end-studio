@@ -1,3 +1,4 @@
+import { channelHref } from "@/common/utils/channelHref"
 import type {
   ProposalDocument,
   ProposalKv,
@@ -106,11 +107,12 @@ function kvs(...rows: Array<ProposalKv | null>): Array<ProposalKv> {
 
 function kv(
   label: string,
-  value: string | null | undefined
+  value: string | null | undefined,
+  href?: string | null
 ): ProposalKv | null {
   return value == null || value.trim() === ""
     ? null
-    : { label, value: value.trim() }
+    : { label, value: value.trim(), href }
 }
 
 /** 만 원으로 떨어지면 「30만 원」 — 요약 칸 */
@@ -276,7 +278,7 @@ export function buildProposalDocument(
     brandIntro: kvs(
       kv("소개", brand?.intro),
       kv("대표 실적", brand?.achievements),
-      kv("공식 채널", stripScheme(brand?.siteUrl))
+      kv("공식 채널", stripScheme(brand?.siteUrl), channelHref(brand?.siteUrl))
     ),
     prices,
     priceExtras:

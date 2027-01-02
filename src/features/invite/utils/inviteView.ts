@@ -1,5 +1,6 @@
 import dayjs from "dayjs"
 
+import { channelHref } from "@/common/utils/channelHref"
 import { parseServerDateTime } from "@/common/utils/formatDate"
 import {
   PRICE_CONDITION,
@@ -202,7 +203,10 @@ export function inviteFromDto(dto: ProposalInviteViewDto): InviteView {
           snapshot.brand?.siteUrl
             ?.replace(/^https?:\/\//, "")
             .replace(/\/$/, "")
-        ),
+        ).map(item => ({
+          ...item,
+          href: channelHref(snapshot.brand?.siteUrl),
+        })),
       ],
       products: (snapshot.items ?? []).map(item =>
         toProduct(item, dto.products)

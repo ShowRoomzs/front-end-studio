@@ -44,7 +44,18 @@ function Kv(props: { rows: Array<ProposalKv> }) {
                   row.tone === "key" && "text-[#2E48B0]"
                 )}
               >
-                {row.value}
+                {row.href ? (
+                  <a
+                    href={row.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="break-all text-sz-accent-600 underline underline-offset-2"
+                  >
+                    {row.value}
+                  </a>
+                ) : (
+                  row.value
+                )}
               </span>
               {row.sub && (
                 <span className="ml-2 text-[11px] font-normal text-[#4A4E57]">

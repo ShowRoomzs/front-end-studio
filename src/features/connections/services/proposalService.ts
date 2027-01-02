@@ -132,6 +132,8 @@ export interface ProposalKv {
   sub?: string | null
   /** 굵게 · 먼저 볼 조건은 파랗게(시안 `.kv td b` · `b.ac`) */
   tone?: "bold" | "key"
+  /** 값을 누르면 새 창에서 열 주소(공식 채널) */
+  href?: string | null
 }
 
 /**
