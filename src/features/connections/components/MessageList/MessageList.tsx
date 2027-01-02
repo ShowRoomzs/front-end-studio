@@ -36,6 +36,8 @@ interface MessageListProps {
   counterpartName: string
   /** 운영팀 채널 — 내 글 첫 줄의 요청 이름을 글 위로 올려 보여 준다 */
   isOperatorChannel?: boolean
+  /** 정산 조정 이슈 스레드 — 첨부 묶음에 [전체 다운로드]가 없다(시안 05) */
+  isIssue?: boolean
   /** 대화 맨 위 회색 한 줄(시안 04 A1 ⑤ `.th-sys`) — 운영팀 채널은 없다 */
   notice?: string | null
   hasOlderMessages: boolean
@@ -102,6 +104,25 @@ function continuesPrevious(
   )
 }
 
+/** 수락한 연결 요청 첫 카드의 날짜 줄은 대화가 열린 날이 아니라 요청받은 날이다(시안 04 S14) */
+function requestDayMark(
+  message: MessageItem,
+  previous: MessageItem | null
+): string | null {
+  const requestedAt = message.card?.connectionRequest?.requestedAt
+  if (
+    message.card?.cardType !== "CONNECTION_REQUEST_ACCEPTED" ||
+    !requestedAt
+  ) {
+    return null
+  }
+  // 이전 대화가 남아 있으면 날짜가 거꾸로 가지 않게 한다
+  const requestDay = formatDayMark(requestedAt)
+  return previous && requestDay <= formatDayMark(previous.createdAt)
+    ? null
+    : requestDay
+}
+
 /** 운영팀 채널의 글 위 이름 — 답변이면 「{요청}에 답변」, 서버가 요청으로 받은 글이면 요청 이름 · 대상 */
 function serverLabel(message: MessageItem) {
   if (message.replyTo) return `${message.replyTo.label}에 답변`
@@ -130,6 +151,7 @@ function DefaultMessage(props: {
   hideTime: boolean
   counterpartName: string
   isOperatorChannel: boolean
+  isIssue: boolean
   issueView: AdjustmentView | null
   onClickImage: MessageListProps["onClickImage"]
   onPlayVideo: MessageListProps["onPlayVideo"]
@@ -141,6 +163,7 @@ function DefaultMessage(props: {
     hideTime,
     counterpartName,
     isOperatorChannel,
+    isIssue,
     issueView,
     onClickImage,
     onPlayVideo,
@@ -186,6 +209,7 @@ function DefaultMessage(props: {
       timestamp={hideTime ? "" : formatMessageTime(message.createdAt)}
       onClickImage={handleClickImage}
       onPlayVideo={onPlayVideo}
+      allowBulkDownload={!isIssue}
     />
   )
 }
@@ -209,6 +233,7 @@ export default function MessageList(props: MessageListProps) {
     outgoing,
     counterpartName,
     isOperatorChannel = false,
+    isIssue = false,
     notice = null,
     hasOlderMessages,
     isFetchingOlder,
@@ -389,6 +414,7 @@ export default function MessageList(props: MessageListProps) {
               hideTime={hideTime}
               counterpartName={counterpartName}
               isOperatorChannel={isOperatorChannel}
+              isIssue={isIssue}
               issueView={issueView}
               onClickImage={onClickImage}
               onPlayVideo={onPlayVideo}
@@ -400,7 +426,7 @@ export default function MessageList(props: MessageListProps) {
               {renderTimeline(timelineBefore[index])}
               {showDayMark && (
                 <div className="self-center text-center text-[11px] text-sz-n-400">
-                  {dayMark}
+                  {requestDayMark(message, previous) ?? dayMark}
                 </div>
               )}
               {isHighlighted ? (

@@ -49,10 +49,6 @@ export default function CashReceiptInfoCard(props: {
   const { paidAt } = detail.timeline
   // 12.11 순서(D6 ~ D6c) — 이미 받은 리워드에 대해 발급한다 · 확인은 지급과 무관
   const afterPayout = isReceiptAfterPayout(detail)
-  const editable =
-    afterPayout &&
-    (receipt.cardStatus === "PENDING_INPUT" ||
-      receipt.cardStatus === "REJECTED")
   // 12.22 S-4 — 지급 뒤 올리기 전에만 「제출 기한」 줄(D6 · D6d)
   const due = cashReceiptDueOf(detail)
   /** 다시 발급(D6b) · 기한 지남(D6d)은 발급하는 날, 그 밖은 입금된 날이 발급일(AK-38) */
@@ -158,7 +154,7 @@ export default function CashReceiptInfoCard(props: {
       <K3Note>
         소득공제용이 아니라 <b className="font-semibold">지출증빙용</b>으로,{" "}
         {brand} <b className="font-semibold">사업자등록번호</b>로 발급해 주세요
-        {editable && " · 발급한 뒤 파일을 오른쪽에 올려 주세요"}
+        · 발급한 뒤 파일을 오른쪽에 올려 주세요
       </K3Note>
     </K3Card>
   )

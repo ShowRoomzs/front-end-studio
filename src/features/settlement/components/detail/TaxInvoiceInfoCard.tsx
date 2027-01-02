@@ -33,7 +33,6 @@ export default function TaxInvoiceInfoCard(props: {
   const supplier = invoice.recipient
   const recipient = supplier.name ?? detail.settlement.brandName
   const status = invoice.cardStatus
-  const editable = status === "PENDING_INPUT" || status === "REJECTED"
   const { paidAt, payoutDueDate } = detail.timeline
   const item = invoice.itemName
 
@@ -142,8 +141,8 @@ export default function TaxInvoiceInfoCard(props: {
       <K3Note>
         등록번호를 넣으면 상호 · 대표자는 홈택스가 채워줘요 · 사업장 주소 ·
         업태는 선택 항목이라 비워도 발행돼요 · 세액은 공급가액의 10%로 자동
-        계산돼요 · 공급자(내 정보)는 로그인 계정 기준이라 따로 넣지 않아요
-        {editable && " · 발행한 뒤 파일을 오른쪽에 올려 주세요"}
+        계산돼요 · 공급자(내 정보)는 로그인 계정 기준이라 따로 넣지 않아요 ·
+        발행한 뒤 파일을 오른쪽에 올려 주세요
       </K3Note>
     </K3Card>
   )

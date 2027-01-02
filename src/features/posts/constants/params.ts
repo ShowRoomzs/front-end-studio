@@ -1,5 +1,4 @@
 import type { PostStatus } from "@/features/posts/services/postService"
-import type { StatsPeriod } from "@/features/posts/services/postInsightService"
 
 export const POST_PAGE_SIZE = 24
 
@@ -79,15 +78,3 @@ export const POST_STATUS_BADGE: Record<
   // 목록에 오지 않는다
   DELETED: null,
 }
-
-export const INSIGHT_PERIODS: Array<{ value: StatsPeriod; label: string }> = [
-  { value: "DAYS_7", label: "최근 7일" },
-  { value: "DAYS_14", label: "최근 14일" },
-  { value: "DAYS_30", label: "최근 30일" },
-  { value: "DAYS_60", label: "최근 60일" },
-  { value: "DAYS_90", label: "최근 90일" },
-  { value: "MONTHS_6", label: "최근 6개월" },
-  { value: "YEAR_1", label: "최근 1년" },
-]
-
-export const INSIGHT_DEFAULT_PERIOD: StatsPeriod = "DAYS_30"

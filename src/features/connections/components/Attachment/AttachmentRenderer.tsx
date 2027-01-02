@@ -12,6 +12,8 @@ interface AttachmentRendererProps {
   onPlayVideo: (attachment: AttachmentSummary) => void
   /** 첨부만 전송한 메시지는 **마지막 첨부**에 전송 시각을 붙인다(§13-11) */
   timestamp?: string
+  /** [전체 다운로드 (N)] — 이슈 스레드에는 없다(시안 05 T1 ~ T3) */
+  allowBulkDownload?: boolean
 }
 
 /**
@@ -19,7 +21,14 @@ interface AttachmentRendererProps {
  * 이미지는 그리드, 영상·문서는 같은 file-chip이다.
  */
 export default function AttachmentRenderer(props: AttachmentRendererProps) {
-  const { attachments, isMine, onClickImage, onPlayVideo, timestamp } = props
+  const {
+    attachments,
+    isMine,
+    onClickImage,
+    onPlayVideo,
+    timestamp,
+    allowBulkDownload = true,
+  } = props
 
   if (attachments.length === 0) {
     return null
@@ -36,7 +45,7 @@ export default function AttachmentRenderer(props: AttachmentRendererProps) {
     전체 다운로드는 첨부가 2개 이상일 때만 뜬다. 개수는 **화면에 보이는 장수가
     아니라 실제 첨부 개수** 기준이라 "+N"으로 가려진 사진도 포함한다(§13-9).
   */
-  const showBulkDownload = attachments.length >= 2
+  const showBulkDownload = allowBulkDownload && attachments.length >= 2
 
   /*
     검증에 실패한 첨부(REJECTED)는 S3 객체가 이미 지워져 있어 건너뛴다 —

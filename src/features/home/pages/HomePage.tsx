@@ -120,7 +120,7 @@ export default function HomePage() {
           {/* 시안 `.side-c` — 제목 줄 아래 첫 카드와 높이를 맞춘다 */}
           <div className="flex flex-col gap-3 pt-[71px] max-[1180px]:pt-0">
             <RewardCard reward={home.reward} />
-            <ShowroomCard showroom={home.showroom7d} />
+            <ShowroomCard showroom={home.showroom7d} isNewMember />
           </div>
         </div>
       ) : (

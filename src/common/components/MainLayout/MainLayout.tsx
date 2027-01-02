@@ -148,7 +148,12 @@ export default function MainLayout() {
             꽉 찬 화면(연결·소통)은 셸 여백이 없으니 배너에만 여백을 준다
           */}
           <SuspensionBanner
-            className={cn("shrink-0", isFullBleed && "mx-6 mt-4")}
+            className={cn(
+              "shrink-0",
+              isFullBleed && "mx-6 mt-4",
+              // 셸이 제목을 그리는 화면(게시물 · 기본정보)은 배너 위 16 · 아래 40(시안 13 S5 · S7)
+              !isFullBleed && !isSelfTitled && "-mt-2 mb-10"
+            )}
           />
           {/* 디자인시스템 H1 — 20px/600 */}
           {!isFullBleed && !isSelfTitled && (currentMenu || subtitle) && (

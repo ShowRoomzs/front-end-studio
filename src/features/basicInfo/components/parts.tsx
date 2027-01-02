@@ -151,19 +151,25 @@ export function BlockedReason(props: {
   )
 }
 
-/** 정형 반려 사유 라벨 + 상세(기타일 때 운영자 입력). 기타는 상세가 곧 사유다 */
+/**
+ * 반려 사유(시안 12 T2c · T4a · T9a · T12a) — 운영팀이 쓴 글이 있으면 그 글만, 없으면 정해진 사유 이름.
+ * 운영팀 글은 첫 문장만 굵게 쓴다.
+ */
 export function RejectReasonText(props: {
   rejectReason: RejectReason | null
   rejectReasonDetail: string | null
 }) {
   const { rejectReason, rejectReasonDetail } = props
-  if (rejectReason?.code === "OTHER" && rejectReasonDetail) {
-    return <b>{rejectReasonDetail}</b>
-  }
+  const detail = rejectReasonDetail?.trim()
+  if (!detail) return <b>{rejectReason?.label ?? "—"}</b>
+  // 「2027.07.01」 같은 숫자 사이 점은 문장 끝이 아니다 — 점 뒤에 띄어쓰기가 있을 때만 나눈다
+  const [, first, rest] = detail.match(
+    /^([\s\S]+?[^\d\s][.!?])\s+([\s\S]+)$/
+  ) ?? ["", detail, ""]
   return (
     <>
-      <b>{rejectReason?.label ?? "—"}</b>
-      {rejectReasonDetail && <> · {rejectReasonDetail}</>}
+      <b>{first}</b>
+      {rest && ` ${rest}`}
     </>
   )
 }

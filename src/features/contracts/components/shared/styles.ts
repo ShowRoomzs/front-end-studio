@@ -3,7 +3,7 @@ import { DS_FIELD_CLASS, DS_SELECT_CLASS } from "@/common/styles/formControls"
 /*
   시안 ui-studio-08-contracts(파트너센터와 문자 단위 동일 마크업)의 원자 클래스.
   버튼 · 입력은 웹 디자인 시스템 v1.2 값이다 — 버튼 12px/500 · 32px · 좌우 14px · 모서리 6px,
-  위험 = 채운 빨강, 비활성 = n-100 바탕 · n-400 글자 · n-200 테두리. 입력은 common/styles/formControls.
+  위험 = 흰 바탕에 빨간 글자(시안 06 · 07 `.btn-danger`), 비활성 = n-100 바탕 · n-400 글자 · n-200 테두리. 입력은 common/styles/formControls.
 */
 
 export const BTN_BASE =
@@ -12,8 +12,8 @@ export const BTN_BASE =
 export const BTN_PRIMARY = `${BTN_BASE} bg-sz-accent-500 text-white hover:bg-sz-accent-600`
 export const BTN_SECONDARY = `${BTN_BASE} border border-sz-n-300 bg-white text-sz-n-900 hover:bg-sz-n-100`
 export const BTN_GHOST = `${BTN_BASE} bg-transparent text-sz-n-600 hover:bg-sz-n-100`
-/** 디자인 시스템 `.btn-danger` — 채운 위험색. 종결 · 거절 · 삭제 모두 이 한 모양이다 */
-export const BTN_DANGER = `${BTN_BASE} bg-sz-danger-text text-white hover:bg-[#8f2828]`
+/** 시안 06 · 07 `.btn-danger` — 거절 · 중단 요청. 게시물 삭제(08) · 탈퇴(12)의 채운 빨강과 다르다 */
+export const BTN_DANGER = `${BTN_BASE} border border-[#E9C9C9] bg-white text-sz-danger-text hover:bg-sz-danger-bg`
 export const BTN_DELETE = BTN_DANGER
 export const BTN_DANGER_SOLID = BTN_DANGER
 /** 폼 하단 액션바 — 디자인 시스템에 큰 버튼이 없어 높이 · 글자는 같고 좌우만 넓다 */

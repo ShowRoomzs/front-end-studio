@@ -344,7 +344,8 @@ export function PerformancePanel(props: {
   let fine: string
   if (adjusting) fine = "리워드가 확정되면 성과 보고서를 받을 수 있어요"
   else if (!detail.reportAvailable)
-    fine = "수치가 확정되기 전이라 성과 보고서는 정산 완료 후 열려요"
+    fine =
+      "수치가 확정되기 전이라 정산 상세 · 성과 보고서는 집계 완료 후 열려요"
   else
     fine =
       "원고료(고정 지급)는 브랜드가 직접 지급해 실지급에 포함되지 않아요 · 성과 보고서 = 확정 수치를 PDF 문서로"

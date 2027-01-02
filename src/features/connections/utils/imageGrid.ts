@@ -11,7 +11,7 @@ export interface ImageGridLayout {
  * 이미지 첨부 개수 → 그리드 배치(§13-8).
  *
  * 2~4장은 전부 노출, 5장 이상은 3×2(6칸) 고정, 7장 이상이면 마지막 칸을
- * `+N` 오버레이로 덮어 나머지 개수를 표시한다. 1장은 그리드가 아니라
+ * `+N` 오버레이로 덮어, 다 보이는 5장을 뺀 나머지 개수를 표시한다(시안 04 S4 · 20장 「+15」). 1장은 그리드가 아니라
  * 단일 `.media` 박스라 호출부에서 따로 처리한다.
  */
 export function computeImageGridLayout(count: number): ImageGridLayout {
@@ -30,6 +30,6 @@ export function computeImageGridLayout(count: number): ImageGridLayout {
   return {
     variant: "n6plus",
     visibleCount: 6,
-    overlayCount: count > 6 ? count - 6 : 0,
+    overlayCount: count > 6 ? count - 5 : 0,
   }
 }

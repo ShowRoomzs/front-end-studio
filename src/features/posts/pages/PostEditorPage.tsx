@@ -12,7 +12,6 @@ import PhotoGrid from "@/features/posts/components/PhotoGrid"
 import PreviewCard from "@/features/posts/components/PreviewCard"
 import StatusBadge from "@/features/posts/components/StatusBadge"
 import {
-  INSIGHT_DEFAULT_PERIOD,
   POST_CONTENT_MAX,
   POST_IMAGE_MAX,
 } from "@/features/posts/constants/params"
@@ -23,7 +22,6 @@ import {
   useDeletePost,
   useUpdatePost,
 } from "@/features/posts/hooks/usePostMutations"
-import type { StatsPeriod } from "@/features/posts/services/postInsightService"
 import type {
   PostDetailResponse,
   PostSaveAction,
@@ -64,7 +62,6 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
   const [content, setContent] = useState(post?.content ?? "")
   const [cropTargetId, setCropTargetId] = useState<string | null>(null)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
-  const [period, setPeriod] = useState<StatsPeriod>(INSIGHT_DEFAULT_PERIOD)
 
   const {
     cells,
@@ -304,13 +301,7 @@ export default function PostEditorPage(props: { post?: PostDetailResponse }) {
           </div>
         </div>
 
-        {post && (
-          <InsightPanel
-            postId={post.postId}
-            period={period}
-            onPeriodChange={setPeriod}
-          />
-        )}
+        {post && <InsightPanel postId={post.postId} />}
       </div>
 
       <div className="flex w-100 shrink-0 flex-col gap-4">

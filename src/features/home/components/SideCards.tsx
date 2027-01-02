@@ -102,7 +102,11 @@ export function RewardCard(props: { reward: HomeReward }) {
 }
 
 /** 쇼룸 최근 7일 — 쇼룸 통계(DAYS_7)와 같은 정의 */
-export function ShowroomCard(props: { showroom: HomeShowroom7d }) {
+export function ShowroomCard(props: {
+  showroom: HomeShowroom7d
+  /** 가입 직후(시안 03 H3)에는 신규 팔로워도 검정이다 */
+  isNewMember?: boolean
+}) {
   const { visitors, newFollowers, conversionRate } = props.showroom
 
   return (
@@ -115,7 +119,13 @@ export function ShowroomCard(props: { showroom: HomeShowroom7d }) {
         <Value>{visitors.toLocaleString("ko-KR")}</Value>
       </Row>
       <Row label="신규 팔로워">
-        <Value className={newFollowers > 0 ? "text-sz-accent-600" : undefined}>
+        <Value
+          className={
+            newFollowers > 0 && !props.isNewMember
+              ? "text-sz-accent-600"
+              : undefined
+          }
+        >
           +{newFollowers.toLocaleString("ko-KR")}
         </Value>
       </Row>

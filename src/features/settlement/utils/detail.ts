@@ -320,9 +320,13 @@ export function buildHistory(
     })
   }
 
+  // 증빙이 반려된 적이 있으면 최근 세 줄만 남긴다(시안 10 D5b · D5c · D6b · D6c)
+  const wasRejected = !!taxInvoice?.rejectedAt || !!cashReceipt?.rejectedAt
+
   return entries
     .map((entry, index) => ({ ...entry, index }))
     .sort((a, b) => toTime(b.at) - toTime(a.at) || b.index - a.index)
+    .slice(0, wasRejected ? 3 : undefined)
     .map(entry => ({ label: entry.label, at: formatMonthDay(entry.at) }))
 }
 

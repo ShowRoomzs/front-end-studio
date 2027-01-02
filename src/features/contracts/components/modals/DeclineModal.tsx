@@ -19,7 +19,7 @@ import type {
 } from "@/features/contracts/types"
 import { formatKRW } from "@/features/contracts/utils/format"
 import { cn } from "@/lib/utils"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 interface DeclineModalProps {
   detail: CreatorContractDetailResponse
@@ -31,12 +31,21 @@ interface DeclineModalProps {
 /**
  * 시안 S5 — 거절 확인. 되돌릴 수 없는 액션이라 요약 → 사유(필수) · 메모(선택) → 고지 순이고
  * 확정 버튼은 위험색이다. 사유는 브랜드에게 그대로 전달된다.
- * 필수 미선택은 에러 문구 없이 버튼만 비활성(절대 규칙).
+ * 사유를 고르기 전에도 [거절]은 빨간 그대로다 — 누르면 보내지 않고 사유 칸으로 옮긴다.
  */
 export default function DeclineModal(props: DeclineModalProps) {
   const { detail, isPending, onClose, onConfirm } = props
   const [reasonCode, setReasonCode] = useState<ContractDeclineReason | "">("")
   const [memo, setMemo] = useState("")
+  const reasonRef = useRef<HTMLSelectElement>(null)
+
+  const handleConfirm = () => {
+    if (reasonCode === "") {
+      reasonRef.current?.focus()
+      return
+    }
+    onConfirm(reasonCode, memo)
+  }
 
   return (
     <ModalShell
@@ -50,12 +59,7 @@ export default function DeclineModal(props: DeclineModalProps) {
           <Btn variant="secondary" onClick={onClose}>
             닫기
           </Btn>
-          <Btn
-            variant="danger"
-            disabled={reasonCode === ""}
-            isLoading={isPending}
-            onClick={() => reasonCode !== "" && onConfirm(reasonCode, memo)}
-          >
+          <Btn variant="danger" isLoading={isPending} onClick={handleConfirm}>
             거절
           </Btn>
         </>
@@ -79,6 +83,8 @@ export default function DeclineModal(props: DeclineModalProps) {
 
       <ModalLabel required>사유 구분</ModalLabel>
       <select
+        ref={reasonRef}
+        aria-required
         className={cn(SELECT_CLASS, "w-full")}
         style={FORM_SELECT_CHEVRON_STYLE}
         value={reasonCode}

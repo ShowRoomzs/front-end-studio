@@ -1,6 +1,5 @@
 import { mockDelay } from "@/common/utils/devMock"
 import { parseServerDateTime } from "@/common/utils/formatDate"
-import { PERFORMANCE_MONTH_OPTIONS } from "@/features/performance/constants/params"
 import type {
   AgeGroup,
   CreatorPerformanceDetail,
@@ -272,14 +271,11 @@ export function getSummaryMock(
   scenario: string | null
 ): Promise<CreatorPerformanceSummary> {
   if (scenario === "error") return Promise.reject(failLoading())
-  const option =
-    PERFORMANCE_MONTH_OPTIONS.find(item => item.value === Number(months)) ??
-    PERFORMANCE_MONTH_OPTIONS[1]
   const today = dayjs()
   const period = {
-    periodFrom: today.subtract(option.value, "month").format("YYYY-MM-DD"),
+    periodFrom: today.subtract(months, "month").format("YYYY-MM-DD"),
     periodTo: today.format("YYYY-MM-DD"),
-    periodLabel: option.label,
+    periodLabel: `최근 ${months}개월`,
   }
   const emptyKpi = {
     totalReward: null,

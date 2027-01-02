@@ -540,7 +540,8 @@ export function StatementCard(
     onPageChange: setPage,
   })
   const rows = expanded && itemPage ? itemPage.content : preview
-  const canExpand = totalCount > preview.length
+  // 전체 명세 파일을 받을 수 있으면 [전체 명세 다운로드]만 둔다(시안 10 D3 ~ D7). 확정 전에는 화면에서 펼치는 것이 유일한 길이라 남긴다
+  const canExpand = !downloadAvailable && totalCount > preview.length
 
   return (
     <K3Card
@@ -652,17 +653,17 @@ export function PayoutInfoCard(props: Props & { onOpenAccount: () => void }) {
         ? "지급 보류"
         : paidAt
           ? `${formatMonthDay(paidAt)} 입금`
-          : timeline.payoutDueDate
-            ? `${formatMonthDay(timeline.payoutDueDate)} 입금 예정`
-            : hold
-              ? hold.sanction
-                ? PAYOUT_SANCTION_HOLD.aside
+          : business && !cash && !hold?.sanction
+            ? "세금계산서 확인 후 지급"
+            : timeline.payoutDueDate
+              ? `${formatMonthDay(timeline.payoutDueDate)} 입금 예정`
+              : hold
+                ? hold.sanction
+                  ? PAYOUT_SANCTION_HOLD.aside
+                  : hold.label
                 : business && !cash
                   ? "세금계산서 확인 후 지급"
-                  : hold.label
-              : business && !cash
-                ? "세금계산서 확인 후 지급"
-                : undefined
+                  : undefined
 
   const serverDue = payoutDue(detail)
   /**
