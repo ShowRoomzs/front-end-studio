@@ -21,6 +21,8 @@ interface MessageBubbleProps {
   onCancel?: () => void
   onClickImage?: (images: Array<AttachmentSummary>, index: number) => void
   onPlayVideo?: (attachment: AttachmentSummary) => void
+  /** 첨부 여러 개 아래 [전체 다운로드] — 이슈 스레드는 끈다 */
+  allowBulkDownload?: boolean
   /** 업로드 진행 중인 첨부 등 로컬 전용 렌더 */
   children?: ReactNode
 }
@@ -45,6 +47,7 @@ export default function MessageBubble(props: MessageBubbleProps) {
     onCancel,
     onClickImage,
     onPlayVideo,
+    allowBulkDownload,
     children,
   } = props
 
@@ -97,6 +100,7 @@ export default function MessageBubble(props: MessageBubbleProps) {
         onClickImage={onClickImage ?? (() => {})}
         onPlayVideo={onPlayVideo ?? (() => {})}
         timestamp={hasBubble || isFailed ? undefined : timestamp}
+        allowBulkDownload={allowBulkDownload}
       />
 
       {isFailed && (

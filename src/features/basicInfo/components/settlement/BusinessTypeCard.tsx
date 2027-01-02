@@ -68,8 +68,8 @@ interface BusinessTypeCardProps {
  * 사업자 구분 확인 대기 · 반려 배너가 있으면 카드 본문이 그 상자가 된다(시안 T4 · T4a · T9 · T9a — 헤더 자물쇠 배지도 없다).
  * 과세유형 요청(T12 · T12a)은 사업자 정보 아래에 상자로 붙는다(행 · 안내는 그대로).
  *
- * 변경 요청은 한 번에 하나(12.10) — 사업자 여부 · 과세유형 중 하나가 확인 대기면 다른 쪽 [변경 요청]은
- * 비활성 + 버튼 바로 아래 이유 한 줄(서버 `actions.*BlockedReason`). 계좌 변경과는 병행할 수 있다.
+ * 변경 요청은 한 번에 하나(12.10) — 확인 대기 · 반려 안내가 떠 있는 동안에는 두 [변경 요청] 버튼이 없다(T9 · T9a · T12 · T12a).
+ * 그 밖에 서버가 막으면 비활성 + 버튼 바로 아래 이유 한 줄(`actions.*BlockedReason`). 계좌 변경과는 병행할 수 있다.
  */
 export default function BusinessTypeCard(props: BusinessTypeCardProps) {
   const {
@@ -94,9 +94,9 @@ export default function BusinessTypeCard(props: BusinessTypeCardProps) {
   const taxRequestOpen =
     taxChange?.status === "PENDING" || taxChange?.status === "REJECTED"
 
-  /** [과세유형 변경 요청] — 서버가 REQUEST를 줄 때(사업자 · 열린 요청 없음) · 반려 안내는 [확인]으로 닫은 뒤에 나온다 */
+  /** [과세유형 변경 요청] — 서버가 REQUEST를 줄 때(사업자 · 열린 요청 없음) */
   const taxButton: ActionButton | null =
-    actions.taxTypeChange === "REQUEST" && !taxRequestOpen
+    actions.taxTypeChange === "REQUEST"
       ? {
           label: "과세유형 변경 요청",
           onClick: onRequestTaxTypeChange,
@@ -141,8 +141,6 @@ export default function BusinessTypeCard(props: BusinessTypeCardProps) {
             isCancelling={isCancelling}
             isAcknowledging={isAcknowledging}
           />
-          {/* 비사업자 변경 확인 대기(T9) 중에도 과세유형 버튼 자리는 남겨 막힌 이유를 보인다 */}
-          <ActionRow buttons={[taxButton]} className="mt-3.5" />
         </>
       ) : businessType.value === "INDIVIDUAL" ? (
         <>
@@ -211,10 +209,13 @@ export default function BusinessTypeCard(props: BusinessTypeCardProps) {
               isAcknowledging={isAcknowledging}
             />
           )}
-          <ActionRow
-            buttons={[taxButton, businessTypeButton]}
-            className="mt-3.5"
-          />
+          {/* 과세유형 요청을 확인하는 중(T12)이거나 반려 안내를 [확인]하기 전(T12a)에는 변경 버튼이 없다 */}
+          {!taxRequestOpen && (
+            <ActionRow
+              buttons={[taxButton, businessTypeButton]}
+              className="mt-3.5"
+            />
+          )}
         </>
       )}
     </InfoCard>
@@ -356,6 +357,8 @@ function TaxTypePendingPanel(props: {
           계속
         </b>
         돼요.
+        <br />
+        확인이 완료될 때까지 다른 변경 요청(사업자 여부)은 할 수 없어요.
       </RequestBox>
       {change.evidence && (
         <Field label="제출한 근거 파일" className="mt-3.5">

@@ -1,3 +1,4 @@
+import NameTag from "@/features/connections/components/NameTag/NameTag"
 import {
   TabCount,
   UnreadBadge,
@@ -34,22 +35,6 @@ interface ThreadListPanelProps {
   /** 오른쪽에 열린 요청(시안 04 S12 · 요청함에 들어오면 가장 최근 대기 요청이 골라진다) */
   selectedRequestId: number | null
   onSelectRequest: (requestId: number) => void
-}
-
-/** 이름 앞 작은 태그 — 운영팀 「운영」(회색) · 정산 조정 이슈 「이슈」(노랑) · 시안 04 `.optg` */
-function NameTag(props: { tone: "neutral" | "warning"; children: string }) {
-  return (
-    <span
-      className={cn(
-        "mr-1.5 inline-flex h-[18px] items-center rounded-[4px] px-1.5 align-[1px] text-[10px] font-semibold",
-        props.tone === "warning"
-          ? "bg-sz-warning-bg text-sz-warning-text"
-          : "bg-sz-n-100 text-sz-n-600"
-      )}
-    >
-      {props.children}
-    </span>
-  )
 }
 
 /** 구역 제목 — 「브랜드 N」 · 「대기 N」 · 「처리함」(시안 `.cs-sl`) */

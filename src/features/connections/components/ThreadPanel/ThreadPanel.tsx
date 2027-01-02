@@ -36,6 +36,7 @@ import {
   ProposalChangedModal,
   RejectProposalModal,
 } from "@/features/connections/components/Proposal/ProposalModals"
+import NameTag from "@/features/connections/components/NameTag/NameTag"
 import ProposalPanel from "@/features/connections/components/Proposal/ProposalPanel"
 import { proposalLineText } from "@/features/connections/components/Proposal/proposalView"
 import VideoPlayerModal from "@/features/connections/components/VideoPlayerModal/VideoPlayerModal"
@@ -194,6 +195,10 @@ export default function ThreadPanel(props: ThreadPanelProps) {
   const [selectedProposalId, setSelectedProposalId] = useState<number | null>(
     null
   )
+  // 대화의 카드 [제안서 보기]로 연 제안 — 그 카드만 인디고 테두리(시안 04 S15a). 머리 [제안서]로 열면 없다(S15)
+  const [pressedProposalId, setPressedProposalId] = useState<number | null>(
+    null
+  )
   // 알림에서 넘어온 제안 — 목록을 읽은 뒤 한 번 패널을 열고 고른다
   const [focusedSendId, setFocusedSendId] = useState<number | null>(null)
   if (
@@ -236,8 +241,9 @@ export default function ThreadPanel(props: ThreadPanelProps) {
   }, [lastUpdateId, thread.threadId])
   const proposalActions = {
     isSuspended,
-    selectedId: isProposalPanelOpen ? selectedProposalId : null,
+    selectedId: isProposalPanelOpen ? pressedProposalId : null,
     onView: (proposal: ReceivedProposal) => {
+      setPressedProposalId(proposal.sendId)
       setSelectedProposalId(proposal.sendId)
       setProposalPanelOpen(true)
     },
@@ -337,6 +343,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
           <div className="min-w-0 flex-1">
             {thread.operatorChannel ? (
               <div className="truncate text-[13px] font-semibold text-sz-n-900">
+                <NameTag tone="neutral">운영</NameTag>
                 {thread.counterpartName}
               </div>
             ) : (
@@ -393,6 +400,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
                       if (!isProposalPanelOpen && selectedProposalId === null) {
                         setSelectedProposalId(allProposals[0].sendId)
                       }
+                      setPressedProposalId(null)
                       setProposalPanelOpen(open => !open)
                     }}
                   >
@@ -435,6 +443,7 @@ export default function ThreadPanel(props: ThreadPanelProps) {
           outgoing={outgoing}
           counterpartName={thread.counterpartName}
           isOperatorChannel={thread.operatorChannel}
+          isIssue={isIssue}
           notice={
             thread.operatorChannel
               ? null
@@ -524,7 +533,10 @@ export default function ThreadPanel(props: ThreadPanelProps) {
           <ProposalPanel
             proposals={allProposals}
             selectedId={selectedProposalId ?? allProposals[0].sendId}
-            onSelect={setSelectedProposalId}
+            onSelect={sendId => {
+              setPressedProposalId(null)
+              setSelectedProposalId(sendId)
+            }}
             onClose={() => setProposalPanelOpen(false)}
             onOpenDocument={setDocProposal}
             onReject={proposalActions.onReject}

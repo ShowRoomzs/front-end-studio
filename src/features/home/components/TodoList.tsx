@@ -88,6 +88,17 @@ export default function TodoList(props: {
   )
 }
 
+/**
+ * 정지로 막힌 줄의 이유. 제안 답하기는 서버가 수락만 막아(`extra.acceptBlocked`) `blocked`가 없지만
+ * 시안 03 H5는 이 줄도 막힌 줄로 그린다 — 거절은 연결·소통 대화에서 그대로 할 수 있다.
+ */
+function blockedText(todo: HomeTodo) {
+  if (todo.blocked) return todo.blocked.message
+  return todo.kind === "PROPOSAL_RESPOND" && todo.extra?.acceptBlocked === true
+    ? "정지 해제 후 답할 수 있어요"
+    : null
+}
+
 function TodoRow(props: {
   todo: HomeTodo
   dueText: string
@@ -98,7 +109,8 @@ function TodoRow(props: {
   const { todo, dueText, hot, first, focusAt } = props
   const ref = useRef<HTMLDivElement>(null)
   const path = homeTargetPath(todo.target, todo.extra)
-  const locked = todo.blocked != null
+  const blocked = blockedText(todo)
+  const locked = blocked !== null
   const { main, sub } = splitTodoTitle(todo)
 
   useEffect(() => {
@@ -131,9 +143,9 @@ function TodoRow(props: {
         {sub && (
           <div className="mt-0.5 truncate text-[12px] text-sz-n-500">{sub}</div>
         )}
-        {todo.blocked && (
+        {blocked && (
           <div className="mt-px text-[11px] break-keep text-sz-n-500">
-            {todo.blocked.message}
+            {blocked}
           </div>
         )}
       </div>

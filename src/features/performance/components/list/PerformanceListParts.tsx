@@ -1,7 +1,6 @@
 import EmptyState from "@/common/components/EmptyState/EmptyState"
-import { DS_FIELD_CLASS, DS_SELECT_CLASS } from "@/common/styles/formControls"
+import { DS_FIELD_CLASS } from "@/common/styles/formControls"
 import Btn from "@/features/contracts/components/shared/Btn"
-import { SELECT_CHEVRON_STYLE } from "@/features/contracts/constants/params"
 import {
   B,
   KpiTile,
@@ -12,7 +11,6 @@ import {
   Unit,
 } from "@/features/performance/components/shared/PerformanceParts"
 import {
-  PERFORMANCE_MONTH_OPTIONS,
   PERFORMANCE_STATUS_LABEL,
   REWARD_STAGE_LABEL,
 } from "@/features/performance/constants/params"
@@ -34,28 +32,6 @@ import {
 import { cn } from "@/lib/utils"
 import { Check } from "lucide-react"
 import type { ReactNode } from "react"
-
-/** 시안 `.period` — 목록 머리 기간 셀렉트(「최근 6개월」) */
-export function PeriodSelect(props: {
-  value: number
-  onChange: (months: number) => void
-}) {
-  return (
-    <select
-      aria-label="조회 기간"
-      value={props.value}
-      onChange={event => props.onChange(Number(event.target.value))}
-      style={SELECT_CHEVRON_STYLE}
-      className={cn(DS_SELECT_CLASS, "shrink-0")}
-    >
-      {PERFORMANCE_MONTH_OPTIONS.map(option => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-  )
-}
 
 export function GenderValue({ ratio }: { ratio: GenderRatio }) {
   const [first, second] =

@@ -49,11 +49,8 @@ export default function MessageInput(props: MessageInputProps) {
   const totalSize = staged.reduce((sum, item) => sum + item.file.size, 0)
   const isOverCount = staged.length > ATTACHMENT_COUNT_MAX
   const isOverSize = totalSize > ATTACHMENT_TOTAL_SIZE_MAX
-  const canSend =
-    !locked &&
-    !isOverCount &&
-    !isOverSize &&
-    (content.trim().length > 0 || staged.length > 0)
+  const isOverLimit = isOverCount || isOverSize
+  const isEmpty = content.trim().length === 0 && staged.length === 0
 
   const handlePickFiles = (fileList: FileList | null) => {
     if (!fileList) {
@@ -80,7 +77,8 @@ export default function MessageInput(props: MessageInputProps) {
   }
 
   const handleSend = () => {
-    if (!canSend) {
+    // 비어 있어도 버튼은 파란 그대로다(시안 04 · 04b · 05 · 13) — 눌러도 보낼 것이 없으면 아무 일도 하지 않는다
+    if (isOverLimit || isEmpty) {
       return
     }
     onSend(
@@ -126,7 +124,7 @@ export default function MessageInput(props: MessageInputProps) {
         }
       />
 
-      {(isOverCount || isOverSize) && (
+      {isOverLimit && (
         <div className="flex items-center gap-1.5 pb-2 text-[11px] font-medium text-sz-danger-text">
           {isOverCount ? (
             <span>
@@ -178,7 +176,7 @@ export default function MessageInput(props: MessageInputProps) {
 
         <Button
           type="button"
-          disabled={!canSend}
+          disabled={isOverLimit}
           onClick={handleSend}
           aria-label="전송"
           className="size-10 shrink-0 rounded-full p-0"

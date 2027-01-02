@@ -155,7 +155,8 @@ export default function ProfileForm(props: { profile: ShowroomProfile }) {
     }
   }
 
-  const handleCopyUrl = () => copyShowroomLink(profile.showroomUrl)
+  const handleCopyUrl = () =>
+    copyShowroomLink(profile.showroomUrl, { withPreview: true })
 
   return (
     <ShowroomCard title="쇼룸 프로필" note="소비자에게 공개되는 정보">

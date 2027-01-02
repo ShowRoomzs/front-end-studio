@@ -1,16 +1,7 @@
-import { DS_SELECT_CLASS } from "@/common/styles/formControls"
-import { SELECT_CHEVRON_STYLE } from "@/features/contracts/constants/params"
-import { INSIGHT_PERIODS } from "@/features/posts/constants/params"
+import { parseServerDateTime } from "@/common/utils/formatDate"
 import { useGetPostInsights } from "@/features/posts/hooks/useGetPostInsights"
-import type {
-  DistributionItem,
-  StatsPeriod,
-} from "@/features/posts/services/postInsightService"
-import {
-  formatCount,
-  formatDateTime,
-  formatRate,
-} from "@/features/posts/utils/format"
+import type { DistributionItem } from "@/features/posts/services/postInsightService"
+import { formatCount, formatRate } from "@/features/posts/utils/format"
 import { cn } from "@/lib/utils"
 
 function Stat(props: { value: string; label: string; isKey?: boolean }) {
@@ -104,11 +95,24 @@ function Section(props: {
  */
 export default function InsightPanel(props: {
   postId: number
-  period: StatsPeriod
-  onPeriodChange: (period: StatsPeriod) => void
+  /** 노출 중지된 게시물 — 중지 시각까지 쌓인 값을 보인다(S8 · S11) */
+  isSuspended?: boolean
+  /** 게시한 시각 — 서버가 세는 가장 긴 구간(1년)이 게시부터 담는지 가린다 */
+  publishedAt?: string | null
 }) {
-  const { postId, period, onPeriodChange } = props
-  const { data, isLoading } = useGetPostInsights(postId, period)
+  const { postId, isSuspended = false, publishedAt = null } = props
+  // 기간은 고르지 않는다 — 게시 중 30일(S6), 노출 중지는 서버가 중지 시각에서 거슬러 세는 가장 긴 1년
+  const { data, isLoading } = useGetPostInsights(
+    postId,
+    isSuspended ? "YEAR_1" : "DAYS_30"
+  )
+  const isCumulative =
+    !!data?.truncatedBySuspension &&
+    !!publishedAt &&
+    !parseServerDateTime(publishedAt).isBefore(parseServerDateTime(data.from))
+  const periodText = isCumulative
+    ? "중지 시점까지 누적"
+    : (data?.periodLabel ?? "")
 
   return (
     <div className="rounded-[8px] border border-sz-n-200 bg-white">
@@ -116,19 +120,7 @@ export default function InsightPanel(props: {
         <span className="text-[13px] font-semibold text-sz-n-900">
           인사이트
         </span>
-        <select
-          value={period}
-          onChange={event => onPeriodChange(event.target.value as StatsPeriod)}
-          // 디자인 시스템 셀렉트
-          style={SELECT_CHEVRON_STYLE}
-          className={DS_SELECT_CLASS}
-        >
-          {INSIGHT_PERIODS.map(item => (
-            <option key={item.value} value={item.value}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+        <span className="text-[11px] text-sz-n-500">{periodText}</span>
       </div>
 
       {isLoading || !data ? (
@@ -137,18 +129,6 @@ export default function InsightPanel(props: {
         </div>
       ) : (
         <>
-          {/*
-            노출 중지된 게시물은 집계가 중지 시각에서 멈춘다. 화면에 적지 않으면
-            "왜 어제부터 수치가 늘지 않느냐"는 오해가 그대로 남는다.
-          */}
-          {data.truncatedBySuspension && (
-            <div className="border-b border-sz-n-200 bg-sz-n-50 px-4 py-2.5 text-[11px] text-sz-n-600">
-              노출이 중지된 게시물이라{" "}
-              <b className="text-sz-n-900">{formatDateTime(data.to)}</b>까지만
-              집계해요.
-            </div>
-          )}
-
           <Section title="반응">
             <div className="flex gap-2.5">
               <Stat

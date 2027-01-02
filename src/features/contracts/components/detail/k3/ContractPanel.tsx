@@ -508,8 +508,9 @@ export default function ContractPanel(props: ContractPanelProps) {
               공구 관리에서 보기 ↗
             </Button>
           )}
-          {/* S6 — 사전 검수 「있음」인 체결 계약 · 공구가 종료될 때까지(12.31). 해지 검토 중(S6r)에는 없다 */}
-          {onSendDraft && !termination && (
+          {/* S6 — 사전 검수 「있음」인 체결 계약 · 공구가 종료될 때까지(12.31). 해지 검토 중(S6r)과
+              원고료 받을 날을 안내하는 동안(S6b)에는 없다 — 그때는 브랜드 스레드 머리의 [초안 보내기]로 보낸다 */}
+          {onSendDraft && !termination && !paymentDue && (
             <Button
               type="button"
               variant="outline"

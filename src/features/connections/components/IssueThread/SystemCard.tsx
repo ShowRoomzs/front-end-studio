@@ -82,12 +82,16 @@ export default function SystemCard(props: {
     }
     case "SETTLEMENT_ADJUSTMENT_REQUEST":
     case "SETTLEMENT_ADJUSTMENT_COUNTER": {
-      const who = actor(adjustment.proposerType, adjustment.proposerName)
+      const isCounter = card.cardType === "SETTLEMENT_ADJUSTMENT_COUNTER"
+      // 요청 줄은 브랜드 이름(시안 05 T1a · T4), 다른 금액 제안 줄은 「브랜드가」(T2 · T3)
+      const who = actor(
+        adjustment.proposerType,
+        isCounter ? undefined : adjustment.proposerName
+      )
       const amount =
         adjustment.rewardAmount !== undefined
           ? formatWon(adjustment.rewardAmount)
           : null
-      const isCounter = card.cardType === "SETTLEMENT_ADJUSTMENT_COUNTER"
       return (
         <SysLine>
           {time} · {who}{" "}

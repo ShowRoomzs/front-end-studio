@@ -45,7 +45,11 @@ export default function FileChip(props: FileChipProps) {
           onClick={() =>
             isVideo && onPlayVideo ? onPlayVideo(attachment) : handleDownload()
           }
-          className="flex min-w-0 flex-1 items-center gap-2.5 text-left disabled:cursor-not-allowed"
+          className={cn(
+            "flex min-w-0 flex-1 items-center gap-2.5 disabled:cursor-not-allowed",
+            // 내가 보낸 칸은 글도 오른쪽(시안 04 S6)
+            isMine ? "text-right" : "text-left"
+          )}
         >
           <span
             className={cn(

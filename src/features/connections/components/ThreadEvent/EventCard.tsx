@@ -36,6 +36,15 @@ const EVENT_LINK_LABEL: Partial<Record<ThreadEventCode, string>> = {
   WITHDRAWAL_REJECTED: "사유 보기",
 }
 
+/** [보기]가 없는 안내 — 현금영수증 제출(시안 04b W2 · 확인은 브랜드 몫이라 내가 열어 볼 것이 없다) */
+const NO_LINK_EVENTS: ReadonlyArray<string> = ["CASH_RECEIPT_SUBMITTED"]
+
+/** 문장 안의 날짜까지 굵은 안내 — 오픈 일시 · 정산 확인 기한(시안 04b W1). 나머지는 대상 이름만 굵다(W2 · W4) */
+const BOLD_DATE_EVENTS: ReadonlyArray<string> = [
+  "GROUP_BUY_SCHEDULED",
+  "SETTLEMENT_CREATED",
+]
+
 /** 운영팀 채널 안내 중 [보기]가 붙는 것(승인 · 반려) — 서버는 `linkType = null`이고 [보기]는 12 기본정보다. 접수 안내는 링크 없음 */
 const isAccountEvent = (eventCode: string) =>
   /^(TAX_TYPE|BUSINESS_TYPE|ACCOUNT)_CHANGE_(APPROVED|REJECTED)$/.test(
@@ -141,7 +150,7 @@ export default function EventCard(props: {
     )
   }
 
-  const path = linkPath(event)
+  const path = NO_LINK_EVENTS.includes(event.eventCode) ? null : linkPath(event)
   const label = linkLabel(event)
   const { target, rest } = splitTarget(event)
 
@@ -161,7 +170,7 @@ export default function EventCard(props: {
           {ellipsis(target)}
         </b>
       )}
-      {boldDates(rest)}
+      {BOLD_DATE_EVENTS.includes(event.eventCode) ? boldDates(rest) : rest}
       <span className="ml-1.5 whitespace-nowrap text-[11px] text-sz-n-600">
         {formatMessageTime(createdAt)}
       </span>

@@ -65,17 +65,8 @@ export const PERFORMANCE_SORT_OPTIONS: Array<{
   { value: "CONVERSION_DESC", label: "구매전환율 높은 순" },
 ]
 
-/** 기간 셀렉트 — 시안은 「최근 6개월」(기본)만 그렸다. 3 · 12는 서버가 받는 나머지 값 */
-export const PERFORMANCE_MONTH_OPTIONS: Array<{
-  value: PerformanceMonths
-  label: string
-}> = [
-  { value: 3, label: "최근 3개월" },
-  { value: 6, label: "최근 6개월" },
-  { value: 12, label: "최근 12개월" },
-]
-
-export const PERFORMANCE_DEFAULT_MONTHS: PerformanceMonths = 6
+/** 조회 기간 — 시안 09 L1에는 고르는 칸이 없다. 서버가 받는 가장 긴 값으로 한 번에 보인다 */
+export const PERFORMANCE_DEFAULT_MONTHS: PerformanceMonths = 12
 
 export const PERFORMANCE_INITIAL_PARAMS: PerformanceListParams = {
   months: PERFORMANCE_DEFAULT_MONTHS,

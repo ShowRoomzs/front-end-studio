@@ -66,7 +66,7 @@ export const SUMMARY_POLL_INTERVAL = 30_000
 export const THREAD_LIST_POLL_INTERVAL = 15_000
 export const MESSAGE_POLL_INTERVAL = 8_000
 
-export const OPERATOR_CHANNEL_STATUS_TEXT = "공지·문의 채널"
+export const OPERATOR_CHANNEL_STATUS_TEXT = "항상 고정"
 /** 연결일을 모를 때(배포본 — 서버에 연결일 필드가 없다)의 머리 둘째 줄 */
 export const CONNECTED_THREAD_STATUS_TEXT = "연결됨"
 /** 시안 04 S1 「07.30 연결」 */

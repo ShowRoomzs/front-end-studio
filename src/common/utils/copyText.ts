@@ -22,15 +22,23 @@ export async function copyText(
   }
 }
 
-/** 내 쇼룸 링크 복사(시안 14) — 프로필 메뉴 · 홈 시작 안내 · 쇼룸 관리가 같은 토스트를 쓴다. 미리보기는 새 탭 */
-export function copyShowroomLink(url: string) {
+/**
+ * 내 쇼룸 링크 복사(시안 14) — 프로필 메뉴 · 홈 시작 안내 · 쇼룸 관리가 같은 토스트를 쓴다.
+ * [쇼룸 미리보기](새 탭)는 쇼룸 관리에서만 붙는다(14 S1 · 16 P4에는 없다)
+ */
+export function copyShowroomLink(
+  url: string,
+  options?: { withPreview?: boolean }
+) {
   return copyText(url, "쇼룸 링크를 복사했어요", {
     message: "인스타그램 프로필에 붙여 넣으면 바로 연결돼요.",
-    actions: [
-      {
-        label: "쇼룸 미리보기",
-        onClick: () => window.open(url, "_blank", "noopener"),
-      },
-    ],
+    actions: options?.withPreview
+      ? [
+          {
+            label: "쇼룸 미리보기",
+            onClick: () => window.open(url, "_blank", "noopener"),
+          },
+        ]
+      : undefined,
   })
 }

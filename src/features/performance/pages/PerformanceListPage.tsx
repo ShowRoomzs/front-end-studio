@@ -14,7 +14,6 @@ import {
   PerformanceFilters,
   PerformanceKpis,
   PerformanceTable,
-  PeriodSelect,
   TableSummary,
 } from "@/features/performance/components/list/PerformanceListParts"
 import {
@@ -31,7 +30,6 @@ import {
   useGetPerformanceList,
   useGetPerformanceSummary,
 } from "@/features/performance/hooks/usePerformanceQueries"
-import { toMonths } from "@/features/performance/services/performanceService"
 import { VISIBLE_PERFORMANCE_STATUSES } from "@/features/performance/utils/status"
 import {
   type CreatorPerformanceSort,
@@ -52,7 +50,7 @@ const BREAKDOWN_ORDER: Array<CreatorPerformanceStatus> = [
  *
  * 종료 공구 단위 비교표다(진행 중 공구는 없다 — 공구 관리 소관). 인플루언서가 묻는 것은
  * 「이 공구로 내가 얼마 벌었나 · 이 브랜드와 또 할 것인가」이고, 조회 전용이라 내려받기 · 기간 저장이 없다.
- * 기간 · 상태 · 검색어 · 정렬 · 쪽은 주소에 남는다(새로고침 · 상세에서 뒤로가기가 같은 자리로 돌아온다).
+ * 상태 · 검색어 · 정렬 · 쪽은 주소에 남는다(새로고침 · 상세에서 뒤로가기가 같은 자리로 돌아온다).
  */
 export default function PerformanceListPage() {
   const navigate = useNavigate()
@@ -66,7 +64,6 @@ export default function PerformanceListPage() {
     update,
   } = useParams(PERFORMANCE_INITIAL_PARAMS)
 
-  const months = toMonths(params.months) ?? PERFORMANCE_DEFAULT_MONTHS
   const status = ([] as Array<string>)
     .concat(params.status)
     .filter((value): value is CreatorPerformanceStatus =>
@@ -78,12 +75,16 @@ export default function PerformanceListPage() {
     isLoading: isListLoading,
     isError: isListError,
     refetch: refetchList,
-  } = useGetPerformanceList(params)
+  } = useGetPerformanceList({
+    ...params,
+    // 예전 주소에 남은 기간 값은 쓰지 않는다
+    months: PERFORMANCE_DEFAULT_MONTHS,
+  })
   const {
     data: summary,
     isError: isSummaryError,
     refetch: refetchSummary,
-  } = useGetPerformanceSummary(months)
+  } = useGetPerformanceSummary(PERFORMANCE_DEFAULT_MONTHS)
   const rows = list?.content ?? []
 
   const pageInfo = usePaginationInfo({
@@ -106,7 +107,7 @@ export default function PerformanceListPage() {
     ? "아직 종료된 공구가 없어요"
     : "종료된 공구의 확정 성과"
 
-  // [초기화] — 상태 · 검색어 두 축을 함께 되돌린다. 기간 · 정렬은 필터가 아니라 보기 옵션이라 둔다
+  // [초기화] — 상태 · 검색어 두 축을 함께 되돌린다. 정렬은 필터가 아니라 보기 옵션이라 둔다
   const resetFilters = () =>
     updateParams({
       status: PERFORMANCE_INITIAL_PARAMS.status,
@@ -123,19 +124,7 @@ export default function PerformanceListPage() {
       <PageHeader
         title="성과 관리"
         description={description}
-        right={
-          // 시안 `.ug-rt` — [사용 가이드] 오른쪽에 기간(쇼룸 관리 11과 같은 순서 · 사이 8px)
-          <div className="flex flex-none items-center gap-2">
-            <GuideButton menu="perf" />
-            {/* 시안 L2는 기간 셀렉트가 없다 — 기본 기간이 아니면 되돌아갈 길로 남긴다 */}
-            {(!noEnded || months !== PERFORMANCE_DEFAULT_MONTHS) && (
-              <PeriodSelect
-                value={months}
-                onChange={next => updateParams({ months: next, page: 1 })}
-              />
-            )}
-          </div>
-        }
+        right={<GuideButton menu="perf" />}
       />
 
       <PerformanceKpis summary={summary} />
