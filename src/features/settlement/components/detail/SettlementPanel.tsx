@@ -234,7 +234,10 @@ export default function SettlementPanel(props: {
   } else if (paid) {
     title = "지급이 완료됐어요"
     sub = [
-      `${formatMonthDay(timeline.paidAt)}에 입금됐어요`,
+      // 전부 취소돼 보낼 돈이 없으면 서버가 지급일 없이 끝낸다
+      timeline.paidAt
+        ? `${formatMonthDay(timeline.paidAt)}에 입금됐어요`
+        : b.creatorPayoutAmount <= 0 && "지급할 금액이 없는 정산이에요",
       timeline.confirmReason === "AUTO" && "확인 기간 중 조정 요청 없음",
     ]
       .filter(Boolean)
