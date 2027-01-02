@@ -1,5 +1,6 @@
 export const QUERY_KEYS = {
   BANKS: "banks",
+  BUSINESS_HOLIDAYS: "businessHolidays",
   POLICY_VALUES: "policyValues",
   CREATOR_REGISTRATION_INFO: "creatorRegistrationInfo",
   SHOWROOM_NAME: "showroomName",

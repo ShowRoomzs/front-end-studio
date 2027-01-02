@@ -278,7 +278,18 @@ export function AmountCard({ detail }: Props) {
   const rates = b.rewardRates.filter(
     (item): item is typeof item & { rate: number } => item.rate !== null
   )
-  const units = b.unitRewards ?? []
+  // 상품이 여럿이어도 1개당 금액이 모두 같으면 수량을 더해 한 줄로(시안 D1 「3,000원 × 306개」)
+  const allUnits = b.unitRewards ?? []
+  const units =
+    allUnits.length > 1 &&
+    allUnits.every(item => item.unitReward === allUnits[0].unitReward)
+      ? [
+          {
+            ...allUnits[0],
+            quantity: allUnits.reduce((sum, item) => sum + item.quantity, 0),
+          },
+        ]
+      : allUnits
   const byRate = rates.length > 0 || b.rewardRateLabel !== null
   const unitText = (item: (typeof units)[number]) =>
     `${formatWon(item.unitReward)} × ${item.quantity.toLocaleString("ko-KR")}개`
@@ -422,6 +433,16 @@ function myRowToneClass(row: SettlementPayoutRow) {
 }
 
 /**
+ * 내 행 상태 글 — 시안 D1 「확인 기간 후」 · D5b 「재제출 필요」(서버 글은 「확인 기간 후 지급」 · 「반려 · 재제출 필요」).
+ * 나머지는 서버 글 그대로다.
+ */
+function myRowStatusText(row: SettlementPayoutRow) {
+  if (row.hold?.sanction) return PAYOUT_SANCTION_HOLD.rowStatus
+  if (row.status === "WAITING") return "확인 기간 후"
+  return row.statusLabel.replace(/^반려 · (?=재제출)/, "")
+}
+
+/**
  * 지급 경로(rev.5 ② · 옛 「3자 분배 내역」) — 내 몫 · 원천징수만 금액을 보이고 브랜드 몫 · 결제 수수료는
  * 「표시 안 함」. 응답의 브랜드 · 플랫폼 행 금액은 그리지 않는다.
  */
@@ -480,11 +501,7 @@ export function PayoutRouteCard({ detail }: Props) {
               <b className="font-semibold text-sz-n-900">{formatWon(amount)}</b>
             </td>
             <td className={cn(TB_CELL, TB_NUM, mine && myRowToneClass(mine))}>
-              {mine
-                ? mine.hold?.sanction
-                  ? PAYOUT_SANCTION_HOLD.rowStatus
-                  : mine.statusLabel
-                : "—"}
+              {mine ? myRowStatusText(mine) : "—"}
             </td>
           </tr>
           {!business && (

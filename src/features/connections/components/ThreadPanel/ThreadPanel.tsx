@@ -78,6 +78,7 @@ import { downloadAttachment } from "@/features/connections/utils/download"
 import { HOME_PATHS } from "@/features/home/constants/params"
 import { useAccountStatus } from "@/features/home/hooks/useAccountStatus"
 import { SETTLEMENT_LIST_PATH } from "@/features/settlement/constants/params"
+import { useGetSettlementDetail } from "@/features/settlement/hooks/useSettlementQueries"
 import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 
@@ -315,6 +316,12 @@ export default function ThreadPanel(props: ThreadPanelProps) {
   const isIssueClosed = isIssue && isClosedStatus(issueStatus)
   const canSend = issueView ? issueView.permissions.canSend : !isIssueClosed
   const settlementId = issueView?.settlement.settlementId
+  // 이력의 「정산 생성」 — 조정 응답에는 없고 정산 상세에 있다
+  const { data: issueSettlement } = useGetSettlementDetail(settlementId ?? NaN)
+  const deadlineNotice = messages.find(
+    message =>
+      message.card?.cardType === "SETTLEMENT_ADJUSTMENT_DEADLINE_NOTICE"
+  )
   const openSettlement = () =>
     settlementId !== undefined &&
     navigate(`${SETTLEMENT_LIST_PATH}/${settlementId}`)
@@ -584,6 +591,8 @@ export default function ThreadPanel(props: ThreadPanelProps) {
       {isIssue && issueView && (
         <IssuePanel
           view={issueView}
+          settlementCreatedAt={issueSettlement?.timeline.createdAt ?? null}
+          deadlineNoticedAt={deadlineNotice?.createdAt ?? null}
           isResponding={isResponding}
           onRespond={(response, proposalId) =>
             setResponding({ response, proposalId })

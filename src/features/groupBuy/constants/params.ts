@@ -98,9 +98,9 @@ export const EMERGENCY_REASON_LABEL: Record<string, string> = {
 
 /** 반려·노출 중지 사유 코드 — 운영자 설명이 없을 때만 쓴다 */
 export const POST_REASON_LABEL: Record<string, string> = {
-  AD_EFFECT_ASSERTION: "표시광고법 위반 문구 — 효과 단정",
-  AD_MEDICAL_CLAIM: "표시광고법 위반 문구 — 의료적 효능 표현",
-  AD_SUPERLATIVE: "표시광고법 위반 문구 — 최저가·최상급 표현",
+  AD_EFFECT_ASSERTION: "표시광고법 위반 문구 · 효과 단정",
+  AD_MEDICAL_CLAIM: "표시광고법 위반 문구 · 의료적 효능 표현",
+  AD_SUPERLATIVE: "표시광고법 위반 문구 · 최저가·최상급 표현",
   CONTRACT_PRODUCT_MISMATCH: "계약과 다른 상품 구성",
   CONTRACT_PRICE_MISMATCH: "계약과 다른 가격 표기",
   CONTRACT_MISMATCH: "계약과 다른 상품·가격 기재",

@@ -79,7 +79,7 @@ export default function LiveStrip(props: { live: HomeLive; now: number }) {
         <Kpi
           label="종료까지"
           value={formatRemaining(live.endAt, now)}
-          extra={`${formatKstWeekdayTime(live.endAt)} 종료`}
+          extra={`${formatKstWeekdayTime(live.endAt).replace("(", " (")} 종료`}
         />
         <Kpi
           label="판매 금액 · 잠정"

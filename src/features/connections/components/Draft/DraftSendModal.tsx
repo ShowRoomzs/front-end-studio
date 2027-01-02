@@ -1,4 +1,5 @@
 import { notify } from "@/common/lib/notify"
+import { useBusinessDayAfter } from "@/common/hooks/useBusinessDayAfter"
 import { errorInquiryAction } from "@/common/utils/operatorRequest"
 import { ModalShell } from "@/common/components/ModalShell/ModalShell"
 import {
@@ -41,6 +42,8 @@ import { useRef, useState, type ReactNode } from "react"
 
 const TITLE_MAX = 100
 const NOTE_MAX = 300
+/** 브랜드 회신 기한 — 받은 날 다음 영업일부터 3영업일(계약서 제8조 · 서버 `REVIEW_BUSINESS_DAYS`) */
+const REPLY_BUSINESS_DAYS = 3
 
 interface StagedDraftFile {
   localId: string
@@ -103,6 +106,8 @@ export default function DraftSendModal(props: {
   const { threadId, contracts, initialContractId, initialTitle, onClose } =
     props
   const queryClient = useQueryClient()
+  // 지금 보내면 브랜드가 답할 기한 — 공휴일을 읽지 못하면 날짜 없이 기간만 쓴다
+  const replyDueDate = useBusinessDayAfter(REPLY_BUSINESS_DAYS)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [contractId, setContractId] = useState<number | null>(() => {
     if (
@@ -431,8 +436,18 @@ export default function DraftSendModal(props: {
         <p className="mt-3 text-[11px] leading-[1.6] text-sz-n-500 [&_b]:font-semibold [&_b]:text-sz-n-700">
           보내면 이 스레드에 초안 카드가 올라가고{" "}
           {contract?.brandName ?? "브랜드"}에게 알림이 가요. 브랜드는{" "}
-          <b>받은 날 다음 영업일부터 3영업일</b> 내에 승인하거나 수정을
-          요청해요. 그때까지 회신이 없으면 승인된 것으로 처리돼요.
+          {replyDueDate ? (
+            <>
+              <b>{formatMonthDayWeekday(replyDueDate)}</b>까지 승인하거나 수정을
+              요청해요(받은 날 다음 영업일부터 {REPLY_BUSINESS_DAYS}영업일).
+            </>
+          ) : (
+            <>
+              <b>받은 날 다음 영업일부터 {REPLY_BUSINESS_DAYS}영업일</b> 내에
+              승인하거나 수정을 요청해요.
+            </>
+          )}{" "}
+          그때까지 회신이 없으면 승인된 것으로 처리돼요.
         </p>
       </ModalShell>
 

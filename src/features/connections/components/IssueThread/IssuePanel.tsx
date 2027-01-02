@@ -39,6 +39,10 @@ function AmountRow(props: { label: ReactNode; value: ReactNode }) {
 
 interface IssuePanelProps {
   view: AdjustmentView
+  /** 정산 생성 시각 — 정산 상세(`timeline.createdAt`)에서 읽는다. 아직 못 읽었으면 null */
+  settlementCreatedAt: string | null
+  /** 합의 기한 D-1 안내를 보낸 시각 — 대화의 안내 줄에서 읽는다. 보내지 않았으면 null */
+  deadlineNoticedAt: string | null
   isResponding: boolean
   onRespond: (response: AdjustmentResponse, proposalId: number) => void
   onOpenSettlement: () => void
@@ -53,7 +57,14 @@ interface IssuePanelProps {
  * 버튼 권한 · 차례는 전부 서버 값이다.
  */
 export default function IssuePanel(props: IssuePanelProps) {
-  const { view, isResponding, onRespond, onOpenSettlement } = props
+  const {
+    view,
+    settlementCreatedAt,
+    deadlineNoticedAt,
+    isResponding,
+    onRespond,
+    onOpenSettlement,
+  } = props
   const latest = view.latestProposal
   const original = view.originalRewardAmount
   const isOpen = view.status === "OPEN"
@@ -153,6 +164,13 @@ export default function IssuePanel(props: IssuePanelProps) {
             : "요청 철회 · 원래 금액 확정",
       at: view.closedAt,
     })
+  }
+  if (deadlineNoticedAt) {
+    history.push({ label: "합의 기한 D-1 안내", at: deadlineNoticedAt })
+  }
+  // 협의 중(시안 05 T1 · T1a · T2)에만 정산 생성까지 적는다 — 종결 뒤(T3 · T4)에는 요청부터다
+  if (isOpen && settlementCreatedAt) {
+    history.push({ label: "정산 생성", at: settlementCreatedAt })
   }
   history.sort(
     (a, b) =>

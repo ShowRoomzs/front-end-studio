@@ -93,7 +93,12 @@ export default function TodoList(props: {
  * 시안 03 H5는 이 줄도 막힌 줄로 그린다 — 거절은 연결·소통 대화에서 그대로 할 수 있다.
  */
 function blockedText(todo: HomeTodo) {
-  if (todo.blocked) return todo.blocked.message
+  // 시안 03 H5 — 연결 요청 줄은 「정지 해제 후 수락할 수 있어요」(서버 문장은 「연결 수락은 정지 해제 후 …」)
+  if (todo.blocked) {
+    return todo.kind === "CONNECTION_REQUESTS"
+      ? "정지 해제 후 수락할 수 있어요"
+      : todo.blocked.message
+  }
   return todo.kind === "PROPOSAL_RESPOND" && todo.extra?.acceptBlocked === true
     ? "정지 해제 후 답할 수 있어요"
     : null
