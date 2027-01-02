@@ -294,6 +294,16 @@ function AccountChangeButton(props: {
 }
 
 /**
+ * 예금주 불일치 사유 — 서버 공통 이름 「예금주와 사업자 명의 불일치」는 브랜드 기준이라, 인플루언서 계좌에는
+ * 알림 · 어드민과 같은 글을 쓴다(서버 `ChangeRequestRejectReason.descriptionFor`).
+ */
+function accountRejectReason({ rejectReason }: AccountChangeRejection) {
+  return rejectReason?.code === "HOLDER_NAME_MISMATCH"
+    ? { ...rejectReason, label: "예금주가 본인 명의와 일치하지 않음" }
+    : rejectReason
+}
+
+/**
  * T2c — 반려 안내 + [확인](`…/{requestId}/acknowledge` — 계좌 변경 반려도 받는다). 닫으면 T1로 돌아가 [계좌 변경]으로 다시 요청한다.
  * 지급은 지금 계좌로 계속. 「반려된 계좌」 줄은 서버가 은행 · 번호를 줄 때만 그린다.
  */
@@ -326,7 +336,7 @@ function RejectedChangeView(props: {
         <br />
         사유 —{" "}
         <RejectReasonText
-          rejectReason={rejected.rejectReason}
+          rejectReason={accountRejectReason(rejected)}
           rejectReasonDetail={rejected.rejectReasonDetail}
         />
         <br />
