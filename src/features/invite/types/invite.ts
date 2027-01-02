@@ -149,6 +149,8 @@ export interface InviteRow {
   rest?: string
   /** 먼저 볼 조건 — 값을 인디고로(결정 7-68) */
   isKey?: boolean
+  /** 값을 누르면 새 창에서 열 주소(공식 채널) */
+  href?: string | null
 }
 
 /** 2 상품 · 공구가 — 상품 상세(I1c)도 같은 값을 쓴다 */

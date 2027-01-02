@@ -112,6 +112,15 @@ function Rows({ rows, className }: { rows: InviteRow[]; className?: string }) {
               <strong className="font-semibold text-sz-accent-500 tabular-nums">
                 {row.value}
               </strong>
+            ) : row.href ? (
+              <a
+                href={row.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="break-all text-sz-accent-600 underline underline-offset-2"
+              >
+                {row.value}
+              </a>
             ) : (
               row.value
             )}
